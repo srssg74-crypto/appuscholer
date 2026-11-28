@@ -25,6 +25,7 @@ button.ghost{background:transparent;color:var(--brand);border:1px solid var(--br
 .lock{font-size:.85rem;color:var(--ok)}.warn{color:var(--warn)}
 .need{outline:2px solid var(--warn);outline-offset:4px;border-radius:8px}
 #lang{padding:6px 12px;font-size:.9rem}
+.hi{display:inline-block;margin-top:2px;color:#374151}
 </style>
 </head>
 <body>
@@ -64,17 +65,20 @@ async function lockAnswers(pubJwk,plain){
   return'APPU1.'+b64u(new TextEncoder().encode(JSON.stringify({v:1,sid:F.sid,e:b64u(epk),s:b64u(salt),i:b64u(iv),c:b64u(ct)})))}
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('appuforms',1);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('resp')){const s=db.createObjectStore('resp',{keyPath:'id'});s.createIndex('sid','sid')}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function kioskSave(pkg){const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction('resp','readwrite');tx.objectStore('resp').put({id:'k'+Date.now()+Math.random().toString(36).slice(2,8),sid:F.sid,pkg:pkg,ts:Date.now(),src:'kiosk'});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+/* Version 143: a form made in Hindi, or in both languages, shows the researcher's Hindi wording. The value sent is
+   always the English answer word, so the researcher's codes stay the same in every language. */
+function bi(en,hi,sep){const M=F&&F.ml||'en';if(M==='hi')return esc(hi||en);if(M==='both'&&hi&&hi!==en)return en?esc(en)+(sep||'<br>')+'<span class="hi">'+esc(hi)+'</span>':esc(hi);return esc(en)}
 function render(){const app=document.getElementById('app');document.documentElement.lang=L;
   if(!F){app.innerHTML='<div class="card"><p class="warn">'+esc(t('bad'))+'</p></div>';return}
   if(!(window.crypto&&crypto.subtle&&window.DecompressionStream)){app.innerHTML='<div class="card"><p class="warn">'+esc(t('old'))+'</p></div>';return}
   if(DONE){renderDone();return}
-  let h='<div class="card"><h1>'+esc(F.t||'Research form')+'</h1><p style="white-space:pre-wrap">'+esc(F.n||'')+'</p><p class="muted">'+esc(t('noname'))+'</p><p class="lock">🔒 '+esc(t('lockNote'))+'</p></div>';
+  let h='<div class="card"><h1>'+esc(F.t||'Research form')+'</h1>'+(F.n?'<p style="white-space:pre-wrap">'+esc(F.n)+'</p>':'')+(F.nh?'<p style="white-space:pre-wrap">'+esc(F.nh)+'</p>':'')+'<p class="muted">'+esc(t('noname'))+'</p><p class="lock">🔒 '+esc(t('lockNote'))+'</p></div>';
   h+='<div class="card" id="cbox"><h2>'+esc(t('consent'))+'</h2><label style="display:flex;gap:8px"><input type="checkbox" id="consent"> <span>'+esc(F.cn||t('agree'))+'</span></label></div>';
   h+='<div class="card"><div class="q"><label class="t" for="pcode">'+esc(t('code'))+'</label><input type="text" id="pcode" maxlength="20" autocomplete="off"></div></div>';
   let sec=null;h+='<div class="card">';
-  F.q.forEach((q,i)=>{if(q.s!==sec){if(sec!==null)h+='</div><div class="card">';sec=q.s;h+='<h2>'+esc(sec)+'</h2>'+(q.st?'<p class="stem">'+esc(q.st)+'</p>':'')}
-    h+='<div class="q" id="q'+i+'"><label class="t">'+(i+1)+'. '+esc(q.q)+'</label>';
-    if(Array.isArray(q.r))h+='<div class="opts" role="radiogroup">'+q.r.map(o=>'<label><input type="radio" name="a'+i+'" value="'+esc(o)+'"> <span>'+esc(o)+'</span></label>').join('')+'</div>';
+  F.q.forEach((q,i)=>{if(q.s!==sec){if(sec!==null)h+='</div><div class="card">';sec=q.s;h+='<h2>'+bi(sec,q.sh,' / ')+'</h2>'+(q.st||q.sth?'<p class="stem">'+bi(q.st||'',q.sth)+'</p>':'')}
+    h+='<div class="q" id="q'+i+'"><label class="t">'+(i+1)+'. '+bi(q.q,q.qh)+'</label>';
+    if(Array.isArray(q.r))h+='<div class="opts" role="radiogroup">'+q.r.map((o,k)=>'<label><input type="radio" name="a'+i+'" value="'+esc(o)+'"> <span>'+bi(o,q.rh&&q.rh[k],' / ')+'</span></label>').join('')+'</div>';
     else if(q.r==='number')h+='<input type="number" inputmode="decimal" id="a'+i+'" placeholder="'+esc(t('num'))+'">';
     else if(q.r==='scale')h+='<div class="opts">'+[1,2,3,4,5].map(o=>'<label><input type="radio" name="a'+i+'" value="'+o+'"> <span>'+o+'</span></label>').join('')+'</div>';
     else h+='<textarea id="a'+i+'" rows="2"></textarea>';
@@ -88,7 +92,7 @@ async function submitForm(){const err=document.getElementById('err');err.textCon
     if(v==='')missing.push(i);ans[q.c]=v});
   if(missing.length&&!F.opt){missing.forEach(i=>document.getElementById('q'+i).classList.add('need'));err.textContent=t('required');document.getElementById('q'+missing[0]).scrollIntoView({behavior:'smooth'});return}
   const pcode=(document.getElementById('pcode').value||'').trim().slice(0,20);
-  const plain=JSON.stringify({sid:F.sid,pc:pcode,ts:new Date().toISOString(),lang:L,consent:true,a:ans});
+  const plain=JSON.stringify({sid:F.sid,pc:pcode,ts:new Date().toISOString(),lang:L,ml:F.ml||'en',consent:true,a:ans});
   const pkg=await lockAnswers(F.pk,plain);
   if(KIOSK){await kioskSave(pkg)}
   DONE=pkg;render();window.scrollTo(0,0)}

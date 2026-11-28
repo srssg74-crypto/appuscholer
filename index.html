@@ -5651,6 +5651,49 @@ function qnModel(){const o=studyGet(),ds=o.design||{},vars=(ds.vars||[]).filter(
   if(me.name&&q.intro&&/\[your name\]/i.test(q.intro))q=Object.assign({},q,{intro:q.intro.replace(/\[your name\]/gi,()=>me.name)});
   return{o:o,ds:ds,vars:vars,me:me,bg:bg,own:own,scales:scales,q:q}}
 const QN_DEMO={age:['Age (in completed years)','आयु (पूरे वर्ष)','number'],gender:['Gender','Gender','choice:Woman|Man|Another gender|Prefer not to say'],course:['Course and year','Course और वर्ष','text'],college:['College or institution','College या संस्थान','text'],residence:['Where do you live during term?','Term के दौरान आप कहाँ रहते हैं?','choice:Hostel|Home with family|Rented room|Other']};
+/* Version 143: the questionnaire in English, Hindi, or both side by side. Data columns and number codes are the
+   same in every language, so answers collected in Hindi and English merge into one dataset. */
+const QN_DEMO_HI={gender:['जेंडर','महिला|पुरुष|अन्य जेंडर|बताना नहीं चाहते'],residence:[null,'हॉस्टल|परिवार के साथ घर पर|किराए का कमरा|अन्य']};
+const QN_CONSENT_HI='मैंने ऊपर दी जानकारी पढ़ ली है और मैं इस अध्ययन में भाग लेने के लिए सहमत हूँ। मेरी उम्र 18 वर्ष या उससे अधिक है।';
+function qnLang(q){return['en','hi','both'].indexOf(q&&q.lang)>=0?q.lang:'en'}
+function qnIntroHi(m){const q=m.q,me=m.me,t=m.o.idea&&m.o.idea.topic;let s=q.introHi||('यह प्रश्नावली '+(me.name||'[your name]')+(me.pos?', '+me.pos:'')+' के एक शोध अध्ययन का हिस्सा है। '+(t?'इसका विषय है: '+t+(/[।.?!]$/.test(t)?' ':'। '):'')+'इसे भरने में लगभग 10 मिनट लगते हैं। भाग लेना पूरी तरह आपकी इच्छा पर है। आप कोई भी सवाल छोड़ सकते हैं, या बिना कारण बताए कभी भी रुक सकते हैं। आपके जवाब गुमनाम रहेंगे, इसलिए अपना नाम न लिखें। जवाबों का उपयोग केवल इसी अध्ययन के लिए होगा।');
+  if(me.name)s=s.replace(/\[your name\]/gi,()=>me.name);return s}
+function qnBi(en,hi,md,sep){const E=escHTML(en||''),H=hi?escHTML(hi):'';if(md==='hi')return H||E;if(md==='both'&&H&&H!==E)return E?E+(sep||'<br>')+H:H;return E}
+/* What still has no Hindi when the questionnaire is to be given in Hindi. */
+/* Version 143 (review): two questions must never share a data column, or one set of answers overwrites the other. */
+function qnDupCols(){const c={},d=[];qnItems().forEach(i=>{const k=String(i.col).toLowerCase();if(c[k]&&d.indexOf(i.col)<0)d.push(i.col);c[k]=1});return d}
+function qnHiGaps(){const q=qnModel().q;if(qnLang(q)==='en')return[];const out=[],seen={};
+  qnItems().forEach(it=>{if(it.scale){const x=it.scale;if(seen[x.id])return;seen[x.id]=1;if(!slHi(x))out.push(x.short+' (no Hindi version)');else if(!slHasHi(x))out.push(x.short+' (paste the Hindi in the Scale library)');return}
+    if(!it.th)out.push(it.text.slice(0,40))});
+  return out}
+function qnHiPanel(m,q,hi){if(qnLang(q)==='en')return'';const items=qnItems();
+  let h='<div style="border:1px solid var(--border,#ddd);border-radius:10px;padding:10px;margin:10px 0"><b>'+(hi?'हिंदी version':'The Hindi version')+'</b>';
+  h+='<label style="display:block;margin-top:6px">'+(hi?'परिचय और सहमति, हिंदी में':'Introduction and consent in Hindi')+'</label><textarea id="qnIntroHi" rows="4" style="width:100%">'+escHTML(qnIntroHi(m))+'</textarea>';
+  m.own.forEach(v=>{const n=String((q.own&&q.own[v.name])||'').split('\n').filter(s=>s.trim()).length||1;
+    h+='<label style="display:block;margin-top:6px">'+escHTML(v.name)+' · '+(hi?'हिंदी में ('+n+' पंक्ति, उसी क्रम में)':'in Hindi ('+n+' line'+(n===1?'':'s')+', same order)')+'</label><textarea class="qnOwnHi" data-name="'+escAttr(v.name)+'" rows="'+Math.max(2,n)+'" style="width:100%">'+escHTML((q.ownHi&&q.ownHi[v.name])||'')+'</textarea>'});
+  m.bg.filter(x=>x.v).forEach(x=>{const col=qnSlug(x.v.name);h+='<label style="display:block;margin-top:6px">'+escHTML(x.v.name)+' · '+(hi?'हिंदी में':'in Hindi')+'</label><input class="qnHiText" data-col="'+escAttr(col)+'" style="width:100%" value="'+escAttr((q.hiText&&q.hiText[col])||'')+'">'});
+  const sc=[];items.forEach(i=>{if(i.scale&&sc.indexOf(i.scale.id)<0)sc.push(i.scale.id)});
+  if(sc.length)h+='<p style="margin:8px 0 2px"><b>Scales</b></p>'+sc.map(id=>{const x=slById(id),H=slHi(x);return'<div style="font-size:13px;margin:2px 0">'+escHTML(x.short)+': '+(!H?(hi?'इसका कोई जाँचा हुआ हिंदी version app में दर्ज नहीं है। इसे अंग्रेज़ी में दें, या छपा हुआ हिंदी version स्रोत के साथ लाएँ।':'no validated Hindi version is recorded. Give it in English, or bring a published Hindi version and cite it.'):H.carried?'✅ '+(hi?'मालिक का आधिकारिक हिंदी version app में है।':'the owner\'s official Hindi version is built in.'):slHasHi(x)?'✅ '+(hi?'आपकी paste की हुई हिंदी wording सहेजी है।':'your pasted Hindi wording is saved.'):'⚠ '+(hi?'हिंदी wording paste करनी है ':'paste the Hindi wording first ')+'<button type="button" class="btn btn-ghost btn-sm" onclick="qnSave();document.getElementById(\'qnDlg\').close();slOpenScale(\''+jsq(id)+'\')">'+(hi?'Scale library खोलें':'Open the Scale library')+'</button>')+'</div>'}).join('');
+  h+='<p style="margin:8px 0 2px"><b>'+(hi?'Back-translation (आपके अपने सवाल)':'Back-translation (your own questions)')+'</b></p><p class="desc" style="margin:0 0 4px">'+(hi?'किसी दूसरे व्यक्ति से हिंदी सवालों का अंग्रेज़ी में अनुवाद करवाइए, असली अंग्रेज़ी दिखाए बिना। फिर दोनों अंग्रेज़ी versions मिलाइए, और जहाँ अर्थ बदला हो वहाँ हिंदी सुधारिए।':'Ask a second person to translate your Hindi questions back into English without seeing the originals. Compare the two English versions and fix the Hindi wherever the meaning changed.')+'</p>'+
+   '<label style="font-size:13px"><input type="checkbox" id="qnBtDone"'+(q.bt&&q.bt.done?' checked':'')+'> '+(hi?'Back-translation हो चुका है':'Back-translation done')+'</label> <input id="qnBtBy" placeholder="'+escAttr(hi?'किसने किया (नाम, पद)':'Who did it (name, role)')+'" value="'+escAttr((q.bt&&q.bt.by)||'')+'" style="width:55%"> '+
+   '<button type="button" class="btn btn-ghost btn-sm" onclick="qnHiDraft()">'+(hi?'AI से हिंदी का पहला draft':'AI first draft of the Hindi')+'</button>';
+  return h+'</div>'}
+function qnSaveHi(q){const L=document.getElementById('qnLang');if(L)q.lang=L.value;const ih=document.getElementById('qnIntroHi');
+  if(ih){q.introHi=ih.value;try{const me=apMe();if(me.name)q.introHi=q.introHi.replace(/\[your name\]/gi,()=>me.name)}catch(e){}}
+  if(document.querySelector('.qnOwnHi')){q.ownHi={};document.querySelectorAll('.qnOwnHi').forEach(t=>{q.ownHi[t.dataset.name]=t.value})}
+  if(document.querySelector('.qnHiText')){q.hiText={};document.querySelectorAll('.qnHiText').forEach(t=>{if(t.value.trim())q.hiText[t.dataset.col]=t.value.trim()})}
+  const bd=document.getElementById('qnBtDone');if(bd)q.bt={done:bd.checked,by:(document.getElementById('qnBtBy').value||'').trim().slice(0,120),at:bd.checked?((q.bt&&q.bt.at)||new Date().toISOString().slice(0,10)):''}}
+/* A first Hindi draft of the student's own questions, written from the meaning. It fills only empty boxes and
+   is marked as a draft: the back-translation check is still the student's job. */
+async function qnHiDraft(){const hi=studyHi();qnSave();const m=qnModel(),q=m.q,jobs=[];
+  m.own.forEach(v=>{const en=String((q.own&&q.own[v.name])||'').split('\n').map(s=>s.trim()).filter(Boolean);if(en.length&&!String((q.ownHi&&q.ownHi[v.name])||'').trim())jobs.push({k:'own',name:v.name,en:en.map(l=>l.replace(/\s*\(\s*R\s*\)\s*$/i,''))})});
+  if(!jobs.length){showToast(hi?'भरने के लिए कोई ख़ाली हिंदी box नहीं है':'No empty Hindi box to fill');return}
+  const prompt='Write these questionnaire statements in natural, simple Hindi (Devanagari) as spoken by Indian college students. Translate the meaning, not word by word. Keep each line as one statement, in the same order, and do not number them. Use gender-neutral wording where Hindi allows it. Return only the lines.\n\n'+jobs.map((j,i)=>'### '+(i+1)+'\n'+j.en.join('\n')).join('\n\n');
+  try{showToast(hi?'हिंदी draft बन रहा है…':'Drafting the Hindi…');const out=String(await callAI(prompt,{temp:0.3,max:1500,noLang:true}));
+    const parts=out.split(/^###\s*\d+\s*$/m).map(x=>x.trim()).filter(Boolean),o=studyGet(),qq=o.qn||{};qq.ownHi=qq.ownHi||{};
+    jobs.forEach((j,i)=>{const lines=String(parts[i]||'').split('\n').map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);if(lines.length===j.en.length)qq.ownHi[j.name]=lines.join('\n')});
+    qq.hiDraftAI=new Date().toISOString().slice(0,10);o.qn=qq;studySet(o);qnOpen();showToast(hi?'AI का draft भरा। हर पंक्ति पढ़िए और back-translation करवाइए।':'AI draft filled in. Read every line and have it back-translated.')}
+  catch(e){showToast(apiMsg(e))}}
 function qnOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{};let d=document.getElementById('qnDlg');
   if(!d){d=document.createElement('dialog');d.id='qnDlg';d.style.maxWidth='860px';d.style.width='96vw';d.style.padding='18px 20px';d.style.borderRadius='14px';d.style.border='1px solid var(--border,#ddd)';document.body.appendChild(d)}
   if(!ds.type){d.innerHTML='<h2 style="margin:0 0 6px">📝 '+(hi?'Questionnaire बनाएँ':'Build my questionnaire')+'</h2><p>'+(hi?'पहले Stage 3 में अपनी study की योजना (design और variables) भरिए। Questionnaire उसी से बनेगी।':'First fill your study plan (design and variables) in Stage 3. The questionnaire is built from it.')+'</p><div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'qnDlg\').close()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-purple" onclick="document.getElementById(\'qnDlg\').close();showTool(\'design\');setTimeout(spOpen,200)">'+(hi?'Study की योजना भरें':'Fill the study plan')+'</button></div>';if(!d.open)d.showModal();return}
@@ -5662,20 +5705,21 @@ function qnOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{};let d=document
    '<p class="desc">'+(hi?'आपकी study की योजना से बनी है। जाँचिए, बदलिए, फिर Word file, data भरने का template और Google Form की विधि लीजिए।':'Built from your study plan. Check it, change it, then take the Word file, the data template and the Google Form steps.')+'</p>'+
    '<label><b>'+(hi?'शीर्षक':'Title')+'</b></label><input id="qnTitle" style="width:100%" value="'+escAttr(title)+'">'+
    '<label style="margin-top:8px;display:block"><b>'+(hi?'परिचय और सहमति':'Introduction and consent')+'</b> <span class="desc">'+(hi?'(ethics committee की शर्तें यहाँ जोड़ें)':'(add your ethics committee\'s wording)')+'</span></label><textarea id="qnIntro" rows="4" style="width:100%">'+escHTML(intro)+'</textarea>'+
+   '<div class="row" style="gap:6px;align-items:center;margin-top:8px"><label for="qnLang"><b>'+(hi?'Questionnaire की भाषा':'Language of the questionnaire')+'</b></label><select id="qnLang" onchange="qnSave();qnOpen()">'+[['en','English'],['hi','हिंदी'],['both',hi?'दोनों, साथ-साथ':'Both, side by side']].map(z=>'<option value="'+z[0]+'"'+(qnLang(q)===z[0]?' selected':'')+'>'+z[1]+'</option>').join('')+'</select></div>'+
    '<p style="margin:10px 0 4px"><b>'+(hi?'पृष्ठभूमि के सवाल':'Background questions')+'</b></p>'+
    Object.keys(QN_DEMO).map(k=>'<label style="margin-right:14px;font-size:13px"><input type="checkbox" class="qnDemo" value="'+k+'"'+(demo.indexOf(k)>=0?' checked':'')+'> '+escHTML(hi?QN_DEMO[k][1]:QN_DEMO[k][0])+'</label>').join('')+
    (m.bg.filter(x=>x.v).length?'<p class="desc" style="margin:4px 0">'+(hi?'आपकी योजना से: ':'From your plan: ')+m.bg.filter(x=>x.v).map(x=>escHTML(x.v.name)+(x.v.levels?' ('+escHTML(x.v.levels)+')':'')).join(', ')+'</p>':'')+
-   '<p style="margin:10px 0 4px"><b>'+(hi?'Scales (Scale library से, लेखक के शब्दों में)':'Scales (from the Scale library, in the owner\'s words)')+'</b></p>'+
+   '<p style="margin:10px 0 4px"><b>'+(hi?'Scales (Scale library से, लेखक के शब्दों में)':'Scales (from the Scale library, in the owner\'s words)')+'</b> <button type="button" class="btn btn-ghost btn-sm" onclick="qnSave();document.getElementById(\'qnDlg\').close();myScaleOpen()">+ '+(hi?'अपना scale जोड़ें':'Bring my own scale')+'</button></p>'+
    (scl.length?scl.map(x=>'<label style="display:block;font-size:13px"><input type="checkbox" class="qnScale" value="'+x.id+'"'+(m.scales.indexOf(x.id)>=0?' checked':'')+'> <b>'+escHTML(x.short)+'</b> · '+escHTML(x.name)+' <span class="desc">('+escHTML(x.licence&&x.licence.status||'')+')</span></label>').join(''):'')+
    (m.own.length?'<p style="margin:10px 0 4px"><b>'+(hi?'आपके अपने सवाल':'Your own questions')+'</b></p>'+m.own.map((v,i)=>'<label style="display:block;font-size:13px">'+escHTML(v.name)+' <span class="desc">'+(hi?'(हर पंक्ति में एक सवाल; ख़ाली छोड़ें तो एक ही सवाल बनेगा)':'(one question per line; leave empty for a single question)')+'</span></label><textarea class="qnOwn" data-name="'+escAttr(v.name)+'" rows="2" style="width:100%">'+escHTML((q.own&&q.own[v.name])||'')+'</textarea>'+
      '<div class="row" style="gap:6px;align-items:center;margin:2px 0 8px;font-size:13px"><label>'+(hi?'जवाब के विकल्प:':'Answers:')+'</label><select class="qnOwnResp" data-name="'+escAttr(v.name)+'">'+Object.keys(QN_OWN_RESP).map(k=>'<option value="'+k+'"'+(qnOwnResp(q,v.name)===k?' selected':'')+'>'+escHTML(hi?QN_OWN_RESP[k].hi:QN_OWN_RESP[k].en)+'</option>').join('')+'</select><span class="desc">'+(hi?'उल्टे शब्दों वाले सवाल के अंत में (R) लिखें।':'End a reverse-worded line with (R).')+'</span></div>').join(''):'')+
-   '<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn btn-purple" onclick="qnSave();qnWord()">⬇ '+(hi?'Word file':'Word file')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnCsv()">⬇ '+(hi?'Data भरने का template (Excel/CSV)':'Data template (Excel/CSV)')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnCodebook()">⬇ Codebook</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnForms()">🌐 '+(hi?'Google Form की विधि':'Google Form steps')+'</button><button type="button" class="btn btn-purple" onclick="sfOpen()">🔐 '+(hi?'सुरक्षित form (Google के बिना)':'Secure form (no Google)')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnInsert()">'+(hi?'Document में डालें':'Put in my document')+'</button></div>'+
+   (function(){const d=qnDupCols();return d.length?'<p style="color:#b91c1c;margin:8px 0">⚠ '+escHTML((hi?'दो सवाल एक ही data column ले रहे हैं: ':'Two questions share a data column: ')+d.join(', ')+(hi?'। अपने लाए scale का छोटा नाम बदलें।':'. Rename the short name of your brought scale.'))+'</p>':''})()+qnHiPanel(m,q,hi)+'<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" class="btn btn-purple" onclick="qnSave();qnWord()">⬇ '+(hi?'Word file':'Word file')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnCsv()">⬇ '+(hi?'Data भरने का template (Excel/CSV)':'Data template (Excel/CSV)')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnCodebook()">⬇ Codebook</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnForms()">🌐 '+(hi?'Google Form की विधि':'Google Form steps')+'</button><button type="button" class="btn btn-purple" onclick="sfOpen()">🔐 '+(hi?'सुरक्षित form (Google के बिना)':'Secure form (no Google)')+'</button><button type="button" class="btn btn-ghost" onclick="qnSave();qnInsert()">'+(hi?'Document में डालें':'Put in my document')+'</button></div>'+
    '<div id="qnFormsOut" style="display:none;margin-top:10px"></div>'+
    '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="btn btn-ghost" onclick="qnSave();document.getElementById(\'qnDlg\').close()">'+(hi?'सहेजकर बंद करें':'Save and close')+'</button></div>';
   if(!d.open)d.showModal()}
 function qnSave(){const o=studyGet(),q=o.qn||{};
   const g=id=>{const e=document.getElementById(id);return e?e.value:''};
-  q.title=g('qnTitle');q.intro=g('qnIntro');try{const me=apMe();if(me.name)q.intro=q.intro.replace(/\[your name\]/gi,()=>me.name)}catch(e){}q.demo=[...document.querySelectorAll('.qnDemo')].filter(x=>x.checked).map(x=>x.value);
+  q.title=g('qnTitle');qnSaveHi(q);q.intro=g('qnIntro');try{const me=apMe();if(me.name)q.intro=q.intro.replace(/\[your name\]/gi,()=>me.name)}catch(e){}q.demo=[...document.querySelectorAll('.qnDemo')].filter(x=>x.checked).map(x=>x.value);
   const planScales=((o.design&&o.design.vars)||[]).map(v=>v.scale).filter(s=>s&&s!=='own'&&s!=='instr');
   const chosen=[...document.querySelectorAll('.qnScale')].filter(x=>x.checked).map(x=>x.value);
   q.extraScales=chosen.filter(s=>planScales.indexOf(s)<0);q.dropScales=planScales.filter(s=>chosen.indexOf(s)<0);
@@ -5690,32 +5734,39 @@ function qnSave(){const o=studyGet(),q=o.qn||{};
 /* One list of every question and its data column, used by the Word file, the template and the codebook. */
 /* Version 142: the answer choices for the student's own questions. The Word file, the online form, the
    codebook and the data all use the same list, coded 1 upwards. A line ending in (R) is reverse-worded. */
-const QN_OWN_RESP={agree5:{en:'Strongly disagree … Strongly agree (5 points)',hi:'बिल्कुल असहमत … पूरी तरह सहमत (5 अंक)',l:['Strongly disagree','Disagree','Neutral','Agree','Strongly agree']},
- freq5:{en:'Never … Always (5 points)',hi:'कभी नहीं … हमेशा (5 अंक)',l:['Never','Rarely','Sometimes','Often','Always']},
- true4:{en:'Not at all true … Exactly true (4 points)',hi:'बिल्कुल सच नहीं … पूरी तरह सच (4 अंक)',l:['Not at all true','Hardly true','Moderately true','Exactly true']},
+const QN_OWN_RESP={agree5:{en:'Strongly disagree … Strongly agree (5 points)',hi:'बिल्कुल असहमत … पूरी तरह सहमत (5 अंक)',l:['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'],hl:['पूरी तरह असहमत','असहमत','न सहमत न असहमत','सहमत','पूरी तरह सहमत']},
+ freq5:{en:'Never … Always (5 points)',hi:'कभी नहीं … हमेशा (5 अंक)',l:['Never','Rarely','Sometimes','Often','Always'],hl:['कभी नहीं','शायद ही कभी','कभी-कभी','अक्सर','हमेशा']},
+ true4:{en:'Not at all true … Exactly true (4 points)',hi:'बिल्कुल सच नहीं … पूरी तरह सच (4 अंक)',l:['Not at all true','Hardly true','Moderately true','Exactly true'],hl:['बिल्कुल सच नहीं','मुश्किल से सच','कुछ हद तक सच','पूरी तरह सच']},
  num:{en:'A number (hours, minutes, times)',hi:'एक संख्या (घंटे, मिनट, बार)',l:null},
  text:{en:'Written answer',hi:'लिखा हुआ जवाब',l:null}};
 function qnOwnResp(q,name){const k=(q.ownResp&&q.ownResp[name])||'agree5';return QN_OWN_RESP[k]?k:'agree5'}
-function qnItems(){const m=qnModel(),q=m.q,drop=q.dropScales||[],out=[];
-  (q.demo||[]).forEach(k=>{const d=QN_DEMO[k];if(d)out.push({sec:'Background',col:qnSlug(k),text:d[0],resp:d[2].indexOf('choice:')===0?d[2].slice(7).split('|'):d[2]})});
-  m.bg.filter(x=>x.v).forEach(x=>{const v=x.v;out.push({sec:x.instr?'Measurements (filled in by the researcher)':'Background',col:qnSlug(v.name),text:v.name+(x.instr?' (reading from the instrument or laboratory report)':''),resp:v.type==='yesno'?['Yes','No']:(v.type==='score'?'number':(v.levels?v.levels.split(',').map(s=>s.trim()).filter(Boolean):'text'))})});
-  m.own.forEach(v=>{const lines=String((q.own&&q.own[v.name])||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    if(!lines.length)out.push({sec:v.name,col:qnSlug(v.name),text:v.name+(v.type==='score'?' (write a number)':''),resp:v.type==='score'?'number':'text'});
+function qnItems(){const m=qnModel(),q=m.q,drop=q.dropScales||[],out=[],ht=q.hiText||{};
+  (q.demo||[]).forEach(k=>{const d=QN_DEMO[k];if(!d)return;const H=QN_DEMO_HI[k]||[];const ch=d[2].indexOf('choice:')===0;
+    out.push({sec:'Background',sh:'पृष्ठभूमि',col:qnSlug(k),text:d[0],th:H[0]||d[1],resp:ch?d[2].slice(7).split('|'):d[2],rh:ch&&H[1]?H[1].split('|'):null})});
+  m.bg.filter(x=>x.v).forEach(x=>{const v=x.v,col=qnSlug(v.name);out.push({sec:x.instr?'Measurements (filled in by the researcher)':'Background',sh:x.instr?'माप (researcher भरेंगे)':'पृष्ठभूमि',col:col,text:v.name+(x.instr?' (reading from the instrument or laboratory report)':''),th:ht[col]||'',resp:v.type==='yesno'?['Yes','No']:(v.type==='score'?'number':(v.levels?v.levels.split(',').map(s=>s.trim()).filter(Boolean):'text')),rh:v.type==='yesno'?['हाँ','नहीं']:null})});
+  m.own.forEach(v=>{const lines=String((q.own&&q.own[v.name])||'').split('\n').map(s=>s.trim()).filter(Boolean),hl=String((q.ownHi&&q.ownHi[v.name])||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!lines.length)out.push({sec:v.name,col:qnSlug(v.name),text:v.name+(v.type==='score'?' (write a number)':''),th:hl[0]||ht[qnSlug(v.name)]||'',resp:v.type==='score'?'number':'text'});
     else{const rk=qnOwnResp(q,v.name),R=QN_OWN_RESP[rk];lines.forEach((l,i)=>{const rev=/\(\s*R\s*\)\s*$/i.test(l),t=l.replace(/\s*\(\s*R\s*\)\s*$/i,'');
-      out.push({sec:v.name,col:qnSlug(v.name)+'_'+String(i+1).padStart(2,'0'),text:t,resp:R.l?R.l.slice():rk==='num'?'number':'text',own:v.name,rev:rev&&!!R.l})})}});
+      out.push({sec:v.name,col:qnSlug(v.name)+'_'+String(i+1).padStart(2,'0'),text:t,th:(hl.length===lines.length&&hl[i])?hl[i].replace(/\s*\(\s*R\s*\)\s*$/i,''):'',resp:R.l?R.l.slice():rk==='num'?'number':'text',rh:R.hl?R.hl.slice():null,own:v.name,rev:rev&&!!R.l})})}});
   let scl=[];try{scl=SCALES}catch(e){}
-  m.scales.filter(id=>drop.indexOf(id)<0).forEach(id=>{const x=scl.find(s=>s.id===id);if(!x)return;const names=slVarNames(x);
-    slItems(x).forEach((t,i)=>out.push({sec:x.name+' ('+x.short+')',stem:x.stem,col:names[i],text:t,resp:x.labels,credit:x.licence&&x.licence.attribution,scale:x}))});
+  m.scales.filter(id=>drop.indexOf(id)<0).forEach(id=>{const x=scl.find(s=>s.id===id);if(!x)return;const names=slVarNames(x),H=slHi(x),hiI=slItemsHi(x);
+    slItems(x).forEach((t,i)=>out.push({sec:x.name+' ('+x.short+')',stem:x.stem,sth:H?slStemHi(x):'',paper:H&&H.paper||'',col:names[i],text:t,th:hiI&&hiI[i]||'',resp:x.labels,rh:H?H.labels.slice():null,credit:x.licence&&x.licence.attribution,creditHi:H?(H.carried?H.credit:H.cite):'',scale:x,idx:i}))});
   return out}
-function qnHTML(){const m=qnModel(),q=m.q,items=qnItems();let h='<h1>'+escHTML(q.title||'Research questionnaire')+'</h1><p>'+escHTML(q.intro||'').replace(/\n/g,'<br>')+'</p><p>☐ I have read the above and I agree to take part. I am 18 years old or older.</p>';
+function qnHTML(){const m=qnModel(),q=m.q,items=qnItems(),md=qnLang(q),B=(en,hi,sep)=>qnBi(en,hi,md,sep);
+  let h='<h1>'+escHTML(q.title||'Research questionnaire')+'</h1>';
+  if(md!=='hi')h+='<p>'+escHTML(q.intro||'').replace(/\n/g,'<br>')+'</p>';
+  if(md!=='en')h+='<p>'+escHTML(qnIntroHi(m)).replace(/\n/g,'<br>')+'</p>';
+  h+='<p>☐ '+B('I have read the above and I agree to take part. I am 18 years old or older.',QN_CONSENT_HI)+'</p>';
   let sec='',n=0;
-  items.forEach(it=>{if(it.sec!==sec){sec=it.sec;h+='<h2>'+escHTML(sec)+'</h2>'+(it.stem?'<p><i>'+escHTML(it.stem)+'</i></p>':'')}
-    n++;const r=Array.isArray(it.resp)?it.resp.map(x=>'☐ '+escHTML(x)).join('&nbsp;&nbsp;&nbsp;'):(it.resp==='number'?'________':(it.resp==='scale'?'☐ Strongly disagree&nbsp;&nbsp;☐ Disagree&nbsp;&nbsp;☐ Neutral&nbsp;&nbsp;☐ Agree&nbsp;&nbsp;☐ Strongly agree':'______________________________'));
-    h+='<p>'+n+'. '+escHTML(it.text)+'<br>'+r+'</p>'});
-  const credits=[...new Set(items.map(i=>i.credit).filter(Boolean))];
+  items.forEach(it=>{if(it.sec!==sec){sec=it.sec;h+='<h2>'+B(sec,it.sh&&it.sh!==sec?it.sh:'',' / ')+'</h2>'+(it.stem||it.sth?'<p><i>'+B(it.stem||'',it.sth||'')+'</i></p>':'')+(md!=='en'&&it.paper?'<p><i>'+escHTML(it.paper)+'</i></p>':'')}
+    n++;const r=Array.isArray(it.resp)?it.resp.map((x,k)=>'☐ '+B(x,it.rh&&it.rh[k],' / ')).join('&nbsp;&nbsp;&nbsp;'):(it.resp==='number'?'________':(it.resp==='scale'?'☐ Strongly disagree&nbsp;&nbsp;☐ Disagree&nbsp;&nbsp;☐ Neutral&nbsp;&nbsp;☐ Agree&nbsp;&nbsp;☐ Strongly agree':'______________________________'));
+    const th=it.th||(md!=='en'&&it.scale&&slHi(it.scale)?'['+it.scale.short+' item '+(it.idx+1)+': हिंदी wording Scale library में paste करें]':'');
+    h+='<p>'+n+'. '+B(it.text,th)+'<br>'+r+'</p>'});
+  const credits=[...new Set(items.map(i=>i.credit).filter(Boolean))],ch=md==='en'?[]:[...new Set(items.map(i=>i.creditHi).filter(Boolean))];
   if(credits.length)h+='<p><small>Scales used: '+credits.map(escHTML).join(' · ')+'</small></p>';
-  h+='<p><b>Thank you for taking part.</b></p>';return h}
-function qnNameGap(){const m=qnModel(),q=m.q;return /\[your name\]/i.test(q.intro||'')||(!q.intro&&!m.me.name)}
+  if(ch.length)h+='<p><small>'+ch.map(escHTML).join(' · ')+'</small></p>';
+  h+='<p><b>'+B('Thank you for taking part.','भाग लेने के लिए धन्यवाद।',' / ')+'</b></p>';return h}
+function qnNameGap(){const m=qnModel(),q=m.q,md=qnLang(q);return (md!=='hi'&&(/\[your name\]/i.test(q.intro||'')||(!q.intro&&!m.me.name)))||(md!=='en'&&/\[your name\]/i.test(qnIntroHi(m)))}
 async function qnWord(){const hi=studyHi();if(qnNameGap()&&!confirm(hi?'Consent वाले हिस्से में अभी "[your name]" लिखा है। Home पर अपना नाम भरें या intro में बदलें। फिर भी download करें?':'The consent text still says "[your name]". Add your name on Home or edit the introduction. Download anyway?'))return;try{const holder=document.createElement('div');holder.innerHTML=qnHTML();const blob=await dxBuild(holder,'Questionnaire');
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='questionnaire.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   showToast(hi?'Questionnaire Word file में download हुई ✓':'Questionnaire downloaded as a Word file ✓')}catch(e){showToast((hi?'Word file नहीं बन पाई: ':'Could not make the Word file: ')+(e&&e.message||e))}}
@@ -5727,16 +5778,18 @@ function qnDownload(name,text,type){const a=document.createElement('a');a.href=U
 function csvNoFormula(v){v=String(v==null?'':v);const t=v.replace(/^[\s\u200b-\u200d\u2060\ufeff]+/,'');
   return(/^[=+\-@\uff1d\uff0b\uff0d\uff20|]/.test(t)||/^[\t\r\n]/.test(v))&&!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v)?"'"+v:v}
 function qnCsvCell(v){v=csvNoFormula(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-function qnCsv(){const items=qnItems(),cols=['participant_id'].concat(items.map(i=>i.col));
-  qnDownload('data-template.csv','﻿'+cols.map(qnCsvCell).join(',')+'\n'+['P001'].concat(items.map(()=>'')).map(qnCsvCell).join(',')+'\n');
+function qnLangCol(){return qnLang(qnModel().q)!=='en'}
+function qnCsv(){const dup=qnDupCols();if(dup.length){showToast((studyHi()?'दो सवाल एक ही data column ले रहे हैं: ':'Two questions share a data column: ')+dup.slice(0,3).join(', '));return}const items=qnItems(),cols=['participant_id'].concat(items.map(i=>i.col)).concat(qnLangCol()?['form_language']:[]);
+  qnDownload('data-template.csv','﻿'+cols.map(qnCsvCell).join(',')+'\n'+['P001'].concat(cols.slice(1).map(()=>'')).map(qnCsvCell).join(',')+'\n');
   showToast(studyHi()?'Template download हुआ। हर participant की एक पंक्ति भरिए, फिर Statistics Lab में डालिए।':'Template downloaded. Fill one row per participant, then load it into the Statistics Lab.')}
 /* The number to type for each answer: scale items start at the owner's lowest code (0 for the GAD-7), other choices at 1. */
 function qnCodes(i){if(!Array.isArray(i.resp))return null;const c=i.scale&&i.scale.codings&&i.scale.codings[0];
   /* Version 142 (review fix): same rule as slLabelCode, so the codebook, the form data and the scorer agree.
      A scale listed agree-first but coded agree-high (the RSES) counts down from its top code. */
-  if(c){const mn=+c.min,mx=+c.max,down=/^strongly agree/i.test(String(i.resp[0]||''))===(c.dir==='agree-high')&&mx-mn+1===i.resp.length;return i.resp.map((x,k)=>[down?mx-k:mn+k,x])}
+  if(c){const mn=+c.min,mx=+c.max,down=c.dir!=='asis'&&/^strongly agree/i.test(String(i.resp[0]||''))===(c.dir==='agree-high')&&mx-mn+1===i.resp.length;return i.resp.map((x,k)=>[down?mx-k:mn+k,x])}
   return i.resp.map((x,k)=>[1+k,x])}
-function qnCodebook(){const items=qnItems();const rows=[['column','section','question','answers and codes']].concat(items.map(i=>[i.col,i.sec,i.text,Array.isArray(i.resp)?qnCodes(i).map(c=>c[0]+' = '+c[1]).join('; ')+(i.rev?' (reverse-worded: score it reversed)':'')+(i.own&&!i.scale?' (make the total in the Statistics Lab with "Score my own questions")':'')+(i.scale?' (type the number; then score it in the Statistics Lab with "Score the '+i.scale.short+'")':''):(i.resp==='number'?'a number':(i.resp==='scale'?'1 = Strongly disagree … 5 = Strongly agree':'free text'))]));
+function qnCodebook(){const dup=qnDupCols();if(dup.length){showToast((studyHi()?'दो सवाल एक ही data column ले रहे हैं: ':'Two questions share a data column: ')+dup.slice(0,3).join(', '));return}const items=qnItems(),lc=qnLangCol();const rows=[['column','section','question','answers and codes'].concat(lc?['question (Hindi)']:[])].concat(items.map(i=>[i.col,i.sec,i.text,Array.isArray(i.resp)?qnCodes(i).map(c=>c[0]+' = '+c[1]).join('; ')+(i.rev?' (reverse-worded: score it reversed)':'')+(i.own&&!i.scale?' (make the total in the Statistics Lab with "Score my own questions")':'')+(i.scale?' (type the number; then score it in the Statistics Lab with "Score the '+i.scale.short+'")':''):(i.resp==='number'?'a number':(i.resp==='scale'?'1 = Strongly disagree … 5 = Strongly agree':'free text'))].concat(lc?[i.th||'']:[])));
+  if(lc)rows.push(['form_language','Background',qnLang(qnModel().q)==='both'?'Screen language the participant chose on the two-language form (both wordings were shown)':'Language of the form','1 = English; 2 = Hindi','']);
   qnDownload('codebook.csv','﻿'+rows.map(r=>r.map(qnCsvCell).join(',')).join('\n')+'\n');showToast(studyHi()?'Codebook download हुई ✓':'Codebook downloaded ✓')}
 function qnForms(){const hi=studyHi(),items=qnItems(),q=qnModel().q,box=document.getElementById('qnFormsOut');if(!box)return;
   const plain=[q.title||'Research questionnaire','',q.intro||'','','Consent: I have read the above and I agree to take part. I am 18 years old or older. (Yes / No)',''].concat(items.map((it,i)=>(i+1)+'. '+it.text+'  ['+(Array.isArray(it.resp)?it.resp.join(' / '):it.resp)+']   (column '+it.col+')')).join('\n');
@@ -6325,10 +6378,11 @@ async function sfUnlock(){const hi=studyHi(),k=sfKey(),p=(document.getElementByI
   try{const b64=await unlockKeyBlob(k.priv,p);SF_PRIV=await crypto.subtle.importKey('pkcs8',_unb64(b64),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);return true}
   catch(e){showToast(hi?'Password ग़लत है':'Wrong password');return false}}
 function sfDef(){const m=qnModel(),q=m.q,hi=studyHi(),k=sfKey(),items=qnItems();
-  return{v:1,sid:k.sid,pk:k.pub,lang:hi?'hi':'en',t:q.title||(m.o.idea&&m.o.idea.topic?'Study: '+m.o.idea.topic:'Research form'),n:q.intro||'',
-    q:items.map(it=>({c:it.col,s:it.sec,st:it.stem||undefined,q:it.text,r:it.resp}))}}
+  const md=qnLang(q),H=md!=='en';
+  return{v:1,sid:k.sid,pk:k.pub,lang:md==='hi'?'hi':(hi?'hi':'en'),ml:md,t:q.title||(m.o.idea&&m.o.idea.topic?'Study: '+m.o.idea.topic:'Research form'),n:md==='hi'?'':(q.intro||''),nh:H?qnIntroHi(m):undefined,
+    q:items.map(it=>({c:it.col,s:it.sec,sh:H&&it.sh||undefined,st:it.stem||undefined,sth:H&&it.sth||undefined,q:it.text,qh:H&&it.th||undefined,r:it.resp,rh:H&&it.rh||undefined}))}}
 function sfMissingText(){try{return qnItems().filter(it=>it.scale&&it.scale.hidden&&!slHasText(it.scale)).map(it=>it.scale.short).filter((v,i,a)=>a.indexOf(v)===i)}catch(e){return[]}}
-async function sfLink(kiosk){if(qnNameGap()){showToast(studyHi()?'Participants को "[your name]" न दिखे: पहले Home पर अपना नाम भरें या questionnaire का intro बदलें।':'Participants would see "[your name]". Add your name on Home or edit the questionnaire introduction first.');return null}const miss=sfMissingText();if(miss.length){const hi=studyHi();showToast(hi?miss.join(', ')+' के statements पहले Scale library में paste करें (मालिक के page से)':'First paste the '+miss.join(', ')+' statements in the Scale library (from the owner\'s page)');return null}const json=new TextEncoder().encode(JSON.stringify(sfDef()));let bytes;
+async function sfLink(kiosk){const dup=qnDupCols();if(dup.length){showToast((studyHi()?'दो सवाल एक ही data column ले रहे हैं: ':'Two questions share a data column: ')+dup.slice(0,3).join(', ')+(studyHi()?'। अपने scale का छोटा नाम बदलें।':'. Rename your brought scale\'s short name.'));return null}if(qnNameGap()){showToast(studyHi()?'Participants को "[your name]" न दिखे: पहले Home पर अपना नाम भरें या questionnaire का intro बदलें।':'Participants would see "[your name]". Add your name on Home or edit the questionnaire introduction first.');return null}const hg=qnHiGaps();if(hg.length){showToast((studyHi()?'हिंदी अभी अधूरी है: ':'The Hindi is not complete yet: ')+hg.slice(0,4).join('; ')+(hg.length>4?' …':''));return null}const miss=sfMissingText();if(miss.length){const hi=studyHi();showToast(hi?miss.join(', ')+' के statements पहले Scale library में paste करें (मालिक के page से)':'First paste the '+miss.join(', ')+' statements in the Scale library (from the owner\'s page)');return null}const json=new TextEncoder().encode(JSON.stringify(sfDef()));let bytes;
   try{const cs=new CompressionStream('deflate-raw');const z=new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(cs)).arrayBuffer());bytes=new Uint8Array(z.length+1);bytes[0]=0x7a;bytes.set(z,1)}
   catch(e){bytes=new Uint8Array(json.length+1);bytes[0]=0x6a;bytes.set(json,1)}
   const base=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'');return base+'form.html#f='+_sfB64u(bytes)+(kiosk?'&k=1':'')}
@@ -6355,12 +6409,12 @@ async function sfOpenPkg(pkg){const j=JSON.parse(new TextDecoder().decode(_sfUnb
 async function sfDecrypt(){const hi=studyHi(),k=sfKey();if(!SF_PRIV&&!(await sfUnlock()))return null;
   const recs=await sfAll(k.sid);const rows=[];let bad=0;for(const r of recs){try{rows.push(await sfOpenPkg(r.pkg))}catch(e){bad++}}
   rows.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));SF_ROWS=rows;if(bad)showToast(hi?bad+' जवाब खुल नहीं सके (शायद किसी और चाबी के)':bad+' answer sets could not be opened (another key?)');return rows}
-function sfCsvText(rows){const items=qnItems(),cols=items.map(i=>i.col);const ids=new Set();
+function sfCsvText(rows){const items=qnItems(),cols=items.map(i=>i.col),lc=qnLangCol();const ids=new Set();
   /* Version 142: the form stores the words the participant tapped ("Woman", "Agree"). The data template and the
      codebook use numbers, so each word becomes its code here. A word that is not on the list is kept as it is. */
   const code=items.map(it=>{const c=qnCodes(it);if(!c)return null;const m={};c.forEach(x=>{m[String(x[1]).trim().toLowerCase()]=String(x[0])});return m});
   const val=(k,v)=>{if(v==null)return'';const m=code[k];if(!m)return v;const w=String(v).trim().toLowerCase();return m[w]!=null?m[w]:v};
-  const lines=[['participant_id'].concat(cols)].concat(rows.map((r,i)=>{let id=(r.pc||'').trim()||('R'+String(i+1).padStart(3,'0'));if(ids.has(id))id+='_'+(i+1);ids.add(id);return[id].concat(cols.map((c,k)=>r.a&&r.a[c]!=null?val(k,r.a[c]):''))}));
+  const lines=[['participant_id'].concat(cols).concat(lc?['form_language']:[])].concat(rows.map((r,i)=>{let id=(r.pc||'').trim()||('R'+String(i+1).padStart(3,'0'));if(ids.has(id))id+='_'+(i+1);ids.add(id);return[id].concat(cols.map((c,k)=>r.a&&r.a[c]!=null?val(k,r.a[c]):'')).concat(lc?[(r.ml||qnLang(qnModel().q))==='hi'?'2':r.lang==='hi'?'2':r.lang==='en'?'1':'']:[])}));
   return lines.map(l=>l.map(qnCsvCell).join(',')).join('\n')}
 async function sfPreview(){const hi=studyHi(),rows=await sfDecrypt();if(!rows)return;const box=document.getElementById('sfPrev');if(!box)return;
   const cols=qnItems().map(i=>i.col).slice(0,6);
@@ -20703,8 +20757,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=141;
-const APP_BUILD='2026.11.28c';
+const APP_VERSION=143;
+const APP_BUILD='2026.11.29a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -20798,6 +20852,146 @@ const SCALES=[
   verified:'Item text, stem and response options agreed between two independent copies (LOINC panel 69737-5 and the Health PEI form). The optional difficulty question is not included.'},
  screening:true,hindi:null}
 ];
+/* Version 143: Hindi versions of the library scales.
+   GAD-7: the owner's official Hindi (India) form, copied letter for letter from the phqscreeners.com file on
+   28 Nov 2026 and checked against it. Its own line says no permission is needed to translate, copy or distribute it.
+   RSES and SWLS: their Hindi texts are licensed for non-commercial use only (CC BY-NC for the Aachal 2024 paper;
+   Diener's terms for the SWLS), so Appuscholar does not carry them, as with the English SWLS. The student pastes
+   the wording from the named source; it is the student's own copy, kept on their device only. */
+const SCALE_HI={
+ GAD7:{carried:true,
+  stem:'पिछले 2 सप्ताहों के दौरान, आप निम्नलिखित समस्याओं से कितनी बार परेशान हुए ?',
+  paper:'(अपना उत्तर बताने के लिए “✓” का प्रयोग करें)',
+  items:['बेचैनी, चिंता या तनाव महसूस करना','चिंता रोकने या नियंत्रित कर सकने में असफल रहना','विभिन्न चीज़ों के लिए बहुत ज्यादा चिंता करना','आराम करने मे परेशानी','इतनी ज्यादा बेचैनी, कि स्थिर बैठना मुश्किल हो जाता है','आसानी से चिढ़ना या खिजना','डर महसूस होना कि शायद कुछ बहुत बुरा हो सकता है'],
+  labels:['बिल्कुल नहीं','कई दिनों तक','आधे से ज्यादा दिनों तक','लगभग रोज़ाना'],
+  credit:'Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke और सहयोगियों द्वारा Pfizer Inc से शैक्षणिक अनुदान की मदद से विकसित। अनुवादन, प्रतिलिपी तैयार करने, प्रकाशित करने और वितरण के लिये अनुमति की आवश्यकता नहीं है।',
+  source:'Official Hindi (India) GAD-7 from the PHQ Screeners site (phqscreeners.com). Copied from the owner\'s file on 28 Nov 2026 and checked word for word.'},
+ RSES:{carried:false,fp:["bfb99278f1c6", "401653d26380", "b5ef872ecc70", "696a7adc48b4", "e37b2507aca4", "d26ec6c36b29", "d4d5c5db0985", "4e9285083539", "887607565f5a", "23f384cb9c85"],url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11572686',
+  where:'Table 1 of the paper, the last column ("Hindi RSES After Expert Panel Recommendations"). Leave out the small "a" marks before items 2, 5, 6, 8 and 9.',
+  whereHi:'पेपर की Table 1 का आख़िरी कॉलम ("Hindi RSES After Expert Panel Recommendations")। Items 2, 5, 6, 8 और 9 के आगे लगा छोटा "a" न लें।',
+  cite:'Aachal, Kumar, R., & Bahurupi, Y. (2024). Translation, cultural adaptation, and validation of the Hindi version of the Rosenberg Self-Esteem Scale. Indian Journal of Psychological Medicine. https://doi.org/10.1177/02537176241276150',
+  labels:['अत्यधिक सहमत','सहमत','असहमत','अत्यधिक असहमत'],
+  labelsNote:'The paper gives no Hindi answer words. These are the agreement words of the Hindi SWLS listed on Ed Diener\'s page. Say so in your Methods.',
+  stem:'नीचे दिए गए कथन आपके अपने बारे में आपकी सामान्य भावनाओं से जुड़े हैं। हर कथन के लिए बताइए कि आप उससे कितना सहमत या असहमत हैं।',
+  stemNote:'The paper gives no Hindi instruction line. This one is Appuscholar\'s, written from the meaning of the English instruction; it is not part of the validated scale.',
+  caution:'In the validation (143 female nursing students, AIIMS Rishikesh) alpha was .73, item 1 worked poorly, and answers were coded 1 to 4: choose that coding when you score. Several items use the masculine form (करता हूँ, रखता हूँ). Keep the wording as published and mention it in your limitations.'},
+ SWLS:{carried:false,fp:["e8cd52b63f33", "905a7232b314", "9872343f3b86", "fc36a0ab784f", "09dc2f15332d"],url:'https://labs.psychology.illinois.edu/~ediener/SWLS.html',
+  where:'The Translations list on Ed Diener\'s SWLS page, "Hindi" (a PDF). Copy the five statements; you may also copy its instructions (निर्देश).',
+  whereHi:'Ed Diener के SWLS page पर Translations की सूची में "Hindi" (PDF)। पाँचों कथन copy करें; चाहें तो उसके निर्देश भी।',
+  cite:'Diener, E., Emmons, R. A., Larsen, R. J., & Griffin, S. (1985). The Satisfaction With Life Scale. Journal of Personality Assessment, 49(1), 71-75. Hindi translation as listed on the scale owner\'s page.',
+  labels:['अत्यधिक असहमत','असहमत','कुछ असहमत','अनिश्चित','कुछ सहमत','सहमत','अत्यधिक सहमत'],
+  stem:'नीचे पाँच कथन दिए गए हैं। हर कथन के लिए 1 से 7 के बीच चुनकर बताइए कि आप उससे कितना सहमत या असहमत हैं। कृपया सभी कथनों के उत्तर दें।',
+  stemNote:'If you paste the Hindi instructions from the owner\'s file, they are used instead of this line, which Appuscholar wrote from the meaning of the English one.'}
+};
+function slHi(x){if(x&&x.mine){if(!(x.hiItems&&x.hiItems.length===x.items.length))return null;return{carried:true,items:x.hiItems,labels:(x.hiLabels&&x.hiLabels.length===x.labels.length)?x.hiLabels:x.labels,stem:x.stemHi||'',credit:x.cite||'',source:'Brought by the student.'}}return x&&SCALE_HI[x.id]||null}
+/* Version 143: a scale the student brings. Entered once (items, answers and their numbers, reverse items, subscales,
+   sum or mean, cut-offs), it is used exactly like a library scale: questionnaire, form, template, codebook,
+   scoring and alpha. It is the student's own copy on this device, with the student's citation. */
+/* Version 143 (review): a brought scale is cleaned every time it is read, so a damaged or hostile entry (for
+   example from someone else's backup file) cannot put markup into the page or break scoring. */
+function myScaleClean(x){if(!x||typeof x!=='object')return null;const T=(v,n)=>String(v==null?'':v).replace(/[<>"'`&\\]/g,'').slice(0,n),P=(v,n)=>String(v==null?'':v).replace(/[<>`\\]/g,'').slice(0,n),A=v=>Array.isArray(v)?v.map(t=>String(t==null?'':t).slice(0,600)):[];
+  const id=String(x.id||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,20);if(!/^[A-Za-z]/.test(id))return null;const items=A(x.items),labels=A(x.labels);if(items.length<2||labels.length<2)return null;
+  const N=items.length,ok=v=>Number.isInteger(v)&&v>=1&&v<=N,c=(Array.isArray(x.codings)&&x.codings[0])||{},mn=Number.isInteger(+c.min)?+c.min:1;
+  return{id:id,short:T(x.short,20)||id,name:P(x.name,160)||id,construct:P(x.construct,160),cite:P(x.cite,600),url:/^https?:\/\/[^\s<>"']+$/i.test(String(x.url||''))?String(x.url):'',stem:String(x.stem||'').slice(0,1000),stemHi:String(x.stemHi||'').slice(0,1000),
+    items:items,labels:labels,hiItems:A(x.hiItems),hiLabels:A(x.hiLabels),codings:[{min:mn,max:mn+labels.length-1,dir:'asis',label:mn+' = '+labels[0]+' … '+(mn+labels.length-1)+' = '+labels[labels.length-1]}],
+    reverse:(Array.isArray(x.reverse)?x.reverse:[]).map(Number).filter(ok),subscales:(Array.isArray(x.subscales)?x.subscales:[]).map(z=>({name:T(z&&z.name,40),items:(Array.isArray(z&&z.items)?z.items:[]).map(Number).filter(ok)})).filter(z=>z.name&&z.items.length&&!/^(total|band)$/i.test(z.name)),
+    method:x.method==='mean'?'mean':'sum',mult:(+x.mult>0&&+x.mult<=100)?+x.mult:1,bands:Array.isArray(x.bands)&&x.bands.length?x.bands.filter(b=>b&&isFinite(+b.max)).map(b=>({min:+b.min,max:+b.max,label:T(b.label,60)})):null,scoring:T(x.scoring,800)}}
+function myScales(){try{const a=JSON.parse(LS.get('appu_myscales')||'[]');return Array.isArray(a)?a.map(myScaleClean).filter(Boolean):[]}catch(e){return[]}}
+function myScalesSync(){try{for(let i=SCALES.length-1;i>=0;i--)if(SCALES[i].mine)SCALES.splice(i,1);myScales().forEach(x=>{x.mine=true;x.licence={access:'mine',status:'Your own copy',commercial:false,attribution:x.cite||'',source:x.url||'',checked:'',note:'You brought this scale. Check that you may use it and that the wording matches your source.',verified:'Entered by the student; Appuscholar has not checked the wording.'};SCALES.push(x)})}catch(e){}}
+myScalesSync();
+function myScaleOpen(id){const hi=studyHi(),x=myScales().find(z=>z.id===id)||{};let d=document.getElementById('myScaleDlg');
+  if(!d){d=document.createElement('dialog');d.id='myScaleDlg';d.style.cssText='max-width:760px;width:96vw;padding:16px 18px;border-radius:14px;border:1px solid var(--border,#ddd)';document.body.appendChild(d)}
+  const L=(en,h)=>hi?h:en,ta=(i,v,r,ph)=>'<textarea id="'+i+'" rows="'+r+'" style="width:100%" placeholder="'+escAttr(ph||'')+'">'+escHTML(v||'')+'</textarea>',inp=(i,v,ph,w)=>'<input id="'+i+'" style="width:'+(w||'100%')+'" value="'+escAttr(v==null?'':String(v))+'" placeholder="'+escAttr(ph||'')+'">',lab=t=>'<label style="display:block;margin-top:8px"><b>'+t+'</b></label>';
+  const subs=(x.subscales||[]).map(z=>z.name+': '+z.items.join(', ')).join('\n'),bands=(x.bands||[]).map(b=>(b.min==null?'':b.min)+'-'+b.max+': '+b.label).join('\n');
+  d.innerHTML='<h2 style="margin:0 0 4px">'+L('Bring my own scale','अपना scale जोड़ें')+'</h2><p class="desc">'+L('Enter the scale exactly as your source prints it. It stays on this device as your own copy. Appuscholar then puts it in your questionnaire and form, and scores it.','Scale ठीक वैसा लिखें जैसा आपके स्रोत में छपा है। यह आपकी अपनी copy के रूप में इसी device पर रहेगा। फिर Appuscholar इसे questionnaire और form में डालेगा और score करेगा।')+'</p>'+
+   '<div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:2;min-width:220px">'+lab(L('Full name','पूरा नाम'))+inp('msName',x.name,'e.g. Pittsburgh Sleep Quality Index')+'</div><div style="flex:1;min-width:140px">'+lab(L('Short name (used for data columns)','छोटा नाम (data columns के लिए)'))+inp('msShort',x.short,'e.g. PSS10')+'</div></div>'+
+   lab(L('What it measures','यह क्या मापता है'))+inp('msConstruct',x.construct,'')+
+   lab(L('Citation (required)','हवाला (ज़रूरी)'))+inp('msCite',x.cite,'Authors (year). Title. Journal, volume, pages.')+lab(L('Link to the source (optional)','स्रोत का link (वैकल्पिक)'))+inp('msUrl',x.url,'https://')+
+   lab(L('Instructions for participants','Participants के लिए निर्देश'))+ta('msStem',x.stem,2)+
+   lab(L('Items, one per line, in order','Items, हर पंक्ति में एक, क्रम से'))+ta('msItems',(x.items||[]).join('\n'),5)+
+   lab(L('Answer choices, one per line, lowest number first','जवाब के विकल्प, हर पंक्ति में एक, सबसे कम अंक वाला पहले'))+ta('msLabels',(x.labels||[]).join('\n'),4,'Never\nSometimes\nOften')+
+   '<div class="row" style="gap:8px;flex-wrap:wrap"><div>'+lab(L('Number of the first answer','पहले जवाब का अंक'))+inp('msMin',x.codings?x.codings[0].min:1,'0 or 1','90px')+'</div><div style="flex:1;min-width:200px">'+lab(L('Reverse-scored items (numbers)','उल्टे score होने वाले items (संख्या)'))+inp('msRev',(x.reverse||[]).join(', '),'e.g. 4, 5, 7')+'</div></div>'+
+   '<div class="row" style="gap:8px;flex-wrap:wrap"><div>'+lab(L('Score','Score'))+'<select id="msMethod"><option value="sum"'+(x.method!=='mean'?' selected':'')+'>'+L('Add the items','Items जोड़ें')+'</option><option value="mean"'+(x.method==='mean'?' selected':'')+'>'+L('Average of the items','Items का औसत')+'</option></select></div><div>'+lab(L('Multiply by','गुणा करें'))+inp('msMult',x.mult||1,'1','90px')+'</div></div>'+
+   lab(L('Subscales (optional), one per line: Name: item numbers','Subscales (वैकल्पिक), हर पंक्ति में: नाम: item संख्याएँ'))+ta('msSubs',subs,2,'Depression: 3, 5, 10, 13, 16, 17, 21')+
+   lab(L('Cut-off bands for the total (optional), one per line: from-to: label','Total के cut-off (वैकल्पिक), हर पंक्ति में: से-तक: नाम'))+ta('msBands',bands,2,'0-13: Low\n14-26: Moderate\n27-40: High')+
+   '<details style="margin-top:8px"><summary><b>'+L('Hindi version (optional)','हिंदी version (वैकल्पिक)')+'</b></summary>'+lab(L('Instructions in Hindi','हिंदी में निर्देश'))+ta('msStemHi',x.stemHi,2)+lab(L('Items in Hindi, same order and number','हिंदी में items, उसी क्रम और संख्या में'))+ta('msItemsHi',(x.hiItems||[]).join('\n'),5)+lab(L('Answer choices in Hindi, same order','हिंदी में जवाब के विकल्प, उसी क्रम में'))+ta('msLabelsHi',(x.hiLabels||[]).join('\n'),3)+'</details>'+
+   '<p id="msErr" style="color:#b91c1c;margin:8px 0 0"></p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px">'+(x.id?'<button type="button" class="btn btn-ghost" onclick="myScaleDelete(\''+jsq(x.id)+'\')">'+L('Delete','हटाएँ')+'</button>':'')+'<button type="button" class="btn btn-ghost" onclick="document.getElementById(\'myScaleDlg\').close()">'+L('Cancel','रद्द करें')+'</button><button type="button" class="btn btn-purple" onclick="myScaleSave(\''+jsq(x.id||'')+'\')">'+L('Save the scale','Scale सहेजें')+'</button></div>';
+  if(!d.open)d.showModal()}
+function myScaleParse(oldId){const hi=studyHi(),g=i=>(document.getElementById(i).value||'').trim(),lines=i=>g(i).split('\n').map(t=>t.replace(/^\s*\d+[.)]\s+/,'').trim()).filter(Boolean),E=(en,h)=>{throw new Error(hi?h:en)};
+  const name=g('msName'),short=g('msShort'),id=short.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+  if(!name)E('Give the scale its full name.','Scale का पूरा नाम लिखें।');
+  if(!id||!/^[A-Za-z]/.test(id))E('The short name must start with a letter (letters and numbers only).','छोटा नाम अक्षर से शुरू हो (सिर्फ़ अक्षर और अंक)।');
+  if(id.length>20)E('Keep the short name to 20 characters.','छोटा नाम 20 अक्षरों तक रखें।');
+  if(SCALES.some(z=>!z.mine&&z.id.toLowerCase()===id.toLowerCase()))E('That short name belongs to a library scale. Use the library version, or choose another name.','यह नाम library के scale का है। Library वाला लें या दूसरा नाम दें।');
+  if(myScales().some(z=>z.id.toLowerCase()===id.toLowerCase()&&z.id!==oldId))E('You already have a scale with this short name.','इस छोटे नाम का scale पहले से है।');
+  if(g('msUrl')&&!/^https?:\/\/[^\s<>"']+$/i.test(g('msUrl')))E('The source link must start with http:// or https://','स्रोत का link http:// या https:// से शुरू हो।');
+  if(/[<>"'`&\\]/.test(short))E('The short name can have letters, numbers, spaces and - only.','छोटे नाम में सिर्फ़ अक्षर, अंक, space और - रखें।');
+  if(/[<>`\\]/.test(name+g('msConstruct')+g('msCite')))E('Leave out the characters < > ` \\ in the names and the citation.','नामों और हवाले में < > ` \\ न लिखें।');
+  try{const o=studyGet(),taken=((o.design&&o.design.vars)||[]).filter(v=>v.scale!==id&&v.scale!==oldId&&(!v.scale||v.scale==='own'||v.scale==='instr')).map(v=>qnSlug(v.name).toLowerCase()).concat(Object.keys(QN_DEMO),['participant_id','form_language']);if(taken.indexOf(id.toLowerCase())>=0)E('A variable in your study plan already uses the name "'+id+'". Choose another short name so the data columns do not clash.','आपकी study plan का एक variable पहले से "'+id+'" नाम लेता है। दूसरा छोटा नाम चुनें, ताकि data के columns न टकराएँ।')}catch(e){if(e&&e.message&&/clash|टकराएँ/.test(e.message))throw e}
+  const cite=g('msCite');if(cite.length<10)E('Add the citation of your source. Every scale in a thesis needs one.','स्रोत का हवाला लिखें। Thesis के हर scale का हवाला चाहिए।');
+  const items=lines('msItems'),labels=lines('msLabels');if(items.length<2)E('Enter at least two items, one per line.','कम से कम दो items लिखें, हर पंक्ति में एक।');
+  if(labels.length<2)E('Enter at least two answer choices.','कम से कम दो जवाब के विकल्प लिखें।');
+  const mn=g('msMin')===''?NaN:Number(g('msMin'));if(!Number.isInteger(mn)||mn<0||mn>10)E('The number of the first answer is usually 0 or 1.','पहले जवाब का अंक आमतौर पर 0 या 1 होता है।');
+  const nums=t=>t.split(/[,\s]+/).filter(Boolean).map(Number),N=items.length,okIdx=a=>a.every(v=>Number.isInteger(v)&&v>=1&&v<=N);
+  const rev=g('msRev')?nums(g('msRev')):[];if(!okIdx(rev))E('Reverse items must be item numbers from 1 to '+N+'.','उल्टे items की संख्या 1 से '+N+' के बीच हो।');
+  if(rev.length>=N)E('Every item is marked reversed. Check the reverse list.','हर item उल्टा लिखा है। सूची जाँचें।');
+  const subs=lines('msSubs').map(l=>{const m=l.match(/^(.+?):\s*(.+)$/);if(!m)E('Write each subscale as Name: 1, 4, 7','हर subscale ऐसे लिखें: नाम: 1, 4, 7');if(/^\s*(total|band)\s*$/i.test(m[1]))E('A subscale cannot be called "total" or "band".','Subscale का नाम "total" या "band" नहीं हो सकता।');const it=nums(m[2]);if(!it.length||!okIdx(it))E('Subscale "'+m[1]+'" has an item number outside 1 to '+N+'.','Subscale "'+m[1]+'" में 1 से '+N+' के बाहर की संख्या है।');return{name:m[1].trim(),items:[...new Set(it)]}});
+  const method=g('msMethod')==='mean'?'mean':'sum',mult=Number(g('msMult')||1);if(!(mult>0&&mult<=100))E('Multiply by a number such as 1 or 2.','गुणा 1 या 2 जैसी संख्या से करें।');
+  const mx=mn+labels.length-1,lo=(method==='mean'?mn:mn*N)*mult,hi2=(method==='mean'?mx:mx*N)*mult;
+  let prev=-Infinity;const bands=lines('msBands').map(l=>{const m=l.match(/^(-?[\d.]+)\s*[-–]\s*(-?[\d.]+)\s*:\s*(.+)$/);if(!m)E('Write each band as 0-13: Low','हर cut-off ऐसे लिखें: 0-13: Low');const a=+m[1],b=+m[2];
+    if(a>b||a<=prev)E('Bands must go upwards without overlapping.','Cut-off ऊपर की ओर बढ़ें और आपस में न मिलें।');
+    if(prev>-Infinity&&a-prev>(method==='mean'||mult%1?0.011:mult+0.0001))E('There is a gap between '+prev+' and '+a+'. Bands must follow on without gaps, so every total gets one.','Cut-off '+prev+' और '+a+' के बीच खाली जगह है। हर total को एक band मिले, इसलिए बीच में जगह न छोड़ें।');if(a<lo-1e-9||b>hi2+1e-9)E('Band "'+l+'" is outside the possible total, '+lo+' to '+hi2+'.','Cut-off "'+l+'" संभव total ('+lo+' से '+hi2+') के बाहर है।');prev=b;return{min:a,max:b,label:m[3].trim()}});
+  const hiItems=lines('msItemsHi'),hiLabels=lines('msLabelsHi');
+  if(hiItems.length&&hiItems.length!==N)E('The Hindi items must be the same number as the English ones ('+N+').','हिंदी items की संख्या अंग्रेज़ी जितनी ('+N+') होनी चाहिए।');
+  if(hiLabels.length&&hiLabels.length!==labels.length)E('The Hindi answer choices must match the English ones in number.','हिंदी जवाब के विकल्प अंग्रेज़ी जितने होने चाहिए।');
+  return{id:id,short:short,name:name,construct:g('msConstruct'),cite:cite,url:g('msUrl'),stem:g('msStem'),stemHi:g('msStemHi'),items:items,labels:labels,hiItems:hiItems,hiLabels:hiLabels,
+    codings:[{min:mn,max:mx,dir:'asis',label:mn+' = '+labels[0]+' … '+mx+' = '+labels[labels.length-1]}],reverse:rev,subscales:subs,method:method,mult:mult,bands:bands.length?bands:null,
+    scoring:(method==='mean'?'Average':'Add')+' the '+N+' items'+(rev.length?' after reverse-scoring items '+rev.join(', '):'')+(mult!==1?', then multiply by '+mult:'')+'.'+(subs.length?' Subscales: '+subs.map(z=>z.name+' (items '+z.items.join(', ')+')').join('; ')+'.':'')+' Brought by the student; cite: '+cite}}
+function myScaleSave(oldId){let x;try{x=myScaleParse(oldId)}catch(e){document.getElementById('msErr').textContent=e.message;return}
+  const a=myScales().filter(z=>z.id!==oldId&&z.id!==x.id);a.push(x);LS.set('appu_myscales',JSON.stringify(a));myScalesSync();document.getElementById('myScaleDlg').close();
+  showToast(studyHi()?x.short+' सहेजा गया। Study plan और questionnaire में चुनें।':x.short+' saved. Choose it in your study plan or questionnaire.');try{if(document.getElementById('scaleDlg').open){slOpen();slPick(x.id)}}catch(e){}}
+function myScaleDelete(id){let used=false;try{const o=studyGet();used=((o.design&&o.design.vars)||[]).some(v=>v.scale===id)||((o.qn&&o.qn.extraScales)||[]).indexOf(id)>=0}catch(e){}
+  if(!confirm((used?(studyHi()?'आपकी study यह scale इस्तेमाल करती है; हटाने पर यह questionnaire, form और template से निकल जाएगा। ':'Your study uses this scale; deleting it removes it from your questionnaire, form and template. '):'')+(studyHi()?'यह scale इस device से हटाएँ? आपका data नहीं हटेगा।':'Delete this scale from this device? Your data is not touched.')))return;LS.set('appu_myscales',JSON.stringify(myScales().filter(z=>z.id!==id)));myScalesSync();document.getElementById('myScaleDlg').close();try{if(document.getElementById('scaleDlg').open)slOpen()}catch(e){}}
+function slUserItemsHi(id){try{const a=JSON.parse(LS.get('appu_scaletext_'+id+'_hi')||'null');return Array.isArray(a)?a:null}catch(e){return null}}
+function slItemsHi(x){const H=slHi(x);if(!H)return null;if(H.carried)return H.items;const u=slUserItemsHi(x.id);return x.items.map((_,i)=>(u&&u[i])?u[i]:'')}
+function slHasHi(x){const H=slHi(x);if(!H)return false;if(H.carried)return true;const u=slUserItemsHi(x.id);return !!(u&&u.length===x.items.length&&u.every(t=>String(t).trim()))}
+function slStemHi(x){const H=slHi(x);if(!H)return'';let own='';try{own=String(LS.get('appu_scaletext_'+x.id+'_histem')||'').trim()}catch(e){}return own||H.stem||''}
+function slOpenScale(id){slOpen();slPick(id)}
+/* Version 143: Appuscholar keeps a fingerprint of each published Hindi line (the first 12 characters of a SHA-256
+   of the line with spaces and the closing full stop removed). The wording itself cannot be rebuilt from it. A
+   pasted line is fingerprinted the same way, so a changed, garbled or misplaced line is pointed out without the
+   app carrying the text. */
+function slHiNorm(t){return String(t||'').normalize('NFC').replace(/[\s​-‍⁠﻿]/g,'').replace(/[⁄∕／]/g,'/').replace(/[।॥.!?|]+$/,'').replace(/^a(?=[ऀ-ॿ])/,'')}
+async function slHiFp(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(slHiNorm(t)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,12)}
+async function slHiCheck(x,lines){const H=slHi(x),hi=studyHi(),out=[];if(!H||!H.fp)return out;
+  const f=await Promise.all(lines.map(slHiFp));
+  f.forEach((v,i)=>{if(v===H.fp[i])return;const j=H.fp.indexOf(v);
+    if(j>=0)out.push(hi?'पंक्ति '+(i+1)+' असल में item '+(j+1)+' है: क्रम जाँचें।':'Line '+(i+1)+' is actually item '+(j+1)+': check the order.');
+    else if(/[ा-्]{3,}|्‍|[ऀ-ॿ]\s[ा-ौ]/.test(lines[i]))out.push(hi?'पंक्ति '+(i+1)+' PDF से copy होकर बिगड़ी लगती है (मात्राएँ अपनी जगह पर नहीं)। स्रोत से फिर copy करें या हाथ से टाइप करें।':'Line '+(i+1)+' looks garbled by copying from the PDF (vowel signs out of place). Copy it again or type it by hand.');
+    else out.push(hi?'पंक्ति '+(i+1)+' छपे हुए हिंदी version से मेल नहीं खाती। स्रोत से शब्दशः मिलाइए।':'Line '+(i+1)+' does not match the published Hindi version. Compare it word for word with the source.')});
+  return out}
+
+async function slSaveTextHi(id){const x=slById(id),hi=studyHi();const lines=(document.getElementById('slPasteHi').value||'').split('\n').map(t=>t.replace(/^\s*\d+[.)]\s*/,'').replace(/^\s*a(?=[ऀ-ॿ])/,'').trim()).filter(Boolean);
+  if(lines.length!==x.items.length){showToast(hi?x.items.length+' कथन चाहिए, '+lines.length+' मिले':'Need '+x.items.length+' statements, found '+lines.length);return}
+  if(!lines.every(t=>/[ऀ-ॿ]/.test(t))){showToast(hi?'हर पंक्ति देवनागरी में होनी चाहिए':'Each line should be in Devanagari (Hindi)');return}
+  if(lines.some(t=>/[A-Za-z]{4,}/.test(t.replace(/\((Ideal|Excellent|Scale)\)/gi,'')))&&!confirm(hi?'कुछ पंक्तियों में अंग्रेज़ी शब्द हैं। क्या आपने गलती से अंग्रेज़ी text paste किया? फिर भी सहेजें?':'Some lines contain English words. Did you paste the English text by mistake? Save anyway?'))return;
+  LS.set('appu_scaletext_'+id+'_hi',JSON.stringify(lines));const st=document.getElementById('slPasteHiStem');if(st)LS.set('appu_scaletext_'+id+'_histem',st.value.trim());
+  let warn=[];try{warn=await slHiCheck(x,lines)}catch(e){}LS.set('appu_scaletext_'+id+'_hicheck',JSON.stringify(warn));
+  showToast(warn.length?(hi?'सहेजा गया, पर '+warn.length+' पंक्तियों पर ध्यान दें':'Saved, but '+warn.length+' line'+(warn.length===1?' needs':'s need')+' a look'):(hi?'हिंदी wording सहेजी गई और छपे हुए version से मेल खाती है ✓':'Hindi wording saved and matches the published version ✓'));slPick(id)}
+function slHiBlock(x){const H=slHi(x),hi=studyHi(),e=escHTML;
+  if(!H)return'<p class="desc" style="margin:4px 0">'+(hi?'हिंदी: इस scale का कोई जाँचा हुआ हिंदी version app में दर्ज नहीं है।':'Hindi: no validated Hindi version is recorded for this scale.')+'</p>';
+  if(H.carried)return'<details style="margin:6px 0;font-size:13px"><summary><b>'+(hi?'हिंदी version (मालिक का आधिकारिक)':'Hindi version (the owner\'s official one)')+'</b></summary><p style="margin:4px 0">'+e(H.stem)+'</p><ol style="margin:0 0 4px 18px">'+H.items.map(t=>'<li>'+e(t)+'</li>').join('')+'</ol><p class="desc" style="margin:2px 0">'+H.labels.map(e).join(' | ')+'</p><p class="desc" style="margin:2px 0">'+e(H.credit)+'</p><p class="desc" style="margin:2px 0"><i>'+e(H.source)+'</i></p></details>';
+  const u=slUserItemsHi(x.id)||[];let st='';try{st=LS.get('appu_scaletext_'+x.id+'_histem')||''}catch(_){}
+  return'<div style="border:2px solid #f2a900;border-radius:8px;padding:8px;margin:6px 0;font-size:13px"><b>'+(hi?'हिंदी version':'Hindi version')+'</b><br>'+
+   (hi?'इसका हिंदी text सिर्फ़ non-commercial इस्तेमाल के लिए है, इसलिए Appuscholar इसे साथ नहीं रखता। यह आपकी अपनी copy है: स्रोत से शब्दशः copy करना आपकी ज़िम्मेदारी है। ':'Its Hindi text is licensed for non-commercial use only, so Appuscholar does not carry it. This is your own copy: copying it word for word from the source is your responsibility. ')+
+   '<a href="'+escAttr(H.url)+'" target="_blank" rel="noopener">'+(hi?'स्रोत खोलें':'Open the source')+'</a>. '+e(hi?H.whereHi:H.where)+
+   '<textarea id="slPasteHi" rows="'+x.items.length+'" style="width:100%;margin-top:6px" placeholder="'+escAttr(hi?x.items.length+' कथन, हर पंक्ति में एक':x.items.length+' statements, one per line')+'">'+e(u.join('\n'))+'</textarea>'+
+   '<input id="slPasteHiStem" style="width:100%;margin-top:4px" placeholder="'+escAttr(hi?'निर्देश (वैकल्पिक, स्रोत से)':'Instructions (optional, from the source)')+'" value="'+escAttr(st)+'">'+
+   '<button class="btn btn-ghost btn-sm" onclick="slSaveTextHi(\''+jsq(x.id)+'\')">'+(hi?'हिंदी सहेजें':'Save the Hindi')+'</button>'+
+   (function(){let w=[];try{w=JSON.parse(LS.get('appu_scaletext_'+x.id+'_hicheck')||'[]')}catch(_){}return u.length?(w.length?'<div style="margin:4px 0;padding:6px;border-radius:6px;background:#fef3c7;color:#92400e">⚠ '+w.map(e).join('<br>⚠ ')+'</div>':'<p style="margin:4px 0;color:#166534">✅ '+(hi?'आपकी wording छपे हुए हिंदी version से मेल खाती है।':'Your wording matches the published Hindi version.')+'</p>'):''})()+
+   '<p class="desc" style="margin:4px 0">'+(hi?'जवाब के शब्द: ':'Answer words: ')+H.labels.map(e).join(' | ')+(H.labelsNote?' · '+e(H.labelsNote):'')+'</p>'+
+   (H.stemNote?'<p class="desc" style="margin:2px 0">'+e(H.stemNote)+'</p>':'')+(H.caution?'<p style="margin:2px 0;color:#92400e">'+e(H.caution)+'</p>':'')+
+   '<p class="desc" style="margin:2px 0">'+(hi?'हवाला: ':'Cite: ')+e(H.cite)+'</p></div>'}
 const SL_PENDING='PHQ-9, GAD-7, PHQ-2, GAD-2, AUDIT, DASS-21, MSPSS, UCLA Loneliness v3, General Self-Efficacy, Mini-IPIP and Grit-S are cleared in the research notes but wait for the owner\'s original file, so the wording is copied exactly. Screening scales (PHQ-9, GAD-7, AUDIT) also need the on-screen help path for self-harm answers before they go in.';
 function slById(id){return SCALES.find(x=>x.id===id)}
 /* Item wording. Free scales carry it. For restricted scales the student pastes the owner's wording once;
@@ -20843,7 +21037,8 @@ function slMail(i){const hi=studyHi(),x=SCALE_LINKS[i]||slById(i);const me=(type
 function slOpen(){
   document.getElementById('slView').innerHTML='';
   const hi=studyHi(),acc=k=>(SL_ACCESS[k]||['',''])[hi?1:0];
-  document.getElementById('slList').innerHTML=SCALES.map(x=>'<button class="btn btn-ghost" style="margin:3px 6px 3px 0" onclick="slPick(\''+jsq(x.id)+'\')"><b>'+x.short+'</b> · '+x.construct+' <span style="font-size:11px">'+acc(x.licence.access)+'</span></button>').join('')+
+  myScalesSync();
+  document.getElementById('slList').innerHTML='<button class="btn btn-purple btn-sm" style="margin:0 0 8px" onclick="myScaleOpen()">+ '+(hi?'अपना scale जोड़ें':'Bring my own scale')+'</button> '+myScales().map(z=>'<button class="btn btn-ghost btn-sm" style="margin:0 4px 8px 0" onclick="myScaleOpen(\''+jsq(z.id)+'\')">✎ '+escHTML(z.short)+'</button>').join('')+'<br>'+SCALES.map(x=>'<button class="btn btn-ghost" style="margin:3px 6px 3px 0" onclick="slPick(\''+jsq(x.id)+'\')"><b>'+escHTML(x.short)+'</b> · '+escHTML(x.construct)+' <span style="font-size:11px">'+acc(x.licence.access)+'</span></button>').join('')+
    '<p style="font-size:13px;margin:12px 0 4px"><b>'+(hi?'और scales (मालिक के page का link)':'More scales (link to the owner\'s page)')+'</b></p><p class="desc" style="margin:0 0 6px">'+(hi?'नियम: मुफ़्त scale पूरा हवाले के साथ; सीमित या पैसे वाला scale सिर्फ़ link से; जहाँ अनुमति चाहिए, वहाँ तैयार email।':'Rule: free scales in full with the reference; restricted or paid scales by link only; where permission is needed, a ready email.')+'</p>'+
    '<div style="font-size:13px">'+SCALE_LINKS.map((x,i)=>'<div style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0"><b>'+escHTML(x.short)+'</b> · '+escHTML(x.name)+' · '+escHTML(x.construct)+' <span>'+acc(x.access)+'</span><br><span style="color:var(--muted)">'+escHTML(x.note)+'</span><br><a href="'+escAttr(x.url)+'" target="_blank" rel="noopener">'+(hi?'मालिक का page खोलें':'Open the owner\'s page')+'</a>'+((x.access==='request'||x.access==='unknown')?' · <a href="#" onclick="slMail('+i+');return false">✉️ '+(hi?'अनुमति का email बनाएँ':'Draft a permission email')+'</a>':'')+'</div>').join('')+'</div>';
   const d=document.getElementById('scaleDlg');if(!d.open)d.showModal();
@@ -20859,11 +21054,11 @@ function slPick(id){
   const x=slById(id);if(!x)return;const e=escHTML,lc=x.licence;
   document.getElementById('slView').innerHTML=
    '<div style="border:1px solid var(--line);border-radius:10px;padding:12px">'+
-   '<h3 style="margin:0 0 6px">'+e(x.name)+' ('+x.short+')</h3>'+
+   '<h3 style="margin:0 0 6px">'+e(x.name)+' ('+e(x.short)+')</h3>'+
    '<p style="font-size:13.5px;margin:0 0 6px">'+e(x.stem)+'</p>'+
    '<p style="font-size:13px;color:var(--muted);margin:0 0 6px">Response options: '+x.labels.map(e).join(' | ')+'</p>'+
    (x.hidden?'<div style="border:2px solid #f2a900;border-radius:8px;padding:8px;margin:6px 0;font-size:13px">🔗 '+(studyHi()?'इस scale का इस्तेमाल सीमित है (सिर्फ़ non-commercial), इसलिए Appuscholar इसके शब्द साथ नहीं रखता। ':'Use of this scale is restricted (non-commercial only), so Appuscholar does not carry its wording. ')+'<a href="'+e(lc.url)+'" target="_blank" rel="noopener">'+(studyHi()?'मालिक का page खोलें':'Open the owner\'s page')+'</a>'+(studyHi()?', वहाँ से '+x.items.length+' statements copy करके यहाँ paste करें (हर line में एक)। ये सिर्फ़ आपके device पर रहेंगे।':', copy the '+x.items.length+' statements and paste them here, one per line. They stay on your device only.')+'<textarea id="slPasteTxt" rows="'+x.items.length+'" style="width:100%;margin-top:6px">'+e((slUserItems(x.id)||[]).join('\n'))+'</textarea><button class="btn btn-ghost btn-sm" onclick="slSaveText(\''+jsq(x.id)+'\')">'+(studyHi()?'सहेजें':'Save')+'</button></div>':'')+
-   '<ol style="font-size:13.5px;line-height:1.6;margin:0 0 8px 18px">'+slItems(x).map((t,i)=>'<li>'+e(t)+(x.reverse.indexOf(i+1)>=0?' <span style="color:var(--muted);font-size:12px">(reverse-scored)</span>':'')+'</li>').join('')+'</ol>'+
+   slHiBlock(x)+'<ol style="font-size:13.5px;line-height:1.6;margin:0 0 8px 18px">'+slItems(x).map((t,i)=>'<li>'+e(t)+(x.reverse.indexOf(i+1)>=0?' <span style="color:var(--muted);font-size:12px">(reverse-scored)</span>':'')+'</li>').join('')+'</ol>'+
    '<p style="font-size:13px"><b>Scoring.</b> '+e(x.scoring)+'</p>'+
    '<div style="font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0"><b>Licence record.</b> '+e(lc.status)+'. Commercial use: '+(lc.commercial?'allowed':'not allowed')+'. Checked '+e(lc.checked)+'.<br>'+e(lc.note)+'<br>Credit line to print with the scale: '+e(lc.attribution)+'<br>Source: <a href="'+e(lc.source)+'" target="_blank" rel="noopener">'+e(lc.source)+'</a><br><i>'+e(lc.verified)+'</i></div>'+
    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn btn-purple" onclick="slCopy(\''+jsq(x.id)+'\')">Copy the questionnaire text</button><button class="btn btn-ghost" onclick="slCodebook(\''+jsq(x.id)+'\')">Download the item list (CSV)</button><button class="btn btn-ghost" onclick="slScoreOpen(\''+jsq(x.id)+'\')">Score this scale in my data</button></div>'+
@@ -20879,6 +21074,7 @@ function slCodebook(id){
   pdDownload(x.id+'_items.csv',pdCsv(['variable','label','reverse_scored','response_codes','scale'],rows));
 }
 /* pure scorer: mat is rows of item answers (numbers or null); coding {min,max}. */
+function slScoreFinish(x,t,n){if(t==null)return null;let v=x.method==='mean'?t/n:t;v*=(x.mult||1);return Math.round(v*100)/100}
 function slScore(x,mat,coding){
   const flip=v=>coding.min+coding.max-v,out=[];let bad=0,miss=0;
   mat.forEach(r=>{
@@ -20888,7 +21084,7 @@ function slScore(x,mat,coding){
       if(v<coding.min||v>coding.max||Math.round(v)!==v){ok=false;bad++;return}
       tot+=x.reverse.indexOf(j+1)>=0?flip(v):v;
     });
-    out.push(ok?tot:null);
+    out.push(ok?slScoreFinish(x,tot,r.length):null);
   });
   return{totals:out,bad:bad,miss:miss};
 }
@@ -20897,12 +21093,16 @@ function slScore(x,mat,coding){
 function slLabelCode(x,coding,v){
   const norm=s=>String(s).toLowerCase().replace(/[^a-z\u0900-\u097f]+/g,' ').trim();
   const nv=norm(v);if(!nv)return NaN;
-  const i=x.labels.findIndex(l=>norm(l)===nv);
+  let i=x.labels.findIndex(l=>norm(l)===nv);
+  if(i<0){const H=slHi(x);if(H&&H.labels&&H.labels.length===x.labels.length)i=H.labels.findIndex(l=>norm(l)===nv)}
   if(i<0||coding.max-coding.min+1!==x.labels.length)return NaN;
+  if(coding.dir==='asis')return coding.min+i;
   const agreeFirst=/^strongly agree/i.test(x.labels[0]);
   return agreeFirst===(coding.dir==='agree-high')?coding.max-i:coding.min+i;
 }
-function slBand(x,t){if(t==null||!x.bands)return '';for(const b of x.bands)if(t<=b.max)return b.label;return x.bands[x.bands.length-1].label}
+function slBand(x,t){if(t==null||!x.bands)return '';for(const b of x.bands)if(t<=b.max)return(b.min!=null&&isFinite(b.min)&&t<b.min)?'':b.label;return x.bands[x.bands.length-1].label}
+/* Version 143: subscale totals for a scale that has them, with the same reverse scoring, mean and multiplier. */
+function slSubTotals(x,mat,coding){const flip=v=>coding.min+coding.max-v;return(x.subscales||[]).map(sb=>({name:sb.name,col:x.id+'_'+String(sb.name).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''),vals:mat.map(r=>{let t=0;for(const k of sb.items){const v=r[k-1];if(v==null||v===''||isNaN(v)||v<coding.min||v>coding.max)return null;t+=x.reverse.indexOf(k)>=0?flip(v):v}return slScoreFinish(x,t,sb.items.length)})}))}
 /* Version 142: the student's own multi-item questions, shaped like a library scale so the same scorer, reverse
    scoring and alpha apply. Codes run 1 upwards, as in the codebook. */
 function qnOwnScales(){let items=[];try{items=qnItems()}catch(e){return[]}const by={};
@@ -20944,23 +21144,25 @@ function slScoreRun(){
     unknown++;if(unk.length<3&&unk.indexOf(v)<0)unk.push(v);return NaN;
   }));
   const r=slScore(x,mat,coding),valid=r.totals.filter(v=>v!=null);
+  let hiNote='';try{if(x.id==='RSES'&&slHasHi(x)&&qnLang(qnModel().q)!=='en'&&+coding.min===0)hiNote=' Note: the Hindi RSES validation (Aachal et al., 2024) coded answers 1 to 4. If you cite it, choose that coding so your scores compare with theirs.'}catch(e){}
   const unkTxt=unknown?' '+unknown+' answer'+(unknown>1?'s are':' is')+' words that are not this scale\'s response options (for example “'+unk.join('”, “')+'”). The options are: '+x.labels.join(', ')+'.':'';
   if(!valid.length){out.textContent='No row could be scored. '+(r.bad?r.bad+' answers fall outside '+coding.min+' to '+coding.max+'. Check the coding choice above. ':'')+(r.miss-unknown>0?(r.miss-unknown)+' answers are missing.':'')+unkTxt;return}
   const col=x.id+'_total',band=x.id+'_band';
   const cols=data.headers.slice();
   const nameFree=n=>{let m=n,i=2;while(cols.indexOf(m)>=0)m=n+'_'+(i++);return m};
   const cT=nameFree(col),cB=x.bands?nameFree(band):null;
-  const newHeaders=data.headers.concat([cT],cB?[cB]:[]);
-  const newRows=data.rows.map((row,i)=>row.concat([r.totals[i]==null?'':String(r.totals[i])],cB?[slBand(x,r.totals[i])]:[]));
+  const SB=slSubTotals(x,mat,coding).map(z=>Object.assign(z,{col:nameFree(z.col)}));
+  const newHeaders=data.headers.concat([cT],cB?[cB]:[],SB.map(z=>z.col));
+  const newRows=data.rows.map((row,i)=>row.concat([r.totals[i]==null?'':String(r.totals[i])],cB?[slBand(x,r.totals[i])]:[],SB.map(z=>z.vals[i]==null?'':String(z.vals[i]))));
   /* alpha on the reverse-scored items, rows with every item valid */
   const flip=v=>coding.min+coding.max-v;
   const A=mat.filter((m,i)=>r.totals[i]!=null).map(m=>m.map((v,j)=>x.reverse.indexOf(j+1)>=0?flip(v):v));
   let al=null;if(A.length>=3&&x.items.length>=2){try{al=stkAlpha(A)}catch(e){}}
   const mean=valid.reduce((a,b)=>a+b,0)/valid.length,sd=valid.length>1?Math.sqrt(valid.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(valid.length-1)):0;
   document.getElementById('statsPaste').value=pdCsv(newHeaders,newRows);
-  try{dcLog('Scoring',x.short+' → '+cT,valid.length,'Total of '+x.items.length+' items'+(x.reverse.length?', items '+x.reverse.join(', ')+' reverse-scored':'')+'; rows with a missing item left blank')}catch(e){}
+  try{dcLog('Scoring',x.short+' → '+cT+(SB.length?', '+SB.map(z=>z.col).join(', '):''),valid.length,(x.method==='mean'?'Mean':'Total')+' of '+x.items.length+' items'+(x.reverse.length?', items '+x.reverse.join(', ')+' reverse-scored':'')+((x.mult||1)!==1?', multiplied by '+x.mult:'')+'; rows with a missing item left blank')}catch(e){}
   window._pdMsg=null;statsParse();
-  out.innerHTML='Added <b>'+escHTML(cT)+'</b>'+(cB?' and <b>'+escHTML(cB)+'</b>':'')+' to your data. Scored '+valid.length+' of '+data.rows.length+' rows (M = '+mean.toFixed(2)+', SD = '+sd.toFixed(2)+')'+(al&&isFinite(al.alpha)?'. Cronbach\'s alpha in your sample: '+al.alpha.toFixed(2).replace(/^(-?)0\./,'$1.'):'')+'.'+(data.rows.length-valid.length?' '+(data.rows.length-valid.length)+' rows were left blank because an answer was missing or outside the allowed codes.':'')+(mapped?' '+mapped+' answers written as words were turned into codes ('+escHTML(coding.label)+').':'')+escHTML(unkTxt)+(cB?'<br><i>'+escHTML(cB)+' uses the published score ranges for this scale. They describe a score; they are not a diagnosis, and they were not set for your population.</i>':'');
+  out.innerHTML='Added <b>'+escHTML(cT)+'</b>'+(cB?' and <b>'+escHTML(cB)+'</b>':'')+(SB.length?' and the subscales <b>'+SB.map(z=>escHTML(z.col)).join(', ')+'</b>':'')+' to your data.'+escHTML(hiNote)+' Scored '+valid.length+' of '+data.rows.length+' rows (M = '+mean.toFixed(2)+', SD = '+sd.toFixed(2)+')'+(al&&isFinite(al.alpha)?'. Cronbach\'s alpha in your sample: '+al.alpha.toFixed(2).replace(/^(-?)0\./,'$1.'):'')+'.'+(data.rows.length-valid.length?' '+(data.rows.length-valid.length)+' rows were left blank because an answer was missing or outside the allowed codes.':'')+(mapped?' '+mapped+' answers written as words were turned into codes ('+escHTML(coding.label)+').':'')+escHTML(unkTxt)+(cB?'<br><i>'+escHTML(cB)+' uses the published score ranges for this scale. They describe a score; they are not a diagnosis, and they were not set for your population.</i>':'');
 }
 
 /* ============ Reading shelf (item 55, first version) ============
