@@ -24,7 +24,7 @@ GATE_BYPASS = r"""
   try{
     if(!localStorage.getItem('appu_license'))localStorage.setItem('appu_license',JSON.stringify({payload:{exp:'2030-01-01',n:'Test',id:'t1'},raw:p+'.AAAA'}));
     if(!localStorage.getItem('appu_terms'))localStorage.setItem('appu_terms',JSON.stringify({v:999}));
-    localStorage.setItem('appu_seen','1');
+    localStorage.setItem('appu_seen','1');localStorage.setItem('appu_beta_seen','1');
   }catch(e){}
 })();
 """
