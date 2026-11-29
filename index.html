@@ -26320,16 +26320,16 @@ function mpChapters(){const out={},names=[];let c=-1;
   return{map:out,names}}
 function mpRetracted(d){try{const k=retrNormDoi(d.doi||'');const c=retrCacheGet()[k];return!!(c&&c.r)}catch(e){return false}}
 function mpWho(d){const a=citLastName(d.author||'');const n=String(d.author||'').split(';').filter(x=>x.trim()).length;return a+(n>2?' et al.':n===2?' & '+citLastName(String(d.author).split(';')[1]):'')}
-function mpSave(cid,patch){const l=citGetLib(),e=l.find(x=>x.cid===cid);if(!e)return;Object.assign(e,patch);citSaveLib(l)}
-function mpMarkRead(cid,on){mpSave(cid,{mp_read:on?new Date().toISOString().slice(0,10):''});bbOutlineRender()}
+function mpPaperSave(cid,patch){const l=citGetLib(),e=l.find(x=>x.cid===cid);if(!e)return;Object.assign(e,patch);citSaveLib(l)}
+function mpMarkRead(cid,on){mpPaperSave(cid,{mp_read:on?new Date().toISOString().slice(0,10):''});bbOutlineRender()}
 function mpOpenLink(cid){const e=citGetLib().find(x=>x.cid===cid);if(!e)return;const u=doiUrl(e);if(!u){showToast(mpL('This source has no DOI or link. Open it from your Reading shelf.','इस source का DOI या link नहीं है। इसे Reading shelf से खोलें।'));return}
   window.open(u,'_blank','noopener');if(!e.mp_read){MP_OPEN=cid;bbOutlineRender()}}
 function mpCite(cid){const e=citGetLib().find(x=>x.cid===cid);if(!e)return;
   if(!e.mp_read){showToast(mpL('Read the paper first, then tick "I have read it". A paper you have not read should not be cited.','पहले paper पढ़ें, फिर "मैंने पढ़ लिया" पर tick करें। बिना पढ़ा paper cite नहीं करना चाहिए।'));MP_OPEN=cid;bbOutlineRender();return}
   citPutIntext(e);showToast(mpL('Citation put at the cursor.','Cursor पर citation लगा दिया।'));setTimeout(bbOutlineRender,50)}
 function mpToggle(cid){MP_OPEN=MP_OPEN===cid?'':cid;bbOutlineRender()}
-function mpAgree(cid,v){mpSave(cid,{mp_agree:v});bbOutlineRender()}
-let _mpNoteT=0;function mpNote(cid,v){clearTimeout(_mpNoteT);_mpNoteT=setTimeout(()=>mpSave(cid,{mp_note:String(v).slice(0,4000)}),400)}
+function mpAgree(cid,v){mpPaperSave(cid,{mp_agree:v});bbOutlineRender()}
+let _mpNoteT=0;function mpNote(cid,v){clearTimeout(_mpNoteT);_mpNoteT=setTimeout(()=>mpPaperSave(cid,{mp_note:String(v).slice(0,4000)}),400)}
 function mpSearch(v){MP_Q=String(v||'').toLowerCase();mpListOnly()}
 function mpSort(v){MP_SORT=v;bbOutlineRender()}
 function mpToRead(on){MP_TOREAD=!!on;bbOutlineRender()}
@@ -26396,7 +26396,7 @@ function mpWatchAdd(i){const w=mpWatchGet();const p=w&&w.res&&w.res[i];if(!p)ret
   l.push({author:au,year:String(p.y||''),title:p.t,source:p.v,doi:p.doi,url:'',type:'Journal article',style:(document.getElementById('citStyle')||{}).value||'apa',scr:{st:'toread',why:'',src:'OpenAlex'}});citSaveLib(l);
   showToast(mpL('Added to "To read".','"पढ़ना है" में जोड़ा।'));bbOutlineRender()}
 function mpWatchHTML(){const w=mpWatchGet();
-  let h='<details class="mp-watch"'+(w&&w.res&&w.res.length?' open':'')+'><summary>'+mpL('New since my last visit','मेरी पिछली visit के बाद नया')+(w&&w.res&&w.res.length?' <span class="mp-badge">'+w.res.length+'</span>':'')+'</summary>';
+  let h='<details class="mp-watch mp-wsearch"'+(w&&w.res&&w.res.length?' open':'')+'><summary>'+mpL('New since my last visit','मेरी पिछली visit के बाद नया')+(w&&w.res&&w.res.length?' <span class="mp-badge">'+w.res.length+'</span>':'')+'</summary>';
   h+='<div class="row" style="gap:4px;margin:6px 0"><input id="mpWatchQ" type="text" placeholder="'+escAttr(mpL('Search words, e.g. exam stress sleep India','Search के शब्द, जैसे exam stress sleep India'))+'" value="'+escAttr(w&&w.q||'')+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchSave()">'+mpL('Save','Save')+'</button></div>';
   if(w&&w.q){h+='<p class="desc">'+mpL('Papers published since '+w.since+'. Only these words go to OpenAlex.',w.since+' के बाद छपे papers। सिर्फ़ ये शब्द OpenAlex को जाते हैं।')+'</p>';
     if(w.res&&w.res.length){h+=w.res.map((p,i)=>'<div class="mp-new"><a href="'+escAttr(p.doi?'https://doi.org/'+p.doi:'#')+'" target="_blank" rel="noopener">'+escHTML(p.t.slice(0,110))+'</a> <span class="desc">'+escHTML((p.a[0]||'')+(p.a.length>1?' et al.':'')+(p.y?', '+p.y:''))+'</span> <button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchAdd('+i+')">+ '+mpL('To read','पढ़ना है')+'</button></div>').join('')+

@@ -79,7 +79,7 @@ with sync_playwright() as p:
     pg.evaluate("mpSetTab('papers')"); pg.wait_for_timeout(300)
     reqs = []
     pg.on('request', lambda r: reqs.append(r.url) if 'openalex' in r.url else None)
-    pg.evaluate("document.querySelector('.mp-watch').open=true"); pg.fill('#mpWatchQ', 'exam stress sleep'); pg.evaluate("mpWatchSave()"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('.mp-wsearch').open=true"); pg.fill('#mpWatchQ', 'exam stress sleep'); pg.evaluate("mpWatchSave()"); pg.wait_for_timeout(300)
     ok(pg.evaluate("JSON.parse(LS.get(pkey('appu_mp_watch'))).q") == 'exam stress sleep', 'the watched search is saved for this project')
     pg.evaluate("mpWatchCheck(true)"); pg.wait_for_timeout(1500)
     ok(all('Sharma' not in u and 'Good sample' not in u for u in reqs), 'only the search words go to OpenAlex')
