@@ -20832,7 +20832,7 @@ function repRender(){
 }
 /* Version 144: a report can go straight to the team through the student's account (text only, nothing from documents
    or data). Switched on only after the privacy notice mentions it. */
-const REPORT_TO_TEAM=false;
+const REPORT_TO_TEAM=true;
 async function repTeam(){const desc=(document.getElementById('repText').value||'').trim();if(desc.length<5){showToast('Describe the problem first');return}
   const b=document.getElementById('repTeam');b.disabled=true;
   try{const m=await acctBackend();if(!m)throw new Error('NO_BACKEND');await m.appuBackend.sendReport({text:desc,facts:repFacts()+(document.getElementById('repUsage').checked?'\n'+repUsageText():''),appVersion:APP_VERSION+' / '+APP_BUILD});
