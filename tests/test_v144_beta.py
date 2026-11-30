@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUTH = open(os.path.join(ROOT, 'auth.html'), encoding='utf-8').read()
 BACK = open(os.path.join(ROOT, 'backend.js'), encoding='utf-8').read()
 ok('appu-beta' in AUTH and "if(!$('appu-beta').checked)" in AUTH, 'sign-up needs the beta tick')
+ok("version:'2026-12-v2'" in AUTH and 'problem report' in AUTH, 'the privacy notice mentions problem reports, with a new version')
 ok('sendReport(' in BACK and "collection(db,'reports')" in BACK and 'listReports(' in BACK, 'backend can send and list reports')
 with sync_playwright() as p:
     for vp in [{'width': 1366, 'height': 768}, {'width': 390, 'height': 844}]:
@@ -49,9 +50,10 @@ with sync_playwright() as p:
             ok('about 1200 ' in r['comma'] and 'three months' not in r['comma'], '"1,200" is read whole and "1 year" is a real timeframe')
             ok('guardian' not in r['sop'] and 'hospital' not in r['clin'], 'no false alarms for "school of psychology", "minority" or "clinical"')
             ok(pg.evaluate("document.querySelectorAll('dialog[open]').length") == 0, 'no key window pops up for the checklist')
-            # report to the team is off for now
+            # report to the team: shown when the account backend is configured, hidden when it is not
             pg.evaluate("repOpen()")
-            ok(pg.evaluate("document.getElementById('repTeam').style.display") == 'none', 'Send to the team stays hidden until switched on')
+            cfg = pg.evaluate("!!window.APPUSCHOLAR_FIREBASE_CONFIG")
+            ok(pg.evaluate("document.getElementById('repTeam').style.display") == ('' if cfg else 'none'), 'Send to the team follows the account setup (configured: %s)' % cfg)
         real = [e for e in errs]
         ok(not real, 'no page errors: ' + str(real[:2]))
         b.close()
