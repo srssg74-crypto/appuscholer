@@ -1459,6 +1459,35 @@ body.ol-tint-on #editor h1[data-tint="5"]{background:rgba(42,124,124,.12);box-sh
 body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="5"]{background:rgba(42,124,124,.06)}
 @media print{#editor [data-tint]{background:none!important;box-shadow:none!important;padding:0!important}}
 </style>
+<style id="v145-mypapers">
+/* Version 145: My papers beside the outline */
+.mp-tabs{display:flex;gap:2px;margin:0 0 8px;border-bottom:1px solid #E5E1D8}
+.mp-tabs button{flex:1;border:0;background:none;padding:8px 6px;font:inherit;font-size:13px;color:#5E5873;cursor:pointer;border-bottom:2px solid transparent;min-height:36px}
+.mp-tabs button.on{color:#2E5B8A;font-weight:600;border-bottom-color:#2E5B8A}
+.mp-tally{margin:2px 0 8px}.mp-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#EEE;margin-bottom:4px}
+.mp-seg{display:block;height:100%}.mp-own{font-style:italic}
+.mp-warn{margin:4px 0 8px;padding:6px 8px 6px 22px;background:#FFF8EC;border:1px solid #F0D9A8;border-radius:8px;font-size:12.5px;color:#6B4A0F}
+.mp-warn li{margin:2px 0}.mp-w-red{color:#A3485A;font-weight:600}
+.mp-tools{display:flex;gap:4px;margin:4px 0}.mp-tools input{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 7px;border:1px solid #D9D4C8;border-radius:6px}
+.mp-tools select{font:inherit;font-size:12.5px;border:1px solid #D9D4C8;border-radius:6px}
+.mp-sw{display:flex;gap:4px;margin:4px 0 6px}.mp-pill{border:1px solid #D9D4C8;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:30px}
+.mp-pill.on{background:#EDF2F8;border-color:#2E5B8A;color:#2E5B8A}
+.mp-row{border-bottom:1px solid #EEEAE1;padding:4px 0}.mp-top{display:flex;align-items:flex-start;gap:4px}
+.mp-name{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;font-size:13px;padding:4px;border-radius:6px;cursor:pointer;color:inherit}
+.mp-name:hover,.mp-name:focus{background:#F3F6FA}.mp-title{display:block;color:#5E5873;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-dots{display:flex;align-items:center;gap:3px;padding-top:7px;flex:0 0 auto}.mp-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.mp-none{font-size:11px;color:#8A8597}.mp-readmark{color:#2F7D4F;font-size:12px}
+.mp-ret{background:#A3485A;color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:600}
+.mp-body{padding:4px 4px 8px 8px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.mp-acts{display:flex;gap:4px;flex-wrap:wrap}.mp-acts [aria-disabled="true"]{opacity:.55}
+.mp-lab{display:flex;flex-direction:column;gap:2px}.mp-lab textarea,.mp-lab select{font:inherit;font-size:13px;border:1px solid #D9D4C8;border-radius:6px;padding:4px}
+.mp-chk{display:flex;align-items:center;gap:6px}.mp-retnote{color:#A3485A}
+.mp-foot{margin:8px 0 4px;font-size:12.5px}
+.mp-watch{margin:6px 0;border-top:1px solid #EEEAE1;padding-top:6px;font-size:13px}.mp-watch summary{cursor:pointer;font-weight:600;color:#2E5B8A}
+.mp-badge{background:#F0A33C;color:#2B2235;border-radius:999px;padding:0 6px;font-size:11px}
+.mp-new{margin:4px 0;font-size:12.5px}
+@media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
+</style>
 </head>
 <body>
 <script>(function(){try{var f=localStorage.getItem("appu_home_force")==="1",wd=navigator.webdriver&&!f;if(!wd&&localStorage.getItem("appu_home")!=="off"){document.body.classList.add("at-home");window._apHomeLock=1}}catch(e){}})();</script>
@@ -20787,8 +20816,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=144;
-const APP_BUILD='2026.11.30a';
+const APP_VERSION=145;
+const APP_BUILD='2026.12.01a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26267,6 +26296,130 @@ function olEnhance(){const box=document.getElementById('bbOutline');if(!box||box
     (ed?'':'<div class="desc">'+(hi?'नाम बदलने या खिसकाने के लिए किताब खोलें।':'Open the book to rename or move headings.')+'</div>');
   const first=box.querySelector('.bb-rw');if(first)first.parentNode.insertBefore(bar,first)}
 (function(){const _r=bbOutlineRender;bbOutlineRender=function(){const r=_r.apply(this,arguments);try{olEnhance()}catch(e){console.warn('outline',e)}return r}})();
+
+/* ============ Version 145: "My papers" beside the outline ============
+   The left panel gets two tabs, Outline and My papers. My papers lists the sources in this project's
+   citation library that are included (or added by hand), with the chapters that cite them as chapter-colour
+   dots. Everything is the student's own record: "I have read it", the agreement mark and the note are typed
+   or ticked by the student; code only counts and checks. Nothing leaves the device except the optional
+   OpenAlex search the student sets up under "New since my last visit". */
+const MP_AGREE=[['','—','—'],['s','Supports','समर्थन'],['a','Against','विरोध'],['m','Mixed','मिला-जुला'],['n','Not about my question','मेरे प्रश्न से अलग']];
+let MP_Q='',MP_SORT='author',MP_TOREAD=false,MP_OPEN='';
+function mpTab(){return LS.get('appu_ol_tab')==='papers'?'papers':'outline'}
+function mpSetTab(t){LS.set('appu_ol_tab',t==='papers'?'papers':'outline');bbOutlineRender()}
+function mpHi(){try{return studyHi()}catch(e){return false}}
+function mpL(en,hi){return mpHi()?hi:en}
+function mpInList(d){const st=d&&d.scr&&d.scr.st;return st!=='excluded'}
+function mpItems(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&(MP_TOREAD?d.scr&&d.scr.st==='toread':!(d.scr&&d.scr.st==='toread')))}
+/* Which chapters cite each source: walk the document once, counting level-1 headings as chapters. */
+function mpChapters(){const out={},names=[];let c=-1;
+  if(typeof editor==='undefined'||!editor)return{map:out,names};
+  [...editor.children].forEach(n=>{if(n.tagName==='H1'){c++;names.push(n.textContent.trim())}
+    const sp=n.matches&&n.matches('span.cit')?[n]:[...n.querySelectorAll('span.cit')];
+    sp.forEach(s=>String(s.dataset.cid||'').split(',').forEach(id=>{id=id.trim();if(!id)return;(out[id]=out[id]||new Set()).add(c)}))});
+  return{map:out,names}}
+function mpRetracted(d){try{const k=retrNormDoi(d.doi||'');const c=retrCacheGet()[k];return!!(c&&c.r)}catch(e){return false}}
+function mpWho(d){const a=citLastName(d.author||'');const n=String(d.author||'').split(';').filter(x=>x.trim()).length;return a+(n>2?' et al.':n===2?' & '+citLastName(String(d.author).split(';')[1]):'')}
+function mpPaperSave(cid,patch){const l=citGetLib(),e=l.find(x=>x.cid===cid);if(!e)return;Object.assign(e,patch);citSaveLib(l)}
+function mpMarkRead(cid,on){mpPaperSave(cid,{mp_read:on?new Date().toISOString().slice(0,10):''});bbOutlineRender()}
+function mpOpenLink(cid){const e=citGetLib().find(x=>x.cid===cid);if(!e)return;const u=doiUrl(e);if(!u){showToast(mpL('This source has no DOI or link. Open it from your Reading shelf.','इस source का DOI या link नहीं है। इसे Reading shelf से खोलें।'));return}
+  window.open(u,'_blank','noopener');if(!e.mp_read){MP_OPEN=cid;bbOutlineRender()}}
+function mpCite(cid){const e=citGetLib().find(x=>x.cid===cid);if(!e)return;
+  if(!e.mp_read){showToast(mpL('Read the paper first, then tick "I have read it". A paper you have not read should not be cited.','पहले paper पढ़ें, फिर "मैंने पढ़ लिया" पर tick करें। बिना पढ़ा paper cite नहीं करना चाहिए।'));MP_OPEN=cid;bbOutlineRender();return}
+  citPutIntext(e);showToast(mpL('Citation put at the cursor.','Cursor पर citation लगा दिया।'));setTimeout(bbOutlineRender,50)}
+function mpToggle(cid){MP_OPEN=MP_OPEN===cid?'':cid;bbOutlineRender()}
+function mpAgree(cid,v){mpPaperSave(cid,{mp_agree:v});bbOutlineRender()}
+let _mpNoteT=0;function mpNote(cid,v){clearTimeout(_mpNoteT);_mpNoteT=setTimeout(()=>mpPaperSave(cid,{mp_note:String(v).slice(0,4000)}),400)}
+function mpSearch(v){MP_Q=String(v||'').toLowerCase();mpListOnly()}
+function mpSort(v){MP_SORT=v;bbOutlineRender()}
+function mpToRead(on){MP_TOREAD=!!on;bbOutlineRender()}
+function mpTally(items){const t={s:0,a:0,m:0,n:0,x:0};items.forEach(d=>{t[d.mp_agree||'x']=(t[d.mp_agree||'x']||0)+1});return t}
+function mpTallyHTML(items){const t=mpTally(items),tot=t.s+t.a+t.m;if(!tot)return'<p class="desc mp-tally-empty">'+mpL('Mark each paper as supports, against or mixed for your question. The count of your marks shows here.','हर paper को अपने प्रश्न के लिए समर्थन, विरोध या मिला-जुला mark करें। आपके marks की गिनती यहाँ दिखेगी।')+'</p>';
+  const seg=(k,c)=>t[k]?'<span class="mp-seg" style="flex:'+t[k]+';background:'+c+'"></span>':'';
+  return'<div class="mp-tally" role="img" aria-label="'+escAttr(mpL('Your marks: '+t.s+' supports, '+t.a+' against, '+t.m+' mixed','आपके marks: '+t.s+' समर्थन, '+t.a+' विरोध, '+t.m+' मिला-जुला'))+'"><div class="mp-bar">'+seg('s','#2F7D4F')+seg('m','#B07A12')+seg('a','#A3485A')+'</div>'+
+   '<div class="desc">'+mpL('Supports','समर्थन')+' '+t.s+' · '+mpL('Mixed','मिला-जुला')+' '+t.m+' · '+mpL('Against','विरोध')+' '+t.a+(t.x?' · '+mpL('Not marked','बिना mark')+' '+t.x:'')+'</div>'+
+   '<div class="desc mp-own">'+mpL('These are your own marks from your reading, not the app\'s judgement.','ये आपके पढ़ने से आपके अपने marks हैं, app का फ़ैसला नहीं।')+(t.m>=2&&t.m>=Math.max(t.s,t.a)?' '+mpL('Many mixed findings can point to a "contradictory findings" gap.','कई मिले-जुले नतीजे "contradictory findings" gap की ओर इशारा कर सकते हैं।'):'')+'</div></div>'}
+function mpRowHTML(d,ch,names){const hi=mpHi(),set=ch[d.cid],cited=set&&set.size;let dots='';
+  if(cited)[...set].sort((a,b)=>a-b).forEach(c=>{const col=c<0?'120,120,130':OL_TINTS[c%6];dots+='<span class="mp-dot" style="background:rgb('+col+')" title="'+escAttr(c<0?mpL('Before the first chapter','पहले chapter से पहले'):(names[c]||''))+'"></span>'});
+  const open=MP_OPEN===d.cid,ret=mpRetracted(d);
+  let h='<div class="mp-row'+(open?' mp-open':'')+'" data-cid="'+escAttr(d.cid)+'">'+
+   '<div class="mp-top"><button type="button" class="mp-name" aria-expanded="'+(open?'true':'false')+'" onclick="mpToggle(\''+jsq(d.cid)+'\')"><b>'+escHTML(mpWho(d))+(d.year?' ('+escHTML(String(d.year))+')':'')+'</b>'+(ret?' <span class="mp-ret">'+mpL('Retracted','वापस लिया गया')+'</span>':'')+
+   '<span class="mp-title">'+escHTML(String(d.title||'').slice(0,90))+'</span></button>'+
+   '<span class="mp-dots">'+(cited?dots:'<span class="mp-none">'+mpL('not cited yet','अभी cite नहीं')+'</span>')+(d.mp_read?' <span class="mp-readmark" title="'+escAttr(mpL('You marked this as read','आपने इसे पढ़ा हुआ mark किया'))+'">✓</span>':'')+'</span></div>';
+  if(open){h+='<div class="mp-body">'+
+    '<div class="mp-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="mpOpenLink(\''+jsq(d.cid)+'\')">'+mpL('Open the paper','Paper खोलें')+'</button>'+
+    '<button type="button" class="btn btn-purple btn-sm" onmousedown="event.preventDefault()" onclick="mpCite(\''+jsq(d.cid)+'\')"'+(d.mp_read?'':' aria-disabled="true"')+'>'+mpL('Cite at cursor','Cursor पर cite करें')+'</button></div>'+
+    '<label class="mp-chk"><input type="checkbox" '+(d.mp_read?'checked ':'')+'onchange="mpMarkRead(\''+jsq(d.cid)+'\',this.checked)"> '+mpL('I have read it','मैंने पढ़ लिया')+'</label>'+
+    '<label class="mp-lab">'+mpL('For my question this paper','मेरे प्रश्न के लिए यह paper')+' <select onchange="mpAgree(\''+jsq(d.cid)+'\',this.value)">'+MP_AGREE.map(a=>'<option value="'+a[0]+'"'+((d.mp_agree||'')===a[0]?' selected':'')+'>'+escHTML(hi?a[2]:a[1])+'</option>').join('')+'</select></label>'+
+    '<label class="mp-lab">'+mpL('My note','मेरा note')+'<textarea rows="3" oninput="mpNote(\''+jsq(d.cid)+'\',this.value)">'+escHTML(d.mp_note||'')+'</textarea></label>'+
+    (ret?'<p class="desc mp-retnote">'+mpL('This paper is listed as retracted. Do not use its findings as evidence.','यह paper retracted दिखाया गया है। इसके नतीजों को evidence की तरह न लें।')+'</p>':'')+
+    '</div>'}
+  return h+'</div>'}
+function mpSorted(items,ch){const a=items.slice();
+  if(MP_SORT==='year')a.sort((x,y)=>String(y.year||'').localeCompare(String(x.year||'')));
+  else if(MP_SORT==='chapter'){const f=d=>{const s=ch[d.cid];return s&&s.size?Math.min(...s):999};a.sort((x,y)=>f(x)-f(y)||mpWho(x).localeCompare(mpWho(y)))}
+  else a.sort((x,y)=>mpWho(x).localeCompare(mpWho(y)));return a}
+function mpFilter(items){if(!MP_Q)return items;return items.filter(d=>(String(d.author||'')+' '+(d.year||'')+' '+(d.title||'')+' '+(d.mp_note||'')).toLowerCase().indexOf(MP_Q)>=0)}
+function mpListOnly(){const box=document.getElementById('mpList');if(!box)return;const {map,names}=mpChapters();const items=mpSorted(mpFilter(mpItems()),map);
+  box.innerHTML=items.length?items.map(d=>mpRowHTML(d,map,names)).join(''):'<p class="desc">'+(MP_Q?mpL('No paper matches.','कोई paper नहीं मिला।'):MP_TOREAD?mpL('Nothing marked "to read".','"पढ़ना है" में कुछ नहीं।'):mpL('No papers yet. Add papers from Research (search), or from the citation tool.','अभी कोई paper नहीं। Research (search) से या citation tool से papers जोड़ें।'))+'</p>'}
+function mpWarnHTML(){const {map}=mpChapters(),inc=citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!(d.scr&&d.scr.st==='toread'));
+  const notCited=inc.filter(d=>!(map[d.cid]&&map[d.cid].size)),unread=inc.filter(d=>map[d.cid]&&map[d.cid].size&&!d.mp_read),ret=inc.filter(d=>map[d.cid]&&map[d.cid].size&&mpRetracted(d));
+  const lib=citGetLib(),known=new Set(lib.map(d=>d.cid));const orphan=new Set();Object.keys(map).forEach(id=>{if(!known.has(id))orphan.add(id)});
+  const out=[];
+  if(ret.length)out.push('<li class="mp-w-red">'+mpL((ret.length===1?'1 cited paper is':ret.length+' cited papers are')+' listed as retracted.',ret.length+' cite किए गए paper retracted दिखाए गए हैं।')+'</li>');
+  if(unread.length)out.push('<li>'+mpL((unread.length===1?'1 cited paper is':unread.length+' cited papers are')+' not marked "I have read it".',unread.length+' cite किए गए paper "मैंने पढ़ लिया" mark नहीं हैं।')+'</li>');
+  if(notCited.length)out.push('<li>'+mpL((notCited.length===1?'1 included paper is':notCited.length+' included papers are')+' not cited anywhere yet.',notCited.length+' शामिल paper अभी कहीं cite नहीं हुए।')+'</li>');
+  if(orphan.size)out.push('<li>'+mpL((orphan.size===1?'1 citation in the text points':orphan.size+' citations in the text point')+' to a source no longer in your library.','Text में '+orphan.size+' citation ऐसे source की ओर इशारा करते हैं जो अब library में नहीं है।')+'</li>');
+  return out.length?'<ul class="mp-warn">'+out.join('')+'</ul>':''}
+/* Evidence table: one row per paper, from what the student entered. Opens in Excel or Google Sheets. */
+function mpExport(){const {map,names}=mpChapters(),items=mpSorted(citGetLib().filter(d=>d&&d.cid&&mpInList(d)),map);
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',ag={s:'Supports',a:'Against',m:'Mixed',n:'Not about my question'};
+  const rows=[['Authors','Year','Title','Journal','DOI','Status','Read on','My mark','Cited in chapters','My note']].concat(items.map(d=>[d.author,d.year,d.title,d.source||d.container||'',d.doi||'',(d.scr&&d.scr.st)||'added',d.mp_read||'',ag[d.mp_agree]||'',map[d.cid]?[...map[d.cid]].sort((a,b)=>a-b).map(c=>c<0?'-':(names[c]||'Chapter '+(c+1))).join('; '):'',d.mp_note||'']));
+  const csv=rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download='appuscholar-my-papers.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  showToast(mpL('Evidence table saved. It opens in Excel or Google Sheets.','Evidence table save हुई। यह Excel या Google Sheets में खुलती है।'))}
+/* New since my last visit: one saved OpenAlex search per project, checked when the tab opens. Only the
+   search words go to OpenAlex. */
+function mpWatchGet(){try{return JSON.parse(LS.get(pkey('appu_mp_watch'))||'null')}catch(e){return null}}
+function mpWatchSet(o){LS.set(pkey('appu_mp_watch'),JSON.stringify(o))}
+function mpWatchSave(){const v=(document.getElementById('mpWatchQ')||{}).value||'';const q=v.trim().slice(0,200);
+  if(!q){mpWatchSet(null);bbOutlineRender();return}
+  mpWatchSet({q,since:new Date().toISOString().slice(0,10),res:null,at:0});showToast(mpL('Saved. Papers published after today will show here.','Save हुआ। आज के बाद छपे papers यहाँ दिखेंगे।'));bbOutlineRender()}
+let MP_WATCH_BUSY=false;
+async function mpWatchCheck(force){const w=mpWatchGet();if(!w||!w.q||MP_WATCH_BUSY)return;if(!force&&w.at&&Date.now()-w.at<6*3600*1000)return;
+  MP_WATCH_BUSY=true;try{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=8&sort=publication_date:desc&select=id,display_name,publication_year,publication_date,doi,authorships,primary_location&search='+encodeURIComponent(w.q)+'&filter=from_publication_date:'+w.since));
+    if(r.ok){const j=await r.json();w.res=(j.results||[]).map(x=>({t:x.display_name||'',y:x.publication_year||'',d:x.publication_date||'',doi:String(x.doi||'').replace(/^https?:\/\/doi\.org\//i,''),a:(x.authorships||[]).map(a=>a.author&&a.author.display_name).filter(Boolean).slice(0,6),v:(x.primary_location&&x.primary_location.source&&x.primary_location.source.display_name)||''}));w.n=j.meta&&j.meta.count||w.res.length;w.at=Date.now();mpWatchSet(w)}
+  }catch(e){}MP_WATCH_BUSY=false;if(mpTab()==='papers')bbOutlineRender()}
+function mpWatchSeen(){const w=mpWatchGet();if(!w)return;w.since=new Date().toISOString().slice(0,10);w.res=[];w.n=0;w.at=Date.now();mpWatchSet(w);bbOutlineRender()}
+function mpWatchAdd(i){const w=mpWatchGet();const p=w&&w.res&&w.res[i];if(!p)return;const l=citGetLib();if(l.find(e=>String(e.title||'').toLowerCase()===p.t.toLowerCase())){showToast(mpL('Already in your library.','पहले से library में है।'));return}
+  let au='';try{au=p.a.map(n=>rsNameToCit(n)).filter(Boolean).join('; ')}catch(e){au=p.a.join('; ')}
+  l.push({author:au,year:String(p.y||''),title:p.t,source:p.v,doi:p.doi,url:'',type:'Journal article',style:(document.getElementById('citStyle')||{}).value||'apa',scr:{st:'toread',why:'',src:'OpenAlex'}});citSaveLib(l);
+  showToast(mpL('Added to "To read".','"पढ़ना है" में जोड़ा।'));bbOutlineRender()}
+function mpWatchHTML(){const w=mpWatchGet();
+  let h='<details class="mp-watch mp-wsearch"'+(w&&w.res&&w.res.length?' open':'')+'><summary>'+mpL('New since my last visit','मेरी पिछली visit के बाद नया')+(w&&w.res&&w.res.length?' <span class="mp-badge">'+w.res.length+'</span>':'')+'</summary>';
+  h+='<div class="row" style="gap:4px;margin:6px 0"><input id="mpWatchQ" type="text" placeholder="'+escAttr(mpL('Search words, e.g. exam stress sleep India','Search के शब्द, जैसे exam stress sleep India'))+'" value="'+escAttr(w&&w.q||'')+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchSave()">'+mpL('Save','Save')+'</button></div>';
+  if(w&&w.q){h+='<p class="desc">'+mpL('Papers published since '+w.since+'. Only these words go to OpenAlex.',w.since+' के बाद छपे papers। सिर्फ़ ये शब्द OpenAlex को जाते हैं।')+'</p>';
+    if(w.res&&w.res.length){h+=w.res.map((p,i)=>'<div class="mp-new"><a href="'+escAttr(p.doi?'https://doi.org/'+p.doi:'#')+'" target="_blank" rel="noopener">'+escHTML(p.t.slice(0,110))+'</a> <span class="desc">'+escHTML((p.a[0]||'')+(p.a.length>1?' et al.':'')+(p.y?', '+p.y:''))+'</span> <button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchAdd('+i+')">+ '+mpL('To read','पढ़ना है')+'</button></div>').join('')+
+      '<button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchSeen()">'+mpL('I have seen these','ये देख लिए')+'</button>'}
+    else h+='<p class="desc">'+(w.at?mpL('Nothing new yet.','अभी कुछ नया नहीं।'):mpL('Checking…','देख रहे हैं…'))+' <a href="#" onclick="mpWatchCheck(true);return false">'+mpL('Check now','अभी देखें')+'</a></p>'}
+  return h+'</details>'}
+function mpRender(box){const hi=mpHi(),all=citGetLib().filter(d=>d&&d.cid&&mpInList(d)),inc=all.filter(d=>!(d.scr&&d.scr.st==='toread')),tr=all.length-inc.length;
+  box.insertAdjacentHTML('beforeend','<div id="mpRoot">'+
+   mpTallyHTML(inc)+mpWarnHTML()+
+   '<div class="mp-tools"><input type="search" id="mpQ" placeholder="'+escAttr(mpL('Search author, year, title, note','Author, साल, title, note खोजें'))+'" value="'+escAttr(MP_Q)+'" oninput="mpSearch(this.value)" aria-label="'+escAttr(mpL('Search my papers','मेरे papers खोजें'))+'">'+
+   '<select onchange="mpSort(this.value)" aria-label="'+escAttr(mpL('Sort','क्रम'))+'">'+[['author','Author','Author'],['year','Year','साल'],['chapter','Chapter','Chapter']].map(o=>'<option value="'+o[0]+'"'+(MP_SORT===o[0]?' selected':'')+'>'+(hi?o[2]:o[1])+'</option>').join('')+'</select></div>'+
+   '<div class="mp-sw"><button type="button" class="mp-pill'+(MP_TOREAD?'':' on')+'" onclick="mpToRead(false)">'+mpL('Included','शामिल')+' ('+inc.length+')</button><button type="button" class="mp-pill'+(MP_TOREAD?' on':'')+'" onclick="mpToRead(true)">'+mpL('To read','पढ़ना है')+' ('+tr+')</button></div>'+
+   '<div id="mpList"></div>'+
+   '<div class="mp-foot"><a href="#" onclick="mpExport();return false">⤓ '+mpL('Evidence table (Excel)','Evidence table (Excel)')+'</a></div>'+
+   mpWatchHTML()+'</div>');
+  mpListOnly();setTimeout(()=>mpWatchCheck(false),300)}
+function mpTabsHTML(){const p=mpTab()==='papers',hi=mpHi();return'<div class="mp-tabs" role="tablist"><button type="button" role="tab" aria-selected="'+(!p)+'" class="'+(p?'':'on')+'" onclick="mpSetTab(\'outline\')">'+(hi?'रूपरेखा':'Outline')+'</button><button type="button" role="tab" aria-selected="'+p+'" class="'+(p?'on':'')+'" onclick="mpSetTab(\'papers\')">'+(hi?'मेरे papers':'My papers')+'</button></div>'}
+(function(){const _r=bbOutlineRender;bbOutlineRender=function(){const box=document.getElementById('bbOutline');if(!box||box.style.display==='none')return;
+  if(mpTab()==='papers'){
+    /* Typing in the document re-renders the panel every 800 ms; do not pull the student out of a box they are typing in. */
+    const ae=document.activeElement;if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&document.getElementById('mpRoot'))return;
+    try{olTint()}catch(e){}box.innerHTML=mpTabsHTML();try{mpRender(box)}catch(e){console.warn('mypapers',e)}return}
+  const r=_r.apply(this,arguments);try{box.insertAdjacentHTML('afterbegin',mpTabsHTML())}catch(e){}return r}})();
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
