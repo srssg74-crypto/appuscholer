@@ -1,0 +1,61 @@
+name: Tests and static checks
+
+# Every pull request runs the whole test suite in four parts, the statistics check against reference values,
+# fast static checks (duplicate function names, version numbers, secrets) and a workflow check (zizmor). Free: the repository is public.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Static checks
+        env:
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: python tests/ci_static.py "$BASE" | tee -a "$GITHUB_STEP_SUMMARY"
+      # zizmor reads the workflow files only (offline, sends nothing). Low-severity notes do not fail the job.
+      - name: Workflow check (zizmor)
+        run: |
+          pip install zizmor==1.33.1
+          zizmor --offline --min-severity medium .github/workflows
+
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.65.2 numpy scipy
+          python -m playwright install --with-deps chromium
+          python -c "import importlib.metadata as m;print('playwright',m.version('playwright'))"
+      - name: Serve the app
+        run: |
+          python -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+      - name: Requests that fail when the app opens
+        if: matrix.shard == 0
+        run: python tests/ci_probe.py
+      - name: Run shard ${{ matrix.shard }}
+        run: python tests/ci_shard.py ${{ matrix.shard }} 4
