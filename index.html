@@ -16398,7 +16398,7 @@ B,8</pre>Then press <b>Which test fits my data?</b> and read why it picks what i
 <li><b>Search</b> looks for words across every page and shows the page number and the words in context.</li>
 <li><b>Find passages for a sentence</b> takes a sentence from your draft and lists the pages that share its key words. It is word matching. A page on the list does not show that the paper supports your claim. Read it.</li>
 <li><b>Matrix</b> is a table with one row per paper and columns you choose, such as sample or method. You fill the cells. Under a column such as Sample size, Effect size or p-value, the numbers the paper prints are offered as small buttons; one tap adds the exact text and its page to the cell. Download it as CSV.</li>
-<li><b>Quote to your draft</b>: select a passage in a paper and press "Put the selection in my draft as a quote", or copy it and paste it in the draft. It arrives in quotation marks with an amber bar and a citation with the page (the PDF page; check it against the printed page). The bar goes when you change the words. Tap the quote and press "Switch to my own words" to have it rewritten in your voice; the citation stays. A paper that is not linked to your library gives the quote without a citation. When the page numbers printed on the paper can be read (footer or running head), the reader shows "printed page N" beside the PDF page and the citation uses it; a misread number is put right from the sequence. Press "cite the PDF page instead" to switch a paper back.</li>
+<li><b>Quote to your draft</b>: select a passage in a paper and press "Put the selection in my draft as a quote", or copy it and paste it in the draft. It arrives in quotation marks with an amber bar and a citation with the page (the PDF page; check it against the printed page). The bar goes when you change the words. To use the idea in your own words, write it yourself from your understanding and keep the citation; the app does not rewrite another author's words for you. A paper that is not linked to your library gives the quote without a citation. When the page numbers printed on the paper can be read (footer or running head), the reader shows "printed page N" beside the PDF page and the citation uses it; a misread number is put right from the sequence. Press "cite the PDF page instead" to switch a paper back.</li>
 <li><b>Tables</b>: copy cells in Excel or Google Sheets and paste in the draft. Outside a table it makes a table (first row is the header); inside a table it fills from the cell you are in. Click any cell to see a bar with the cell position (Column B, row 2), add or delete a row or column, align a column, an APA look (lines only at the top, under the header and at the bottom; Word keeps it) and the caption. Drag across cells (or press Select cells, then tap the last one; on a computer Shift+click works too) to pick a range: Merge joins cells along one row for a heading that spans columns, Split undoes it, Clear empties them, and Ctrl+C copies them as tab-separated cells for Excel. Merging down a column is not offered yet.</li>
 <li><b>Results table that refreshes</b>: in the Statistics Lab press "Insert as table" after a test. The table goes in your draft with its caption dialog, and remembers the analysis and the dataset. When the data changes, click the table, press "From analysis", and re-run it on the new data; every table of that analysis updates together. If you edited the table by hand you get a warning first, because a refresh replaces its cells.</li>
 <li>In the reader, select a passage and press <b>Save selected passage as a highlight</b>. It keeps the page number and your note.</li>
@@ -22909,6 +22909,10 @@ function shPasteQuote(e){
   e.preventDefault();SH.lastCopy=null;return !!shQuoteInsert(q)
 }
 function sqCheck(){editor.querySelectorAll('span.sq').forEach(s=>{if(s.textContent!==s.getAttribute('data-orig')){s.classList.remove('sq');s.removeAttribute('data-orig');s.removeAttribute('title');if(!s.getAttribute('class'))s.removeAttribute('class')}})}
+/* Switched off on 1 Dec 2026 (Dr Sharma's decision): the AI rewrote another author's words into the student's voice, which is the app
+   paraphrasing for the student, and the eight-word check only helped it pass a similarity checker. The student writes; a paraphrase check
+   (student writes, app checks numbers, claim strength, citation and copied runs) replaces it after the beta. Code kept, never reachable. */
+const SQ_REWRITE=false;
 /* Switch a quote to the student's own words: tap the amber quote, press the button. The citation stays; the quotation marks and the bar go.
    A rewrite that still copies a run of eight or more words from the quote is refused, so the quote stays and nothing passes as paraphrase. */
 function sqRun(a,b){
@@ -22924,6 +22928,7 @@ function sqBarShow(span){
   window._sqSpan=span;const r=span.getBoundingClientRect();b.style.display='block';
   b.style.left=Math.max(8,Math.min(r.left,innerWidth-b.offsetWidth-8))+'px';b.style.top=Math.min(r.bottom+4,innerHeight-b.offsetHeight-8)+'px'}
 async function sqRewrite(){
+  if(!SQ_REWRITE){sqBarHide();return}
   const span=window._sqSpan;if(!span||!editor.contains(span))return;
   const orig=span.textContent.replace(/^[“"]|[”"]$/g,'').trim();if(!orig){sqBarHide();return}
   const btn=document.getElementById('sqBtn');if(btn){btn.disabled=true;btn.textContent='Writing...'}
@@ -22938,7 +22943,7 @@ async function sqRewrite(){
   }catch(e){showToast(apiMsg(e))}
   finally{sqBarHide();if(btn){btn.disabled=false;btn.textContent='Switch to my own words'}}
 }
-document.addEventListener('click',e=>{try{const s=e.target&&e.target.closest&&e.target.closest('#editor span.sq');if(s)sqBarShow(s);else if(!(e.target.closest&&e.target.closest('#sqBar')))sqBarHide()}catch(x){}});
+document.addEventListener('click',e=>{try{const s=e.target&&e.target.closest&&e.target.closest('#editor span.sq');if(s&&SQ_REWRITE)sqBarShow(s);else if(!(e.target.closest&&e.target.closest('#sqBar')))sqBarHide()}catch(x){}});
 async function shDelHL(id){const p=SH.cur;if(!p)return;p.notes=p.notes.filter(x=>x.id!==id);await shPut(p);shRender()}
 /* Fact check beside the AI summary: what the code finds in the paper text itself, and any number in the AI summary that the paper does not contain */
 function shFactCheck(p,ai){
