@@ -37,7 +37,7 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright
         run: |
-          pip install playwright numpy
+          pip install playwright==1.65.2 numpy scipy
           python -m playwright install --with-deps chromium
           python -c "import importlib.metadata as m;print('playwright',m.version('playwright'))"
       - name: Serve the app
