@@ -11,6 +11,12 @@ Used by the independent reviewer (a separate agent that did not write the change
 - Escape every value that comes from storage, a file, a backup, a pasted scale or the network before it goes into innerHTML. Brought scales pass through myScaleClean; keep it that way.
 - No secrets in the repository. AI keys belong to each student and stay in their browser.
 - Links opened from data must be http or https only.
+- Stored or restored document HTML (saved documents, backups, imports) is shown, counted or restored only after safeStoredHTML / the inert-parser cleaner. A new path that reads document HTML from storage goes through it too.
+- Every pdf.js getDocument call passes isEvalSupported:false. Flag a new call without it.
+- Every CSV a student or researcher downloads goes through csvNoFormula (or the page's own guard in kit.html), so a cell starting with = + - @ cannot run as a spreadsheet formula.
+- Every CDN script carries a pinned version and an integrity hash; a new library or a changed version comes with its hash and passes the real-libraries check.
+- Every page keeps its content security policy. A new outside service is added to connect-src on purpose, and the change says why.
+- GitHub workflows: actions pinned to a full commit hash, checkout with persist-credentials: false, and no ${{ }} values placed straight inside run: scripts (pass them through env). zizmor checks this on every pull request.
 
 ## 3. The student writes
 - No feature may write sentences for the student to paste into their thesis, rewrite another author's words as the student's own, or change wording to get past a similarity checker.

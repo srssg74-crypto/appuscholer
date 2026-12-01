@@ -41,7 +41,8 @@ if base and v:
 # 4. secrets
 ALLOWED_KEYS={'AIzaSyCNHZo7tDWnHE6dVvkBvytheVITQa-1NHQ'}  # public Firebase web key, restricted by referrer
 PAT=[(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----','private key'),(r'sk-ant-[A-Za-z0-9_-]{20,}','Anthropic key'),
-     (r'\bsk-(?:proj-)?[A-Za-z0-9]{32,}','OpenAI-style key'),(r'\bgh[pousr]_[A-Za-z0-9]{30,}','GitHub token'),(r'AIza[0-9A-Za-z_-]{35}','Google key')]
+     (r'\bsk-(?:proj-)?[A-Za-z0-9]{32,}','OpenAI-style key'),(r'\bgh[pousr]_[A-Za-z0-9]{30,}','GitHub token'),(r'AIza[0-9A-Za-z_-]{35}','Google key'),
+     (r'\bgsk_[A-Za-z0-9]{40,}','Groq key'),(r'\bsk-or-v1-[A-Fa-f0-9]{40,}','OpenRouter key'),(r'\bgithub_pat_[A-Za-z0-9_]{40,}','GitHub fine-grained token')]
 files=subprocess.run(['git','ls-files'],cwd=ROOT,capture_output=True,text=True).stdout.split()
 hits=[]
 for f in files:
