@@ -37,11 +37,15 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright
         run: |
-          pip install playwright==1.48.0
+          pip install playwright numpy
           python -m playwright install --with-deps chromium
+          python -c "import importlib.metadata as m;print('playwright',m.version('playwright'))"
       - name: Serve the app
         run: |
           python -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
+      - name: Requests that fail when the app opens
+        if: matrix.shard == 0
+        run: python tests/ci_probe.py
       - name: Run shard ${{ matrix.shard }}
         run: python tests/ci_shard.py ${{ matrix.shard }} 4
