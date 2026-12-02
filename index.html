@@ -1488,6 +1488,26 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-new{margin:4px 0;font-size:12.5px}
 @media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
 </style>
+<style id="v146-topic">
+/* Version 146: find and test a topic */
+.tp-box{border:1px solid var(--line,#E5E1D8);border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13px}
+.tp-head{margin:0 0 4px}.tp-sec{border-top:1px solid #EEEAE1;padding:4px 0}.tp-sec>summary{cursor:pointer;font-weight:600;color:#2E5B8A;padding:6px 0;min-height:32px}
+.tp-sec input,.tp-sec textarea,.tp-sec select{font:inherit;font-size:13px;border:1px solid #D9D4C8;border-radius:6px;padding:5px 7px;margin:2px 0;width:100%;box-sizing:border-box;max-width:100%}
+.tp-sec .row input{width:auto}.tp-2{display:flex;gap:4px}.tp-2>*{flex:1;min-width:0}
+.tp-tab{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0}.tp-tab th,.tp-tab td{text-align:left;padding:3px 4px;border-bottom:1px solid #EEEAE1}
+.tp-ok{color:#2F7D4F;font-weight:600}.tp-no{color:#A3485A}
+.tp-cons{display:flex;flex-direction:column;gap:2px;margin:4px 0}.tp-con{font-size:12.5px}.tp-cnt{color:#5E5873}.tp-cnt.tp-few{color:#2F7D4F;font-weight:600}
+.tp-ul{margin:4px 0;padding-left:18px}.tp-ul li{margin:2px 0}.tp-ol{margin:4px 0;padding-left:20px}
+.tp-links{display:flex;flex-wrap:wrap;gap:4px}
+.tp-grp{border-left:3px solid #D9D4C8;padding:2px 0 2px 8px;margin:6px 0}.tp-grp.tp-many{border-left-color:#F0A33C;background:#FFF8EC}
+.tp-left{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin:2px 0}.tp-left span{flex:1}
+.tp-x{border:0;background:none;cursor:pointer;color:#8A8597;min-width:28px;min-height:28px;font-size:16px}
+.tp-card{border:1px solid #E5E1D8;border-radius:8px;padding:6px 8px;margin:6px 0}.tp-card legend{font-weight:600;font-size:12.5px;padding:0 4px}
+.tp-flags{display:flex;flex-direction:column;gap:2px;margin-top:4px}.tp-flag{font-size:12px;border-radius:6px;padding:2px 6px}
+.tp-r{background:#F8E7EA;color:#7A2E3D}.tp-a{background:#FFF3DD;color:#6B4A0F}.tp-g{background:#E8F3EC;color:#245E3C}
+.tp-mail{margin-top:6px}.tp-mail summary{cursor:pointer;color:#2E5B8A}
+@media (max-width:760px){.tp-sec>summary{min-height:44px;display:flex;align-items:center}.tp-x{min-width:44px;min-height:44px}}
+</style>
 </head>
 <body>
 <script>(function(){try{var f=localStorage.getItem("appu_home_force")==="1",wd=navigator.webdriver&&!f;if(!wd&&localStorage.getItem("appu_home")!=="off"){document.body.classList.add("at-home");window._apHomeLock=1}}catch(e){}})();</script>
@@ -20816,8 +20836,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=145;
-const APP_BUILD='2026.12.01a';
+const APP_VERSION=146;
+const APP_BUILD='2026.12.02a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26420,6 +26440,146 @@ function mpTabsHTML(){const p=mpTab()==='papers',hi=mpHi();return'<div class="mp
     const ae=document.activeElement;if(ae&&box.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&document.getElementById('mpRoot'))return;
     try{olTint()}catch(e){}box.innerHTML=mpTabsHTML();try{mpRender(box)}catch(e){console.warn('mypapers',e)}return}
   const r=_r.apply(this,arguments);try{box.insertAdjacentHTML('afterbegin',mpTabsHTML())}catch(e){}return r}})();
+
+/* ============ Version 146: find and test a topic; people and places; my guide ============
+   Ideas of 30 Nov 2026 (claude/appuscholar-topic-and-connection-ideas-2026-11-30.md and the two notes before it).
+   All code, no AI. The student types and decides; the app counts, links and checks. Only search words go out,
+   to OpenAlex. Vidwan, Shodhganga and university pages are linked, never copied from. */
+function tpL(en,hi){try{return studyHi()?hi:en}catch(e){return en}}
+function tpGet(){try{return JSON.parse(LS.get(pkey('appu_topic'))||'{}')||{}}catch(e){return{}}}
+function tpSet(o){LS.set(pkey('appu_topic'),JSON.stringify(o))}
+function tpPatch(p){const o=tpGet();Object.assign(o,p);tpSet(o)}
+function tpTopic(){return((document.getElementById('rsTopic')||{}).value||'').trim()}
+/* ---- sample sizes, worked from the formulas (alpha .05 two-sided, power .80) ---- */
+const TP_ZA=1.959964,TP_ZB=0.841621;
+function tpNcorr(r){return Math.ceil(Math.pow((TP_ZA+TP_ZB)/Math.atanh(r),2)+3)}
+function tpNtwo(d){return 2*Math.ceil(2*Math.pow((TP_ZA+TP_ZB)/d,2)+1)}
+function tpNprev(p,e){return Math.ceil(TP_ZA*TP_ZA*p*(1-p)/(e*e))}
+function tpDesigns(){return[
+  {k:'corr',en:'Relationship between two scores (correlation, r = .30)',hi:'दो scores का संबंध (correlation, r = .30)',n:tpNcorr(.3)},
+  {k:'two',en:'Compare two groups (medium difference, d = .50)',hi:'दो groups की तुलना (मध्यम अंतर, d = .50)',n:tpNtwo(.5)},
+  {k:'prev',en:'How common something is (±5%, expected 50%)',hi:'कोई चीज़ कितनी आम है (±5%, अनुमान 50%)',n:tpNprev(.5,.05)},
+  {k:'prev10',en:'How common something is (±10%, expected 50%)',hi:'कोई चीज़ कितनी आम है (±10%, अनुमान 50%)',n:tpNprev(.5,.10)},
+  {k:'qual',en:'Interviews (qualitative), until no new themes',hi:'Interviews (qualitative), जब तक नए themes न आएँ',n:12}]}
+const TP_CONSTRUCTS=[['stress','Stress','तनाव'],['anxiety','Anxiety','चिंता (anxiety)'],['depression','Depression','अवसाद (depression)'],['self-esteem','Self-esteem','आत्म-सम्मान'],['life satisfaction','Life satisfaction','जीवन संतोष'],['sleep quality','Sleep quality','नींद की गुणवत्ता'],['loneliness','Loneliness','अकेलापन'],['burnout','Burnout','Burnout'],['resilience','Resilience','Resilience'],['internet addiction','Problematic internet use','Internet का ज़्यादा उपयोग'],['academic procrastination','Procrastination','टालमटोल'],['social support','Social support','सामाजिक सहारा']];
+const TP_SCALE_FOR={'self-esteem':'RSES','life satisfaction':'SWLS','anxiety':'GAD7'};
+function tpReachSave(){const g=document.getElementById('tpGroup').value.trim().slice(0,120),n=parseInt(document.getElementById('tpN').value,10)||0,m=parseInt(document.getElementById('tpMonths').value,10)||0;tpPatch({reach:{g,n,m}});tpReachRender()}
+function tpReachRender(){const box=document.getElementById('tpReachOut');if(!box)return;const r=tpGet().reach;if(!r||!r.n){box.innerHTML='';return}
+  const usable=Math.floor(r.n*0.9),hi=studyHi();
+  let h='<p class="desc">'+tpL('About '+usable+' usable answers after allowing 10% who drop out or leave answers blank.','10% छोड़ने या खाली जवाब देने वालों को घटाकर लगभग '+usable+' काम के जवाब।')+'</p><table class="tp-tab"><tr><th>'+tpL('Design','Design')+'</th><th>'+tpL('Needs','चाहिए')+'</th><th></th></tr>'+
+   tpDesigns().map(d=>'<tr><td>'+escHTML(hi?d.hi:d.en)+'</td><td>'+d.n+'</td><td>'+(d.n<=usable?'<span class="tp-ok">✓ '+tpL('fits','संभव')+'</span>':'<span class="tp-no">✗ '+tpL('too few','कम')+'</span>')+'</td></tr>').join('')+'</table>'+
+   '<p class="desc">'+tpL('Worked from the standard formulas (alpha .05, power .80). Use the Sample size tool for your exact plan.','मानक formulas से (alpha .05, power .80)। अपनी असली योजना के लिए Sample size tool इस्तेमाल करें।')+'</p>';
+  const my=(function(){try{return JSON.parse(LS.get('appu_myscales')||'[]')}catch(e){return[]}})();
+  h+='<p style="margin:8px 0 4px"><b>'+tpL('What you could measure in this group','इस group में आप क्या माप सकते हैं')+'</b></p><div class="tp-cons">'+TP_CONSTRUCTS.map(c=>{const sc=TP_SCALE_FOR[c[0]];const own=my.find(x=>String((x.construct||'')+' '+(x.name||'')).toLowerCase().indexOf(c[0])>=0);
+    return'<div class="tp-con"><span>'+escHTML(hi?c[2]:c[1])+'</span> <span class="desc">'+(sc?tpL('scale in the app: ','App में scale: ')+escHTML(sc==='GAD7'?'GAD-7 (Hindi built in)':sc+' (Hindi: paste and check)'):own?tpL('your own scale: ','आपका scale: ')+escHTML(own.short||own.name||''):tpL('bring a scale and check its permission','scale लाएँ और उसकी permission जाँचें'))+'</span> <span class="tp-cnt" data-c="'+escAttr(c[0])+'"></span></div>'}).join('')+'</div>'+
+   '<button type="button" class="btn btn-ghost btn-sm" onclick="tpConCounts()">'+tpL('Count Indian studies for each (OpenAlex)','हर एक के लिए भारतीय studies गिनें (OpenAlex)')+'</button> <span class="desc">'+tpL('Only the topic words and the group go to OpenAlex.','सिर्फ़ topic के शब्द और group OpenAlex को जाते हैं।')+'</span>';
+  box.innerHTML=h}
+async function tpOaCount(q,filter){try{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=1&select=id&search='+encodeURIComponent(q)+(filter?'&filter='+filter:'')));if(!r.ok)return null;const j=await r.json();return j.meta&&j.meta.count}catch(e){return null}}
+async function tpConCounts(){const r=tpGet().reach||{},g=(r.g||'').replace(/[^\w\s-]/g,' ').trim();const cells=[...document.querySelectorAll('.tp-cnt')];
+  for(const c of cells){c.textContent='…';const n=await tpOaCount(c.dataset.c+(g?' '+g:''),'authorships.countries:IN');c.textContent=n==null?'?':tpL(n+' Indian studies',n+' भारतीय studies');c.classList.toggle('tp-few',n!=null&&n<30)}
+  showToast(tpL('Fewer Indian studies can mean room for a new one. Read the closest ones before you decide.','कम भारतीय studies का मतलब नई study की जगह हो सकता है। तय करने से पहले सबसे नज़दीकी studies पढ़ें।'))}
+/* ---- Has this been done? ---- */
+async function tpDone(){const q=tpTopic(),box=document.getElementById('tpDoneOut');if(!box)return;if(q.split(/\s+/).length<3){box.innerHTML='<p class="desc">'+tpL('Type your narrowed topic or question in the search box above first (at least three words).','पहले ऊपर search box में अपना सीमित topic या प्रश्न लिखें (कम से कम तीन शब्द)।')+'</p>';return}
+  box.innerHTML='<p class="desc">'+tpL('Checking OpenAlex…','OpenAlex में देख रहे हैं…')+'</p>';
+  const y=new Date().getFullYear()-3,since=y+'-01-01';
+  const [all,recent,rev,ind]=await Promise.all([tpOaCount(q,''),tpOaCount(q,'from_publication_date:'+since),tpOaCount(q,'type:review'),tpOaCount(q,'authorships.countries:IN')]);
+  let close=[];try{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=5&select=id,display_name,publication_year,doi,type&search='+encodeURIComponent(q)+'&filter=from_publication_date:'+since));if(r.ok)close=(await r.json()).results||[]}catch(e){}
+  const f=n=>n==null?'?':n.toLocaleString('en-IN');
+  box.innerHTML='<ul class="tp-ul"><li>'+tpL('All years: ','सभी साल: ')+f(all)+'</li><li>'+tpL('Since '+y+': ',y+' से: ')+f(recent)+'</li><li>'+tpL('Reviews: ','Reviews: ')+f(rev)+'</li><li>'+tpL('With an Indian author: ','भारतीय लेखक के साथ: ')+f(ind)+'</li></ul>'+
+   (close.length?'<p style="margin:6px 0 2px"><b>'+tpL('The closest recent papers. Read these before you decide:','सबसे नज़दीकी हाल के papers। तय करने से पहले इन्हें पढ़ें:')+'</b></p><ol class="tp-ol">'+close.map(w=>'<li><a href="'+escAttr(w.doi||w.id)+'" target="_blank" rel="noopener">'+escHTML(String(w.display_name||'').slice(0,140))+'</a> <span class="desc">('+escHTML(String(w.publication_year||''))+(w.type==='review'?', review':'')+')</span></li>').join('')+'</ol>':'')+
+   '<p class="desc">'+tpL('The app does not decide whether your topic is new. If one of these already answers your exact question, in your kind of group, narrow further or change one part (group, setting, method).','App तय नहीं करता कि आपका topic नया है या नहीं। अगर इनमें से कोई आपके ठीक इसी प्रश्न का, आपके जैसे group में, जवाब देता है, तो और सीमित करें या एक हिस्सा बदलें (group, जगह, तरीका)।')+'</p>'+
+   '<p class="desc">'+tpL('Also check theses done in India: ','भारत में हुए theses भी देखें: ')+'<a href="#" onclick="tpOpenSite(\'shodh\');return false">Shodhganga</a></p>'}
+/* ---- People and places ---- */
+const TP_SITES={vidwan:['https://vidwan.inflibnet.ac.in/','Vidwan (INFLIBNET): Indian faculty by expertise','Vidwan (INFLIBNET): विशेषज्ञता से भारतीय faculty'],shodh:['https://shodhganga.inflibnet.ac.in/','Shodhganga (INFLIBNET): Indian theses','Shodhganga (INFLIBNET): भारतीय theses'],scholar:['','Google Scholar search','Google Scholar search']};
+function tpOpenSite(k){const q=tpTopic();if(k==='scholar'){window.open('https://scholar.google.com/scholar?q='+encodeURIComponent(q||''),'_blank','noopener');return}
+  const s=TP_SITES[k];if(!s)return;if(q){try{navigator.clipboard&&navigator.clipboard.writeText(q)}catch(e){}showToast(tpL('Your topic words are copied. Paste them into the site\'s search box.','आपके topic के शब्द copy हो गए। Site के search box में paste करें।'))}window.open(s[0],'_blank','noopener')}
+function tpDeptSave(){const v=(document.getElementById('tpDept').value||'').trim();if(v&&!/^https?:\/\//i.test(v)){showToast(tpL('Paste the full address, starting with https://','पूरा पता paste करें, https:// से शुरू'));return}tpPatch({dept:v});tpPeopleRender()}
+async function tpIndiaPeople(){const q=tpTopic(),box=document.getElementById('tpIndOut');if(!box)return;if(!q){box.innerHTML='<p class="desc">'+tpL('Type your topic in the search box above first.','पहले ऊपर search box में topic लिखें।')+'</p>';return}
+  box.innerHTML='<p class="desc">'+tpL('Looking at recent papers with Indian authors…','भारतीय लेखकों वाले हाल के papers देख रहे हैं…')+'</p>';
+  let works=[];try{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=50&select=id,authorships,publication_year&sort=publication_date:desc&search='+encodeURIComponent(q)+'&filter=authorships.countries:IN'));if(r.ok)works=(await r.json()).results||[]}catch(e){}
+  const by={};works.forEach(w=>(w.authorships||[]).forEach(a=>{const inst=(a.institutions||[]).find(i=>i.country_code==='IN');if(!inst||!a.author||!a.author.id)return;const k=a.author.id;by[k]=by[k]||{n:0,name:a.author.display_name,inst:inst.display_name,orcid:a.author.orcid||'',id:k};by[k].n++}));
+  const list=Object.values(by).sort((a,b)=>b.n-a.n).slice(0,12);
+  box.innerHTML=list.length?'<ul class="tp-ul">'+list.map(p=>'<li><b>'+escHTML(p.name)+'</b>, '+escHTML(p.inst||'')+' <span class="desc">('+p.n+' '+tpL(p.n===1?'paper':'papers','papers')+')</span> '+(p.orcid?'<a href="'+escAttr(p.orcid)+'" target="_blank" rel="noopener">ORCID</a> · ':'')+'<a href="'+escAttr(p.id.replace('https://openalex.org/','https://openalex.org/authors/'))+'" target="_blank" rel="noopener">'+tpL('papers','papers')+'</a></li>').join('')+'</ul><p class="desc">'+tpL('From the '+works.length+' most recent OpenAlex papers with an author in India. Affiliations can be out of date; check the person\'s current page.','भारत में किसी लेखक वाले OpenAlex के '+works.length+' सबसे हाल के papers से। Affiliation पुरानी हो सकती है; व्यक्ति का मौजूदा page देखें।')+'</p>':'<p class="desc">'+tpL('No Indian authors found for these words. Try broader words.','इन शब्दों पर भारतीय लेखक नहीं मिले। थोड़े व्यापक शब्द आज़माएँ।')+'</p>'}
+function tpPeopleRender(){const box=document.getElementById('tpPeople');if(!box)return;const o=tpGet(),hi=studyHi();
+  box.innerHTML='<div class="tp-links">'+['vidwan','shodh','scholar'].map(k=>'<button type="button" class="btn btn-ghost btn-sm" onclick="tpOpenSite(\''+jsq(k)+'\')">'+escHTML(hi?TP_SITES[k][2]:TP_SITES[k][1])+' ↗</button>').join('')+
+   (o.dept?'<a class="btn btn-ghost btn-sm" href="'+escAttr(o.dept)+'" target="_blank" rel="noopener">'+tpL('My department\'s research page','मेरे विभाग का research page')+' ↗</a>':'')+'</div>'+
+   '<div class="row" style="gap:4px;margin:6px 0"><input id="tpDept" type="url" placeholder="'+escAttr(tpL('My department\'s research page (paste once)','मेरे विभाग का research page (एक बार paste करें)'))+'" value="'+escAttr(o.dept||'')+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpDeptSave()">'+tpL('Save','Save')+'</button></div>'+
+   '<button type="button" class="btn btn-ghost btn-sm" onclick="tpIndiaPeople()">'+tpL('Who works on this in India?','भारत में इस पर कौन काम करता है?')+'</button><div id="tpIndOut"></div>'+
+   '<details class="tp-mail"><summary>'+tpL('Writing to a professor','किसी professor को लिखना')+'</summary><ul class="tp-ul">'+
+   [['Say who you are: course, year, college.','आप कौन हैं: course, साल, college।'],['Name one paper of theirs you have read, and what in it helped you.','उनका एक paper जो आपने पढ़ा, उसका नाम, और उसमें किस बात से मदद मिली।'],['Ask one clear question or request.','एक साफ़ प्रश्न या अनुरोध।'],['Keep it under 150 words.','150 शब्दों से कम।'],['No attachments the first time.','पहली बार कोई attachment नहीं।'],['Write it yourself. You can check it with "Fix mistakes only".','ख़ुद लिखें। "Fix mistakes only" से जाँच सकते हैं।']].map(x=>'<li>'+escHTML(hi?x[1]:x[0])+'</li>').join('')+'</ul></details>'}
+/* ---- Leftover questions from Indian theses ---- */
+function tpLeftAdd(){const t=(document.getElementById('tpLeftT').value||'').trim().slice(0,600),u=(document.getElementById('tpLeftU').value||'').trim().slice(0,300);if(t.length<15){showToast(tpL('Paste the suggestion from the thesis first.','पहले thesis से suggestion paste करें।'));return}
+  if(u&&!/^https?:\/\//i.test(u)){showToast(tpL('The source link should start with https://','Source link https:// से शुरू होना चाहिए'));return}
+  const o=tpGet();o.left=(o.left||[]).concat([{t,u}]).slice(-60);tpSet(o);document.getElementById('tpLeftT').value='';document.getElementById('tpLeftU').value='';tpLeftRender()}
+function tpLeftDel(i){const o=tpGet();(o.left||[]).splice(i,1);tpSet(o);tpLeftRender()}
+const TP_STOP=new Set('the a an of in on and or to for with by from at as is are be may can could should future research study studies further more among between this that these those also its their into using use used need needed done other such which'.split(' '));
+function tpWords(t){return new Set(String(t).toLowerCase().replace(/[^a-zऀ-ॿ\s]/g,' ').split(/\s+/).filter(w=>w.length>3&&!TP_STOP.has(w)))}
+function tpGroups(list){const W=list.map(x=>tpWords(x.t)),g=list.map((_,i)=>i);const find=i=>g[i]===i?i:(g[i]=find(g[i]));
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=W[i],b=W[j];let inter=0;a.forEach(w=>{if(b.has(w))inter++});const uni=a.size+b.size-inter;if(uni&&inter/uni>=0.3)g[find(j)]=find(i)}
+  const out={};list.forEach((_,i)=>{const r=find(i);(out[r]=out[r]||[]).push(i)});return Object.values(out).sort((a,b)=>b.length-a.length)}
+function tpLeftRender(){const box=document.getElementById('tpLeftOut');if(!box)return;const L=tpGet().left||[];if(!L.length){box.innerHTML='';return}
+  const gs=tpGroups(L);box.innerHTML=gs.map(g=>'<div class="tp-grp'+(g.length>1?' tp-many':'')+'">'+(g.length>1?'<b>'+tpL('Suggested by '+g.length+' theses',g.length+' theses ने सुझाया')+'</b>':'')+g.map(i=>'<div class="tp-left"><span>'+escHTML(L[i].t)+'</span> '+(L[i].u?'<a href="'+escAttr(L[i].u)+'" target="_blank" rel="noopener">'+tpL('source','स्रोत')+'</a> ':'')+'<button type="button" class="tp-x" aria-label="'+escAttr(tpL('Remove','हटाएँ'))+'" onclick="tpLeftDel('+i+')">×</button></div>').join('')+'</div>').join('')+
+   '<p class="desc">'+tpL('A question several theses suggest, which nobody has answered yet, can be a strong topic. Check it with "Has this been done?".','जो प्रश्न कई theses सुझाते हैं और अभी तक किसी ने जवाब नहीं दिया, वह अच्छा topic हो सकता है। "क्या यह हो चुका है?" से जाँचें।')+'</p>'}
+/* ---- Topic cards for the guide meeting ---- */
+function tpCardsGet(){return(tpGet().cards||[{},{},{}]).concat([{},{},{}]).slice(0,3)}
+function tpCardSave(i,f,v){const o=tpGet(),c=tpCardsGet();c[i]=Object.assign({},c[i],{[f]:String(v).slice(0,300)});o.cards=c;tpSet(o);tpCardFlag(i)}
+function tpCardFlags(c){const out=[],n=parseInt(c.n,10)||0,m=parseInt(c.m,10)||0,need=tpDesigns().find(d=>d.k===c.d);
+  if(need&&n&&Math.floor(n*0.9)<need.n)out.push(['r',tpL('Needs about '+need.n+' people; you can reach '+n+'.','लगभग '+need.n+' लोग चाहिए; आप '+n+' तक पहुँच सकते हैं।')]);
+  if(c.e==='more'&&m&&m<5)out.push(['a',tpL('More-than-minimal risk usually needs a full ethics review; allow time for it.','Minimal से ज़्यादा जोखिम में आम तौर पर पूरी ethics review लगती है; उसके लिए समय रखें।')]);
+  if(!c.s)out.push(['a',tpL('No scale chosen yet.','अभी कोई scale नहीं चुना।')]);
+  if(m&&m<3)out.push(['a',tpL('Under three months is tight for ethics approval, data collection and writing.','तीन महीने से कम में ethics approval, data collection और लेखन मुश्किल है।')]);
+  return out}
+function tpCardFlag(i){const el=document.getElementById('tpFlag'+i);if(!el)return;const f=tpCardFlags(tpCardsGet()[i]);el.innerHTML=f.length?f.map(x=>'<span class="tp-flag tp-'+x[0]+'">'+escHTML(x[1])+'</span>').join(''):'<span class="tp-flag tp-g">'+tpL('No warning from the app','App की तरफ़ से कोई चेतावनी नहीं')+'</span>'}
+function tpCardsRender(){const box=document.getElementById('tpCards');if(!box)return;const c=tpCardsGet(),hi=studyHi();
+  const inp=(i,f,ph,type)=>'<input '+(type?'type="'+type+'" ':'')+'value="'+escAttr(c[i][f]||'')+'" placeholder="'+escAttr(ph)+'" oninput="tpCardSave('+i+',\''+f+'\',this.value)">';
+  box.innerHTML=c.map((x,i)=>'<fieldset class="tp-card"><legend>'+tpL('Topic','Topic')+' '+(i+1)+'</legend>'+
+   inp(i,'q',tpL('Question (who, what, where)','प्रश्न (कौन, क्या, कहाँ)'))+inp(i,'who',tpL('Who will take part','कौन भाग लेंगे'))+
+   '<div class="tp-2">'+inp(i,'n',tpL('How many you can reach','कितनों तक पहुँच'),'number')+inp(i,'m',tpL('Months you have','कितने महीने'),'number')+'</div>'+
+   '<select onchange="tpCardSave('+i+',\'d\',this.value)"><option value="">'+tpL('Kind of study','Study का प्रकार')+'</option>'+tpDesigns().map(d=>'<option value="'+d.k+'"'+(x.d===d.k?' selected':'')+'>'+escHTML(hi?d.hi:d.en)+'</option>').join('')+'</select>'+
+   inp(i,'s',tpL('Scale and its licence','Scale और उसकी licence'))+
+   '<select onchange="tpCardSave('+i+',\'e\',this.value)"><option value="">'+tpL('Ethics risk','Ethics जोखिम')+'</option><option value="min"'+(x.e==='min'?' selected':'')+'>'+tpL('Minimal risk','Minimal जोखिम')+'</option><option value="more"'+(x.e==='more'?' selected':'')+'>'+tpL('More than minimal','Minimal से ज़्यादा')+'</option></select>'+
+   '<div id="tpFlag'+i+'" class="tp-flags"></div></fieldset>').join('')+
+   '<button type="button" class="btn btn-purple btn-sm" onclick="tpCardsPrint()">'+tpL('Print the cards for my guide','Guide के लिए cards print करें')+'</button>';
+  c.forEach((_,i)=>tpCardFlag(i))}
+function tpCardsPrint(){const c=tpCardsGet().filter(x=>x.q),hi=studyHi();if(!c.length){showToast(tpL('Fill at least one topic first.','पहले कम से कम एक topic भरें।'));return}
+  const g=tpGet().guide||{},row=(k,v)=>v?'<tr><th>'+escHTML(k)+'</th><td>'+escHTML(String(v))+'</td></tr>':'';
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>Topic cards</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#222}h1{font-size:18px}.c{border:1px solid #999;border-radius:8px;padding:10px 14px;margin:0 0 14px;page-break-inside:avoid}th{text-align:left;vertical-align:top;padding:2px 10px 2px 0;width:34%;color:#555}td{padding:2px 0}.f{color:#8a4b00}.box{border:1px dashed #999;height:46px;margin-top:6px}</style></head><body><h1>'+escHTML(tpL('Three possible topics','तीन संभावित topics'))+(g.name?' — '+escHTML(tpL('for ','के लिए: ')+g.name):'')+'</h1>'+
+   c.map((x,i)=>{const d=tpDesigns().find(z=>z.k===x.d);return'<div class="c"><b>'+(i+1)+'. '+escHTML(x.q)+'</b><table>'+row(tpL('Who','कौन'),x.who)+row(tpL('Can reach','पहुँच'),x.n)+row(tpL('Kind of study','प्रकार'),d?(hi?d.hi:d.en)+' — '+tpL('needs about ','लगभग ')+d.n:'')+row(tpL('Scale','Scale'),x.s)+row(tpL('Ethics risk','Ethics जोखिम'),x.e==='more'?tpL('More than minimal','Minimal से ज़्यादा'):x.e==='min'?tpL('Minimal','Minimal'):'')+row(tpL('Months','महीने'),x.m)+'</table>'+
+    tpCardFlags(x).map(f=>'<div class="f">⚠ '+escHTML(f[1])+'</div>').join('')+'<div class="box">'+escHTML(tpL('Guide\'s note:','Guide का note:'))+'</div></div>'}).join('')+'</body></html>';
+  const w=window.open('','_blank');if(!w){showToast(tpL('Allow pop-ups to print the cards.','Cards print करने के लिए pop-ups allow करें।'));return}w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(e){}},300)}
+/* ---- My guide, meetings and people who helped ---- */
+function tpGuideSave(){const g={name:document.getElementById('tpGName').value.trim().slice(0,120),dept:document.getElementById('tpGDept').value.trim().slice(0,160),mail:document.getElementById('tpGMail').value.trim().slice(0,160)};tpPatch({guide:g});showToast(tpL('Saved on this device only.','सिर्फ़ इसी device पर save हुआ।'))}
+function tpMeetAdd(){const d=document.getElementById('tpMDate').value,t=(document.getElementById('tpMText').value||'').trim().slice(0,1000);if(!d||!t){showToast(tpL('Add the date and what was agreed.','तारीख और जो तय हुआ, लिखें।'));return}
+  const o=tpGet();o.meet=(o.meet||[]).concat([{d,t}]).sort((a,b)=>a.d<b.d?1:-1).slice(0,200);tpSet(o);document.getElementById('tpMText').value='';tpGuideRender()}
+function tpHelpAdd(){const n=(document.getElementById('tpHName').value||'').trim().slice(0,120),w=(document.getElementById('tpHWhat').value||'').trim().slice(0,200);if(!n){showToast(tpL('Add the person\'s name.','व्यक्ति का नाम लिखें।'));return}
+  const o=tpGet();o.help=(o.help||[]).concat([{n,w,ok:false}]);tpSet(o);document.getElementById('tpHName').value='';document.getElementById('tpHWhat').value='';tpGuideRender()}
+function tpHelpOk(i,v){const o=tpGet();if(o.help&&o.help[i]){o.help[i].ok=!!v;tpSet(o)}}
+function tpHelpDel(i){const o=tpGet();(o.help||[]).splice(i,1);tpSet(o);tpGuideRender()}
+function tpThanksCopy(){const h=(tpGet().help||[]).filter(x=>x.ok);if(!h.length){showToast(tpL('Tick the names you want to thank first.','पहले उन नामों पर tick करें जिन्हें धन्यवाद देना है।'));return}
+  const txt=h.map(x=>x.n+(x.w?' — '+x.w:'')).join('\n');try{navigator.clipboard.writeText(txt)}catch(e){}showToast(tpL('Names copied. Write your acknowledgements in your own words.','नाम copy हो गए। Acknowledgements अपने शब्दों में लिखें।'))}
+function tpGuideRender(){const box=document.getElementById('tpGuide');if(!box)return;const o=tpGet(),g=o.guide||{};
+  box.innerHTML='<p class="desc">'+tpL('Kept only on this device. The app never writes to anyone.','सिर्फ़ इसी device पर रहता है। App किसी को कुछ नहीं भेजता।')+'</p>'+
+   '<div class="tp-2"><input id="tpGName" placeholder="'+escAttr(tpL('Guide\'s name','Guide का नाम'))+'" value="'+escAttr(g.name||'')+'"><input id="tpGDept" placeholder="'+escAttr(tpL('Department','विभाग'))+'" value="'+escAttr(g.dept||'')+'"></div>'+
+   '<div class="row" style="gap:4px;margin:4px 0"><input id="tpGMail" type="email" placeholder="'+escAttr(tpL('Email','Email'))+'" value="'+escAttr(g.mail||'')+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpGuideSave()">'+tpL('Save','Save')+'</button>'+(g.mail?'<a class="btn btn-ghost btn-sm" href="mailto:'+escAttr(g.mail)+'">'+tpL('Write','लिखें')+'</a>':'')+'</div>'+
+   '<p style="margin:8px 0 2px"><b>'+tpL('Meetings','Meetings')+'</b></p><div class="row" style="gap:4px"><input id="tpMDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"><input id="tpMText" placeholder="'+escAttr(tpL('What was agreed','क्या तय हुआ'))+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpMeetAdd()">+</button></div>'+
+   ((o.meet||[]).length?'<ul class="tp-ul">'+o.meet.slice(0,8).map(m=>'<li><b>'+escHTML(m.d)+'</b> '+escHTML(m.t)+'</li>').join('')+'</ul>':'')+
+   '<p style="margin:8px 0 2px"><b>'+tpL('People who helped','जिन्होंने मदद की')+'</b> <span class="desc">'+tpL('for your acknowledgements','आपके acknowledgements के लिए')+'</span></p><div class="row" style="gap:4px"><input id="tpHName" placeholder="'+escAttr(tpL('Name','नाम'))+'" style="flex:1;min-width:0"><input id="tpHWhat" placeholder="'+escAttr(tpL('How they helped','कैसे मदद की'))+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpHelpAdd()">+</button></div>'+
+   ((o.help||[]).length?'<ul class="tp-ul">'+o.help.map((h,i)=>'<li><label><input type="checkbox" '+(h.ok?'checked ':'')+'onchange="tpHelpOk('+i+',this.checked)"> '+escHTML(h.n)+(h.w?' <span class="desc">— '+escHTML(h.w)+'</span>':'')+'</label> <button type="button" class="tp-x" aria-label="'+escAttr(tpL('Remove','हटाएँ'))+'" onclick="tpHelpDel('+i+')">×</button></li>').join('')+'</ul><button type="button" class="btn btn-ghost btn-sm" onclick="tpThanksCopy()">'+tpL('Copy the ticked names','Tick किए नाम copy करें')+'</button>':'')}
+/* ---- the panel ---- */
+function tpBoxHTML(){const r=tpGet().reach||{};
+  const sec=(id,icon,en,hi,body)=>'<details class="tp-sec" id="'+id+'"><summary>'+icon+' '+tpL(en,hi)+'</summary>'+body+'</details>';
+  return'<div class="tp-head"><b>🧭 '+tpL('Find and test a topic','Topic खोजें और परखें')+'</b></div>'+
+   sec('tpS1','👥','Start from who you can reach','जिन तक पहुँच सकते हैं, वहाँ से शुरू करें','<p class="desc">'+tpL('Many theses fail because the sample cannot be reached in time. Start here.','कई theses इसलिए अटकती हैं कि समय पर sample नहीं मिलता। यहाँ से शुरू करें।')+'</p><input id="tpGroup" placeholder="'+escAttr(tpL('Who, e.g. nursing students in my college','कौन, जैसे मेरे college के nursing students'))+'" value="'+escAttr(r.g||'')+'"><div class="tp-2"><input id="tpN" type="number" min="1" placeholder="'+escAttr(tpL('How many','कितने'))+'" value="'+escAttr(r.n||'')+'"><input id="tpMonths" type="number" min="1" placeholder="'+escAttr(tpL('Months','महीने'))+'" value="'+escAttr(r.m||'')+'"></div><button type="button" class="btn btn-ghost btn-sm" onclick="tpReachSave()">'+tpL('Show what fits','क्या संभव है, दिखाएँ')+'</button><div id="tpReachOut"></div>')+
+   sec('tpS2','🔍','Has this been done?','क्या यह हो चुका है?','<p class="desc">'+tpL('Uses the topic in the search box above.','ऊपर search box वाला topic इस्तेमाल होता है।')+'</p><button type="button" class="btn btn-ghost btn-sm" onclick="tpDone()">'+tpL('Check','जाँचें')+'</button><div id="tpDoneOut"></div>')+
+   sec('tpS3','📜','Leftover questions from Indian theses','भारतीय theses के बचे हुए प्रश्न','<p class="desc">'+tpL('Open theses near your area on Shodhganga, find "suggestions for further research", and paste each suggestion here with its link.','Shodhganga पर अपने क्षेत्र के theses खोलें, "suggestions for further research" ढूँढें, और हर suggestion उसके link के साथ यहाँ paste करें।')+' <a href="#" onclick="tpOpenSite(\'shodh\');return false">Shodhganga ↗</a></p><textarea id="tpLeftT" rows="2" placeholder="'+escAttr(tpL('Paste one suggestion','एक suggestion paste करें'))+'"></textarea><div class="row" style="gap:4px"><input id="tpLeftU" type="url" placeholder="'+escAttr(tpL('Link to the thesis','Thesis का link'))+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpLeftAdd()">+</button></div><div id="tpLeftOut"></div>')+
+   sec('tpS4','🗂','Topic cards for my guide','Guide के लिए topic cards','<p class="desc">'+tpL('Fill up to three topics. Print them and let your guide choose one.','तीन topics तक भरें। Print करके guide से एक चुनवाएँ।')+'</p><div id="tpCards"></div>')+
+   sec('tpS5','🏛','People and places','लोग और जगहें','<div id="tpPeople"></div>')+
+   sec('tpS6','🧑‍🏫','My guide','मेरे guide','<div id="tpGuide"></div>')}
+function tpMount(){const anchor=document.getElementById('rsNarrow');if(!anchor)return;let box=document.getElementById('tpBox');
+  if(!box){box=document.createElement('div');box.id='tpBox';box.className='tp-box';anchor.after(box)}
+  box.innerHTML=tpBoxHTML();tpReachRender();tpLeftRender();tpCardsRender();tpPeopleRender();tpGuideRender()}
+(function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{tpMount()}catch(e){}}}})();
+setTimeout(()=>{try{tpMount()}catch(e){console.warn('topic',e)}},0);
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
