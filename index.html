@@ -1488,6 +1488,19 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-new{margin:4px 0;font-size:12.5px}
 @media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
 </style>
+<style id="v148-evidence">
+/* Version 148: evidence attached to headings */
+.evd-here{margin:0 0 8px;padding:6px 8px;background:#F6F8FB;border:1px solid #DCE4EE;border-radius:8px;font-size:13px}
+.evd-sec{font-weight:600;margin:2px 0 4px}
+.evd-box{margin-top:4px;padding-top:6px;border-top:1px dashed #E5E1D8}
+.evd-it{margin:6px 0;padding:6px;border-left:3px solid #2E5B8A;background:#fff;border-radius:4px;font-size:12.5px}
+.evd-w{font-style:italic}.evd-note{margin-top:3px}
+.evd-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.evd-row select{font:inherit;font-size:12px;max-width:180px}
+.evd-chk{font-size:11.5px}.evd-ok{color:#2F7D4F}.evd-bad{color:#A3485A;font-weight:600}.evd-un{color:#8A6A1F}
+.evd-add summary{cursor:pointer;color:#2E5B8A;font-weight:600;margin:4px 0}.evd-add input{font:inherit;font-size:13px;border:1px solid #D9D4C8;border-radius:6px;padding:4px;max-width:120px}
+.evd-n{font-size:11px;color:#2E5B8A;white-space:nowrap}
+@media (max-width:760px){.evd-row .btn,.evd-add summary{min-height:44px}}
+</style>
 <style id="v146-topic">
 /* Version 146: find and test a topic */
 .tp-box{border:1px solid var(--line,#E5E1D8);border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13px}
@@ -20836,8 +20849,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=147;
-const APP_BUILD='2026.12.03a';
+const APP_VERSION=148;
+const APP_BUILD='2026.12.04a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26289,7 +26302,7 @@ function olDelAsk(i){const h=olHs()[i];if(!h)return;const w=olWords(olSection(h)
 function olRename(i){const h=olHs()[i],row=document.querySelector('#bbOutline .bb-row[data-oi="'+i+'"]');if(!h||!row)return;olMenuClose();
   const inp=document.createElement('input');inp.type='text';inp.className='ol-ren';inp.value=h.textContent.trim();inp.setAttribute('aria-label',studyHi()?'नया नाम':'New name');
   row.replaceWith(inp);inp.focus();inp.select();let done=false;
-  const fin=save=>{if(done)return;done=true;const v=inp.value.trim();if(save&&v&&v!==h.textContent.trim()){olSnap('rename');h.textContent=v;olCommit(studyHi()?'नाम बदल दिया।':'Renamed.')}else bbOutlineRender()};
+  const fin=save=>{if(done)return;done=true;const v=inp.value.trim();if(save&&v&&v!==h.textContent.trim()){olSnap('rename');try{evdReKey(h,v)}catch(e){}h.textContent=v;olCommit(studyHi()?'नाम बदल दिया।':'Renamed.')}else bbOutlineRender()};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}};inp.onblur=()=>fin(true)}
 function olMenuClose(){const m=document.getElementById('olMenu');if(m)m.remove()}
 function olMenu(i,btn){olMenuClose();const hi=studyHi(),m=document.createElement('div');m.id='olMenu';m.className='ol-menu';m.setAttribute('role','menu');
@@ -26618,6 +26631,91 @@ function mpCcHTML(){const c=MP_CC,stale=c&&c.key&&c.key!==mpCcKey();
     if(stale)h+='<p class="desc">'+mpL('Your list has changed since this check.','इस जाँच के बाद आपकी list बदली है।')+'</p>'}
   return h+'<button type="button" class="btn btn-ghost btn-sm" onclick="mpCoCited()">'+(c&&c.list?mpL('Check again','फिर जाँचें'):mpL('Find them','ढूँढें'))+'</button></details>'}
 (function(){const _w=mpWatchHTML;mpWatchHTML=function(){return mpCcHTML()+_w.apply(this,arguments)}})();
+
+/* ============ Version 148: evidence attached to headings ============
+   From claude/appuscholar-reader-writer-colour-outline-review-2026-11-24.md (item 2c). A piece of evidence is the
+   exact words of a paper with its page, the student's own point in their own words, and the section of the thesis
+   it belongs to. Code checks the words against the paper open in the Reader (apCheckQuote); it never writes the
+   point. The outline counts evidence per heading, and My papers shows the evidence of the section the cursor is in,
+   ready to put in as the student's point with its citation, or as a quote with quotation marks and the page.
+   Everything stays on the device, per project. */
+let EVD_HERE='';
+function evdAll(){try{const a=JSON.parse(LS.get(pkey('appu_evid'))||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function evdSave(a){LS.set(pkey('appu_evid'),JSON.stringify(a))}
+function evdNorm(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ').slice(0,80)}
+function evdHKey(h){if(!h)return'';const s=h.getAttribute('data-sec');return s?'s:'+s:'h:'+evdNorm(h.textContent)}
+function evdHeads(){return(typeof editor!=='undefined'&&editor)?[...editor.querySelectorAll('h1,h2,h3')].filter(h=>h.textContent.trim()):[]}
+function evdHeadOf(k){return k?evdHeads().find(h=>evdHKey(h)===k)||null:null}
+function evdCaretKey(){const s=getSelection();if(!s||!s.rangeCount)return EVD_HERE;let n=s.getRangeAt(0).startContainer;if(!editor||!editor.contains(n))return EVD_HERE;
+  while(n&&n.parentNode!==editor)n=n.parentNode;let x=n;
+  while(x){if(x.nodeType===1&&/^H[1-3]$/.test(x.tagName)&&x.textContent.trim()){EVD_HERE=evdHKey(x);return EVD_HERE}x=x.previousSibling}EVD_HERE='';return''}
+function evdReKey(h,v){if(!h||h.getAttribute('data-sec'))return;const o='h:'+evdNorm(h.textContent),n='h:'+evdNorm(v);if(o===n)return;
+  const a=evdAll();let ch=0;a.forEach(x=>{if(x.sec===o){x.sec=n;ch++}});if(ch)evdSave(a);if(EVD_HERE===o)EVD_HERE=n}
+function evdCheck(w){try{if(typeof AP==='undefined'||!AP.doc||!AP.doc.chunks)return null;const r=apCheckQuote(w);return{ok:!!r.ok,label:r.ok?String(r.label||''):'',src:String(AP.doc.title||'').slice(0,80)}}catch(e){return null}}
+function evdChkHTML(it){if(!it.words)return'';const c=it.chk;
+  if(!c)return'<span class="evd-chk evd-un">'+mpL('Not checked. Open this paper\'s PDF in the Reader and save again to check the words.','जाँचा नहीं गया। इस paper की PDF Reader में खोलें और फिर से save करें, तब शब्द जाँचे जाएँगे।')+'</span>';
+  return c.ok?'<span class="evd-chk evd-ok">✓ '+mpL('Words found in the Reader\'s paper','Reader वाले paper में शब्द मिले')+(c.label?' ('+escHTML(c.label)+')':'')+'</span>':'<span class="evd-chk evd-bad">'+mpL('These words were not found in the paper open in the Reader. Check them against the paper.','Reader में खुले paper में ये शब्द नहीं मिले। Paper से मिलाकर देखें।')+'</span>'}
+function evdSecName(k){if(!k)return mpL('Not placed yet','अभी किसी हिस्से में नहीं');const h=evdHeadOf(k);return h?h.textContent.trim().slice(0,60):mpL('Heading no longer in this document','यह शीर्षक अब इस document में नहीं')}
+function evdSecOpts(sel){return'<option value="">'+escHTML(mpL('Not placed yet','अभी किसी हिस्से में नहीं'))+'</option>'+evdHeads().map(h=>{const k=evdHKey(h),lv=+h.tagName[1];return'<option value="'+escAttr(k)+'"'+(k===sel?' selected':'')+'>'+'  '.repeat(lv-1)+escHTML(h.textContent.trim().slice(0,60))+'</option>'}).join('')+(sel&&!evdHeadOf(sel)?'<option value="'+escAttr(sel)+'" selected>'+escHTML(evdSecName(sel))+'</option>':'')}
+function evdAdd(cid){const g=id=>(document.getElementById(id)||{}).value||'';const words=g('evdW').trim().slice(0,1500),page=g('evdP').trim().slice(0,20),note=g('evdN').trim().slice(0,1500),sec=g('evdS');
+  if(!words&&!note){showToast(mpL('Paste the exact words from the paper, or write your point, or both.','Paper के ठीक वही शब्द paste करें, या अपनी बात लिखें, या दोनों।'));return}
+  const a=evdAll(),chk=words?evdCheck(words):null;
+  a.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cid:cid,words:words,page:page,note:note,sec:sec,chk:chk,ts:new Date().toISOString().slice(0,10)});evdSave(a);
+  showToast(chk&&!chk.ok?mpL('Saved. The words were not found in the paper open in the Reader; check them.','Save हो गया। Reader में खुले paper में ये शब्द नहीं मिले; जाँच लें।'):mpL('Evidence saved.','Evidence save हो गया।'));evdRefresh()}
+function evdRefresh(){try{const ae=document.activeElement,box=document.getElementById('bbOutline');if(ae&&box&&box.contains(ae))ae.blur()}catch(e){}bbOutlineRender()}
+function evdDel(id){evdSave(evdAll().filter(x=>x.id!==id));evdRefresh()}
+function evdSetSec(id,k){const a=evdAll(),x=a.find(y=>y.id===id);if(!x)return;x.sec=String(k||'');evdSave(a);evdRefresh()}
+function evdItemHTML(it,withPaper){const e=withPaper?citGetLib().find(x=>x.cid===it.cid):null;
+  return'<div class="evd-it" data-eid="'+escAttr(it.id)+'">'+(e?'<b>'+escHTML(mpWho(e))+(e.year?' ('+escHTML(String(e.year))+')':'')+'</b> ':'')+
+   (it.words?'<span class="evd-w">“'+escHTML(it.words.slice(0,260))+(it.words.length>260?'…':'')+'”</span>'+(it.page?' <span class="desc">p. '+escHTML(it.page)+'</span>':' <span class="desc">'+mpL('no page','page नहीं')+'</span>'):'')+
+   (it.note?'<div class="evd-note"><span class="desc">'+mpL('My point:','मेरी बात:')+'</span> '+escHTML(it.note.slice(0,400))+'</div>':'')+
+   '<div>'+evdChkHTML(it)+'</div>'}
+function evdPaperHTML(d){const items=evdAll().filter(x=>x.cid===d.cid),sel=EVD_HERE&&evdHeadOf(EVD_HERE)?EVD_HERE:'';
+  return'<div class="evd-box"><b>'+mpL('Evidence from this paper','इस paper से evidence')+' ('+items.length+')</b>'+
+   items.map(it=>evdItemHTML(it,false)+'<div class="evd-row"><label class="desc">'+mpL('Section','हिस्सा')+' <select onchange="evdSetSec(\''+jsq(it.id)+'\',this.value)">'+evdSecOpts(it.sec)+'</select></label> <button type="button" class="btn btn-ghost btn-sm" onclick="evdDel(\''+jsq(it.id)+'\')">'+mpL('Remove','हटाएँ')+'</button></div></div>').join('')+
+   '<details class="evd-add"><summary>+ '+mpL('Add evidence','Evidence जोड़ें')+'</summary>'+
+   '<label class="mp-lab">'+mpL('Exact words from the paper','Paper के ठीक वही शब्द')+'<textarea id="evdW" rows="3"></textarea></label>'+
+   '<label class="mp-lab">'+mpL('Page','Page')+'<input id="evdP" type="text" inputmode="numeric" maxlength="20"></label>'+
+   '<label class="mp-lab">'+mpL('My point, in my own words','मेरी बात, मेरे अपने शब्दों में')+'<textarea id="evdN" rows="3"></textarea></label>'+
+   '<label class="mp-lab">'+mpL('Use it in this section','इसे इस हिस्से में लगाऊँगा')+'<select id="evdS">'+evdSecOpts(sel)+'</select></label>'+
+   '<p class="desc">'+mpL('If this paper\'s PDF is open in the Reader, the app checks that the words are really in it.','अगर इस paper की PDF Reader में खुली है, तो app जाँचता है कि ये शब्द सच में उसमें हैं।')+'</p>'+
+   '<button type="button" class="btn btn-purple btn-sm" onclick="evdAdd(\''+jsq(d.cid)+'\')">'+mpL('Save evidence','Evidence save करें')+'</button></details></div>'}
+function evdHereHTML(){const k=EVD_HERE,h=evdHeadOf(k),all=evdAll(),loose=all.filter(x=>!x.sec||!evdHeadOf(x.sec)).length;
+  let s='<div class="evd-here" id="evdHere"><b>'+mpL('Evidence for this section','इस हिस्से का evidence')+'</b>';
+  if(!h)s+='<p class="desc">'+mpL('Put the cursor in a section of your document to see the evidence you attached to it.','अपने document के किसी हिस्से में cursor रखें, उस हिस्से से जोड़ा evidence यहाँ दिखेगा।')+'</p>';
+  else{const items=all.filter(x=>x.sec===k);s+='<div class="desc evd-sec">'+escHTML(h.textContent.trim().slice(0,70))+'</div>';
+    s+=items.length?items.map(it=>evdItemHTML(it,true)+'<div class="evd-row">'+
+      (it.note?'<button type="button" class="btn btn-ghost btn-sm" onmousedown="event.preventDefault()" onclick="evdUse(\''+jsq(it.id)+'\',\'n\')">'+mpL('Put in my point + citation','मेरी बात + citation लगाएँ')+'</button>':'')+
+      (it.words?'<button type="button" class="btn btn-ghost btn-sm" onmousedown="event.preventDefault()" onclick="evdUse(\''+jsq(it.id)+'\',\'q\')">'+mpL('Put in as a quote','Quote के रूप में लगाएँ')+'</button>':'')+'</div></div>').join(''):
+      '<p class="desc">'+mpL('No evidence attached here yet. Open a paper below and add its evidence to this section.','यहाँ अभी कोई evidence नहीं जुड़ा। नीचे कोई paper खोलें और उसका evidence इस हिस्से में जोड़ें।')+'</p>'}
+  if(loose)s+='<p class="desc">'+mpL(loose+' piece'+(loose===1?'':'s')+' of evidence not placed in a section yet.',loose+' evidence अभी किसी हिस्से में नहीं रखे गए।')+'</p>';
+  if(all.length)s+='<a href="#" class="desc" onclick="evdExport();return false">⤓ '+mpL('Evidence by section (Excel)','हिस्सेवार evidence (Excel)')+'</a>';
+  return s+'</div>'}
+function evdHereFill(){const b=document.getElementById('evdHere');if(b)b.outerHTML=evdHereHTML()}
+function evdUse(id,mode){const it=evdAll().find(x=>x.id===id);if(!it)return;const e=citGetLib().find(x=>x.cid===it.cid);
+  if(!e){showToast(mpL('This paper is no longer in your library.','यह paper अब आपकी library में नहीं है।'));return}
+  if(!e.mp_read){showToast(mpL('Read the paper first, then tick "I have read it". A paper you have not read should not be cited.','पहले paper पढ़ें, फिर "मैंने पढ़ लिया" पर tick करें। बिना पढ़ा paper cite नहीं करना चाहिए।'));return}
+  if(mode==='q'&&!it.page){showToast(mpL('A quote needs its page number. Add the page first.','Quote के साथ page number चाहिए। पहले page जोड़ें।'));return}
+  const txt=mode==='q'?'“'+it.words+'”':it.note;if(!txt)return;
+  restoreEditorSelection();const s=getSelection();if(!s.rangeCount||!editor.contains(s.getRangeAt(0).startContainer)){showToast(mpL('Put the cursor in your document where it should go.','Document में जहाँ लगाना है, वहाँ cursor रखें।'));return}
+  try{document.execCommand('insertText',false,txt+' ')}catch(x){const r=s.getRangeAt(0);r.insertNode(document.createTextNode(txt+' '));r.collapse(false)}
+  try{savedRange=getSelection().getRangeAt(0).cloneRange()}catch(x){}
+  citPutIntext(e,mode==='q'?it.page:'');try{upd()}catch(x){}
+  showToast(mode==='q'?mpL('Quote put in with its page and citation.','Quote अपने page और citation के साथ लगा दिया।'):mpL('Your point put in with its citation.','आपकी बात citation के साथ लगा दी।'));setTimeout(bbOutlineRender,50)}
+function evdExport(){const lib=citGetLib(),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',order=evdHeads().map(evdHKey);
+  const a=evdAll().slice().sort((x,y)=>{const i=order.indexOf(x.sec),j=order.indexOf(y.sec);return(i<0?1e6:i)-(j<0?1e6:j)});
+  const rows=[['Section','Authors','Year','Exact words','Page','Words checked','My point']].concat(a.map(x=>{const e=lib.find(y=>y.cid===x.cid)||{};return[evdSecName(x.sec),e.author||'',e.year||'',x.words,x.page,x.chk?(x.chk.ok?'found '+(x.chk.label||''):'not found'):'not checked',x.note]}));
+  const csv=rows.map(r=>r.map(q).join(',')).join('\r\n'),el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));el.download='appuscholar-evidence-by-section.csv';document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},500);
+  showToast(mpL('Evidence by section saved. It opens in Excel or Google Sheets.','हिस्सेवार evidence save हुआ। यह Excel या Google Sheets में खुलता है।'))}
+function evdCounts(){const c={};evdAll().forEach(x=>{if(x.sec)c[x.sec]=(c[x.sec]||0)+1});return c}
+function evdDecorate(){const box=document.getElementById('bbOutline');if(!box||mpTab()==='papers')return;const c=evdCounts();if(!Object.keys(c).length)return;const all=olHs();
+  box.querySelectorAll('a.bb-row').forEach(a=>{const m=/bbGo\('([^']*)',(\d+)\)/.exec(a.getAttribute('onclick')||'');if(!m)return;
+    const h=(m[1]&&editor.querySelector('[data-sec="'+m[1].replace(/"/g,'')+'"]'))||(!m[1]?all[+m[2]]:null);if(!h)return;const n=c[evdHKey(h)];if(!n)return;
+    a.insertAdjacentHTML('beforeend',' <span class="evd-n" title="'+escAttr(mpL(n+' piece'+(n===1?'':'s')+' of evidence attached',n+' evidence जुड़े'))+'">📎 '+n+'</span>')})}
+(function(){const _r=mpRowHTML;mpRowHTML=function(d,ch,names){const h=_r.apply(this,arguments);if(MP_OPEN!==d.cid)return h;return h.replace(/<\/div><\/div>$/,evdPaperHTML(d)+'</div></div>')}})();
+(function(){const _r=mpRender;mpRender=function(box){evdCaretKey();box.insertAdjacentHTML('beforeend',evdHereHTML());return _r.apply(this,arguments)}})();
+(function(){const _r=bbOutlineRender;bbOutlineRender=function(){const r=_r.apply(this,arguments);try{evdDecorate()}catch(e){console.warn('evidence',e)}return r}})();
+let _evdT=0;document.addEventListener('selectionchange',()=>{clearTimeout(_evdT);_evdT=setTimeout(()=>{try{const s=getSelection();if(!s||!s.rangeCount||!editor.contains(s.getRangeAt(0).startContainer))return;const o=EVD_HERE;evdCaretKey();if(o!==EVD_HERE&&mpTab()==='papers')evdHereFill()}catch(e){}},200)});
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
