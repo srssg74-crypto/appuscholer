@@ -20836,8 +20836,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=146;
-const APP_BUILD='2026.12.02a';
+const APP_VERSION=147;
+const APP_BUILD='2026.12.03a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26580,6 +26580,44 @@ function tpMount(){const anchor=document.getElementById('rsNarrow');if(!anchor)r
   box.innerHTML=tpBoxHTML();tpReachRender();tpLeftRender();tpCardsRender();tpPeopleRender();tpGuideRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{tpMount()}catch(e){}}}})();
 setTimeout(()=>{try{tpMount()}catch(e){console.warn('topic',e)}},0);
+
+/* ============ Version 147: co-cited classics in My papers ============
+   The reference lists of the student's included papers (OpenAlex referenced_works) are counted; works that
+   many of them cite but that are not yet in the library are listed. Only DOIs and OpenAlex IDs go out. */
+let MP_CC=null,MP_CC_BUSY=false;
+function mpCcKey(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!(d.scr&&d.scr.st==='toread')&&retrValidDoi(retrNormDoi(d.doi||''))).map(d=>retrNormDoi(d.doi)).sort().join('|')}
+async function mpCoCited(){if(MP_CC_BUSY)return;const dois=mpCcKey().split('|').filter(Boolean);
+  if(dois.length<3){MP_CC={key:'',err:mpL('Include at least three papers that have a DOI.','कम से कम तीन DOI वाले papers शामिल करें।')};bbOutlineRender();return}
+  MP_CC_BUSY=true;MP_CC={key:dois.join('|'),busy:1};bbOutlineRender();
+  try{const cnt={},self=new Set();let got=0;
+    for(let i=0;i<dois.length;i+=40){const part=dois.slice(i,i+40);
+      const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=50&select=id,doi,referenced_works&filter=doi:'+part.map(d=>encodeURIComponent('https://doi.org/'+d)).join('|')));
+      if(!r.ok)throw new Error('OpenAlex '+r.status);const j=await r.json();
+      (j.results||[]).forEach(w=>{got++;self.add(w.id);new Set(w.referenced_works||[]).forEach(id=>{cnt[id]=(cnt[id]||0)+1})})}
+    const top=Object.entries(cnt).filter(([id,n])=>n>=2&&!self.has(id)).sort((a,b)=>b[1]-a[1]).slice(0,25);
+    let works=[];if(top.length){const ids=top.map(t=>t[0].split('/').pop());
+      const r2=await fetch(oaUrl('https://api.openalex.org/works?per-page=50&select=id,display_name,publication_year,doi,authorships,primary_location&filter=openalex_id:'+ids.join('|')));
+      if(r2.ok)works=(await r2.json()).results||[]}
+    const lib=citGetLib(),have=new Set(lib.map(d=>retrNormDoi(d.doi||'')).filter(Boolean)),haveT=new Set(lib.map(d=>String(d.title||'').toLowerCase().trim()));
+    const by={};works.forEach(w=>by[w.id]=w);
+    MP_CC={key:dois.join('|'),n:got,list:top.map(([id,n])=>{const w=by[id];if(!w)return null;const doi=String(w.doi||'').replace(/^https?:\/\/doi\.org\//i,'');
+      if((doi&&have.has(doi.toLowerCase()))||haveT.has(String(w.display_name||'').toLowerCase().trim()))return null;
+      return{n,t:w.display_name||'',y:w.publication_year||'',doi,a:(w.authorships||[]).map(x=>x.author&&x.author.display_name).filter(Boolean).slice(0,6),v:(w.primary_location&&w.primary_location.source&&w.primary_location.source.display_name)||''}}).filter(Boolean).slice(0,10)}}
+  catch(e){MP_CC={key:'',err:mpL('Could not reach OpenAlex. Try again later.','OpenAlex तक नहीं पहुँच सके। बाद में फिर कोशिश करें।')}}
+  MP_CC_BUSY=false;bbOutlineRender()}
+function mpCcAdd(i){const p=MP_CC&&MP_CC.list&&MP_CC.list[i];if(!p)return;const l=citGetLib();
+  let au='';try{au=p.a.map(n=>rsNameToCit(n)).filter(Boolean).join('; ')}catch(e){au=p.a.join('; ')}
+  l.push({author:au,year:String(p.y||''),title:p.t,source:p.v,doi:p.doi,url:'',type:'Journal article',style:(document.getElementById('citStyle')||{}).value||'apa',scr:{st:'toread',why:'',src:'OpenAlex (co-cited)'}});citSaveLib(l);
+  MP_CC.list.splice(i,1);showToast(mpL('Added to "To read".','"पढ़ना है" में जोड़ा।'));bbOutlineRender()}
+function mpCcHTML(){const c=MP_CC,stale=c&&c.key&&c.key!==mpCcKey();
+  let h='<details class="mp-watch mp-cc"'+(c&&(c.list||c.err||c.busy)?' open':'')+'><summary>'+mpL('Papers your papers all cite','जिन papers को आपके सारे papers cite करते हैं')+'</summary>'+
+   '<p class="desc">'+mpL('Foundation papers many of your included papers cite, which are not in your list yet. Only DOIs go to OpenAlex.','वे बुनियादी papers जिन्हें आपके कई शामिल papers cite करते हैं, पर जो अभी आपकी list में नहीं हैं। सिर्फ़ DOIs OpenAlex को जाते हैं।')+'</p>';
+  if(c&&c.busy)h+='<p class="desc">'+mpL('Reading reference lists…','Reference lists पढ़ रहे हैं…')+'</p>';
+  else if(c&&c.err)h+='<p class="desc">'+escHTML(c.err)+'</p>';
+  else if(c&&c.list){h+=c.list.length?c.list.map((p,i)=>'<div class="mp-new"><b>'+p.n+'/'+c.n+'</b> <a href="'+escAttr(p.doi?'https://doi.org/'+p.doi:'#')+'" target="_blank" rel="noopener">'+escHTML(p.t.slice(0,110))+'</a> <span class="desc">'+escHTML((p.a[0]||'')+(p.a.length>1?' et al.':'')+(p.y?', '+p.y:''))+'</span> <button type="button" class="btn btn-ghost btn-sm" onclick="mpCcAdd('+i+')">+ '+mpL('To read','पढ़ना है')+'</button></div>').join(''):'<p class="desc">'+mpL('No shared references outside your list. Your list already holds the papers they share.','आपकी list के बाहर कोई साझा reference नहीं। साझा papers पहले से आपकी list में हैं।')+'</p>';
+    if(stale)h+='<p class="desc">'+mpL('Your list has changed since this check.','इस जाँच के बाद आपकी list बदली है।')+'</p>'}
+  return h+'<button type="button" class="btn btn-ghost btn-sm" onclick="mpCoCited()">'+(c&&c.list?mpL('Check again','फिर जाँचें'):mpL('Find them','ढूँढें'))+'</button></details>'}
+(function(){const _w=mpWatchHTML;mpWatchHTML=function(){return mpCcHTML()+_w.apply(this,arguments)}})();
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============

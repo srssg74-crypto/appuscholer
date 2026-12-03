@@ -107,5 +107,6 @@ with sync_playwright() as p:
     rec('NO-ERRORS', not errs, json.dumps(errs[:3]))
     R['band_note']=bandnote
     b.close()
-json.dump(R,open('/tmp/claude-0/-home-claude/d540b351-a2df-5fa6-9a88-226a4c6e6a4f/scratchpad/reg6.json','w'),ensure_ascii=False,indent=1)
+_d='/tmp/claude-0/-home-claude/d540b351-a2df-5fa6-9a88-226a4c6e6a4f/scratchpad';os.makedirs(_d,exist_ok=True)
+json.dump(R,open(_d+'/reg6.json','w'),ensure_ascii=False,indent=1)
 print('FAILED %d'%sum(1 for k,v in R.items() if isinstance(v,tuple) and v[0]=='FAIL'))
