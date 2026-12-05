@@ -26,7 +26,7 @@ gate = "document.getElementById('loginDlg').open"
 with sync_playwright() as p:
     b, pg, errs = fresh(p)
     pg.goto(ROOT + 'index.html?kit=1'); pg.wait_for_timeout(2500)
-    ok(not pg.evaluate(gate), 'kit link opens the app with no access-code box')
+    ok(not pg.evaluate(gate), 'kit link opens the app with no sign-in window')
     ok(pg.evaluate("document.getElementById('licenseBadge').textContent") == 'Test version', 'header says Test version')
     ok('kit=1' not in pg.url, 'the kit marker is removed from the address bar')
     pg.goto(ROOT + 'index.html'); pg.wait_for_timeout(2000)
@@ -36,12 +36,12 @@ with sync_playwright() as p:
 
     b, pg, errs = fresh(p)
     pg.goto(ROOT + 'index.html'); pg.wait_for_timeout(2500)
-    ok(pg.evaluate(gate), 'without the kit link the access gate still shows')
+    ok(pg.evaluate(gate), 'without the kit link the sign-in window still shows')
     b.close()
 
     b, pg, errs = fresh(p, late=True)
     pg.goto(ROOT + 'index.html?kit=1'); pg.wait_for_timeout(2500)
-    ok(pg.evaluate(gate), 'after the end date the kit link no longer skips the gate')
+    ok(pg.evaluate(gate), 'after the end date the kit link no longer skips the sign-in window')
     b.close()
 
     b, pg, errs = fresh(p)
