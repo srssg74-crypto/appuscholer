@@ -1,5 +1,5 @@
 """Version 142: the breaks found in the 28 Nov dress rehearsal.
-- An invite code pasted into the access-code box opens account sign-up with the code filled in (F1).
+- No access-code box remains, so an invite code cannot go into the wrong box (F1; the box was removed on 5 Dec 2026).
 - A review study plan saves without participants or variables, and builds a review outline (F21).
 - A missing AI key opens the key window; no message points to the old gear icon (F4).
 - Own questions: the answer type is chosen once and the Word file, form, codebook and data agree (F6, F18b).
@@ -23,7 +23,7 @@ SRC = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 AUTH = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'auth.html'), encoding='utf-8').read()
 
 ok('⚙ AI Provider / Key</b> at the top right' not in SRC and "click ⚙ at the top right" not in SRC and 'Open ⚙ and paste' not in SRC, 'no message sends the student to the old gear icon')
-ok("appuInviteHint" in SRC and "appuInviteHint" in AUTH, 'access box hands an invite code to the account page')
+ok('id="loginInput"' not in SRC and 'acctOpenBtn' in SRC, 'no access-code box for an invite code to go into wrongly (box removed 5 Dec)')
 
 with sync_playwright() as p:
     errs = []
