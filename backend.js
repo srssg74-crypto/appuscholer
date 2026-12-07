@@ -59,6 +59,11 @@ export const appuBackend = {
   resendVerification() { return (async()=>{try{requireInit();if(!auth.currentUser)throw fail('NOT_SIGNED_IN');await sendEmailVerification(auth.currentUser);return true;}catch(e){throw wrapError(e);}})(); },
   resetPassword(email) { return (async()=>{try{requireInit();await sendPasswordResetEmail(auth,String(email||'').trim());return true;}catch(e){if(e&&e.code==='auth/user-not-found')return true;throw wrapError(e);}})(); },
   signIn(email,password) { return (async()=>{try{requireInit();const c=await signInWithEmailAndPassword(auth,email,password);await c.user.reload();if(c.user.emailVerified)await c.user.getIdToken(true);return sessionState(c.user, c.user.emailVerified ? await currentProfile(c.user) : null);}catch(e){throw wrapError(e);}})(); },
+  // Version 144: a problem report the student chooses to send. Text only, capped, tied to the signed-in account.
+  sendReport({text,facts,appVersion}) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');const tx=String(text||'').trim().slice(0,4000),fx=String(facts||'').slice(0,4000);if(tx.length<5)throw fail('INVALID_INPUT');
+    await setDoc(doc(collection(db,'reports')),{uid:u.uid,text:tx,facts:fx,appVersion:String(appVersion||'').slice(0,40),at:serverTimestamp()});return true;}catch(e){throw wrapError(e);}})(); },
+  listReports() { return (async()=>{try{await adminUser();const s=await getDocs(query(collection(db,'reports'),orderBy('at','desc'),limit(500)));return s.docs.map(x=>({id:x.id,...x.data(),at:x.data().at&&x.data().at.toDate?x.data().at.toDate():null}));}catch(e){throw wrapError(e);}})(); },
+  deleteReport(id) { return (async()=>{try{await adminUser();if(!/^[A-Za-z0-9]{10,40}$/.test(String(id||'')))throw fail('INVALID_INPUT');await deleteDoc(doc(db,'reports',id));return true;}catch(e){throw wrapError(e);}})(); },
   signOut() { return (async()=>{try{requireInit();await firebaseSignOut(auth);}catch(e){throw wrapError(e);}})(); },
   async redeemInvite(inviteCode, profileDetails) {
     try {
