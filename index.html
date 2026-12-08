@@ -1498,7 +1498,10 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .synw-tabs button.on{background:#2E5B8A;color:#fff;border-color:#2E5B8A}
 .synw-fmt{margin:0 0 8px}
 .synw-list{margin:6px 0 0 18px;padding:0}
-.synw-sem{font-size:13px;margin-top:4px}.synw-semr{display:block;margin:2px 0}
+/* Help on phones: one button per line instead of three squeezed columns */
+@media (max-width:560px){#helpDlg .row{flex-direction:column;align-items:stretch}#helpDlg .row>.btn{flex:none;width:100%}}
+.synw-sem{font-size:13px;margin-top:4px}
+#synwPack{max-width:100%;width:100%}.synw-ic{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:12px;font-weight:700}.synw-ck.ok .synw-ic{color:#166534;background:#dcfce7}.synw-ck.bad .synw-ic{color:#92400e;background:#fef3c7}.synw-semr{display:block;margin:2px 0}
 .synw-edl{margin:6px 0;padding:0 0 0 22px}.synw-edr{margin:0 0 5px}
 .synw-edr{display:list-item}.synw-edr>input[type=text]{width:calc(100% - 190px);min-width:120px}.synw-edr>.synw-edw{width:64px;margin:0 4px}
 .synw-edr .btn{min-width:30px;padding-left:6px;padding-right:6px}
@@ -1784,24 +1787,24 @@ body.calm-ph #fbNudge{bottom:78px}
     </div>
   </div></section>
   <section class="card rd-pane" id="rdPane" hidden aria-label="Paper beside your writing">
-    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="rdBack" onclick="rdShowWriting()">✍ Writing</button><b id="rdTitle">Reading shelf</b><button type="button" class="btn btn-ghost btn-sm" id="rdClose" onclick="rdClose()" title="Close the paper and bring back the tools">✕ Close</button></div>
+    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="rdBack" onclick="rdShowWriting()">Writing</button><b id="rdTitle">Reading shelf</b><button type="button" class="btn btn-ghost btn-sm" id="rdClose" onclick="rdClose()" title="Close the paper and bring back the tools">Close</button></div>
     <div id="rdHost"></div>
   </section>
   <section class="card syn-pane" id="synPane" hidden aria-label="Synopsis writer">
-    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="synBack" onclick="synwShowWriting()">✍ Writing</button><b>📝 Synopsis</b><button type="button" class="btn btn-ghost btn-sm" id="synClose" onclick="synwClose()">✕ Close</button></div>
+    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="synBack" onclick="synwShowWriting()">Writing</button><b id="synHead">Synopsis</b><button type="button" class="btn btn-ghost btn-sm" id="synClose" onclick="synwClose()">Close</button></div>
     <div id="synBody"></div>
   </section>
   </div>
-  <button type="button" id="rdSwitch" hidden onclick="rdShowPaper()">📖 Paper</button>
-  <button type="button" id="synSwitch" hidden onclick="synwShowPane()">📝 Synopsis</button>
+  <button type="button" id="rdSwitch" hidden onclick="rdShowPaper()">Paper</button>
+  <button type="button" id="synSwitch" hidden onclick="synwShowPane()">Synopsis</button>
 
   <div id="backupNudge" style="display:none;position:fixed;left:16px;bottom:16px;z-index:70;max-width:360px;background:#2b1553;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(30,10,70,.4);font-size:13px;line-height:1.5"><div id="backupNudgeText"></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" onclick="backupExport()" id="backupNudgeYes" style="border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;background:#fbbf24;color:#3b0764;font-family:inherit"></button><button type="button" onclick="backupSnooze()" id="backupNudgeNo" style="border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:6px 12px;cursor:pointer;background:none;color:#fff;font-family:inherit"></button></div></div>
 <div id="selBubble" role="toolbar" aria-label="Selected text"><button type="button" onclick="selFind()" data-i18n="sel_find">🔎 Find papers</button><button type="button" onclick="selCite()" data-i18n="sel_cite">📚 Cite</button><button type="button" onclick="selImprove()" data-i18n="sel_improve">💜 Improve</button><button type="button" onclick="selShorten()">✂ Shorten</button><button type="button" onclick="selExtend()">➕ Extend</button><button type="button" onclick="vidMake()" data-i18n="sel_video">🎬 Explain as a video</button></div>
   <div class="dock-tabs" id="dockTabs" role="group" aria-label="Side panel">
     <button type="button" class="dock-tab active" id="dockTabTools" onclick="dockShow('tools')">Tools</button>
     <button type="button" class="dock-tab" id="dockTabAi" onclick="dockShow('ai')"><span data-i18n="dock_ai_tab">✨ AI suggestion</span><span class="dock-dot" id="dockDot" style="display:none"></span></button>
-    <button type="button" class="dock-tab" id="dockTabRead" hidden onclick="dockShow('read')">📖 Paper</button>
-    <button type="button" class="dock-tab" id="dockTabSyn" hidden onclick="dockShow('syn')">📝 Synopsis</button>
+    <button type="button" class="dock-tab" id="dockTabRead" hidden onclick="dockShow('read')">Paper</button>
+    <button type="button" class="dock-tab" id="dockTabSyn" hidden onclick="dockShow('syn')">Synopsis</button>
     <button type="button" class="pop-btn" id="tbBtn" onclick="tbToggle()" title="Make the tool panel bigger while you fill it">⤢</button>
     <button type="button" class="pop-btn" id="popBtn" onclick="popOutTool()" data-i18n="pop_btn" data-i18n-title="pop_btn_title" title="Open this tool in its own window, for a second screen">⧉ Pop out</button>
   </div>
@@ -1918,7 +1921,7 @@ body.calm-ph #fbNudge{bottom:78px}
       <div id="designDash" style="margin-bottom:14px"></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('regDlg').showModal();regRender()" data-i18n="design_btn_reg">🧭 Regulatory-pathway wizard</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('protoDlg').showModal();protoLoad()" data-i18n="design_btn_proto">📄 Protocol / synopsis builder</button></div>
-      <div class="row"><button class="btn btn-purple" style="flex:1" id="synwOpenBtn" onclick="synwOpen()" data-i18n="design_btn_synw">📝 Synopsis / research proposal writer</button></div>
+      <div class="row"><button class="btn btn-purple" style="flex:1" id="synwOpenBtn" onclick="synwOpen()" data-i18n="design_btn_synw">Synopsis / research proposal writer</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ecDlg').showModal();ecRender()" data-i18n="design_btn_ec">🛡 Ethics Committee package + consent form</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ctriDlg').showModal();ctriRender()" data-i18n="design_btn_ctri">📝 CTRI registration readiness</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('piDlg').showModal();piRender()" data-i18n="design_btn_pi">🎓 PI eligibility &amp; training</button></div>
@@ -3371,7 +3374,7 @@ const I18N={
     psych_btn_apa:'📊 Format results in APA',
     psych_panel_note:'Paste raw SPSS / JASP / R output and use <b>Format results in APA</b> to get correct APA 7th reporting.',
     design_panel_desc:'Plan your method, pick the right regulatory path, and prepare consent, ethics committee and registration paperwork before data collection starts. Everything below is a starting checklist, not a legal ruling — confirm the final requirement with your own institution\'s Ethics Committee.',
-    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder', design_btn_synw:'📝 Synopsis / research proposal writer',
+    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder', design_btn_synw:'Synopsis / research proposal writer',
     design_btn_ec:'🛡 Ethics Committee package + consent form', design_btn_ctri:'📝 CTRI registration readiness',
     design_btn_pi:'🎓 PI eligibility &amp; training', design_btn_budget:'💰 Trial budget estimator',
     stats_panel_h3:'📊 Statistics Lab',
@@ -3617,7 +3620,7 @@ const I18N={
     psych_btn_apa:'📊 परिणामों को APA में प्रारूपित करें',
     psych_panel_note:'कच्चा SPSS / JASP / R आउटपुट पेस्ट करें और सही APA 7वें संस्करण की रिपोर्टिंग पाने के लिए <b>परिणामों को APA में प्रारूपित करें</b> का उपयोग करें।',
     design_panel_desc:'डेटा संग्रह शुरू होने से पहले अपनी विधि की योजना बनाएं, सही नियामक मार्ग चुनें, और सहमति, नैतिकता समिति तथा पंजीकरण के कागज़ात तैयार करें। नीचे दी गई हर चीज़ एक शुरुआती चेकलिस्ट है, कानूनी निर्णय नहीं — अंतिम आवश्यकता अपने संस्थान की नैतिकता समिति से ज़रूर पुष्टि करें।',
-    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता', design_btn_synw:'📝 Synopsis / research proposal writer',
+    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता', design_btn_synw:'Synopsis / research proposal writer',
     design_btn_ec:'🛡 नैतिकता समिति पैकेज + सहमति फॉर्म', design_btn_ctri:'📝 CTRI पंजीकरण तैयारी',
     design_btn_pi:'🎓 PI योग्यता और प्रशिक्षण', design_btn_budget:'💰 परीक्षण बजट अनुमान',
     stats_panel_h3:'📊 सांख्यिकी लैब',
@@ -26883,9 +26886,9 @@ function rdW(){const m=document.querySelector('main');if(!m)return 560;const w=p
   const sb=document.getElementById('toolSidebar'),sw=sb?sb.getBoundingClientRect().width:50;return Math.max(380,Math.min(760,Math.round((m.getBoundingClientRect().width-sw-60)/2)))}
 function rdApplyW(){const m=document.querySelector('main');if(m&&dockOn()&&m.classList.contains('dock-read'))m.style.setProperty('--dockw',rdW()+'px')}
 function rdSync(){const t=document.getElementById('rdTitle'),p=(typeof SH!=='undefined')&&SH.cur;const hs=document.getElementById('rdHost');if(hs)hs.classList.toggle('rd-reading',!!(RD.on&&p));if(t)t.textContent=p?p.title:rdL('Reading shelf','Reading shelf (पढ़ने की शेल्फ़)');
-  const sw=document.getElementById('rdSwitch');if(sw){sw.hidden=!RD.on||dockOn();sw.textContent=rdL('📖 Paper','📖 Paper')}
-  const tb=document.getElementById('dockTabRead');if(tb){tb.hidden=!RD.on;tb.textContent=rdL('📖 Paper','📖 Paper')}
-  const bk=document.getElementById('rdBack');if(bk)bk.textContent=rdL('✍ Writing','✍ लेखन');const cl=document.getElementById('rdClose');if(cl){cl.textContent=rdL('✕ Close','✕ बंद करें');cl.title=rdL('Close the paper and bring back the tools','Paper बंद करें और tools वापस लाएँ')}}
+  const sw=document.getElementById('rdSwitch');if(sw){sw.hidden=!RD.on||dockOn();sw.textContent=rdL('Paper','Paper')}
+  const tb=document.getElementById('dockTabRead');if(tb){tb.hidden=!RD.on;tb.textContent=rdL('Paper','Paper')}
+  const bk=document.getElementById('rdBack');if(bk)bk.textContent=rdL('Writing','लेखन');const cl=document.getElementById('rdClose');if(cl){cl.textContent=rdL('Close','बंद करें');cl.title=rdL('Close the paper and bring back the tools','Paper बंद करें और tools वापस लाएँ')}}
 function rdPlace(){const pane=document.getElementById('rdPane'),row=document.getElementById('splitRow');if(!pane||!row)return;
   if(dockOn()){if(pane.parentNode!==row)row.appendChild(pane)}else if(pane.parentNode!==document.body)document.body.appendChild(pane)}
 async function rdOpen(pid,page){
@@ -27201,9 +27204,9 @@ function synwOpen(tab){const pane=document.getElementById('synPane');if(!pane)re
 function synwClose(){SYNW.on=false;const pane=document.getElementById('synPane');if(pane)pane.hidden=true;document.body.classList.remove('synw-show');dockShow('tools');synwSync();try{dockLayout()}catch(e){}}
 function synwShowWriting(){document.body.classList.remove('synw-show');synwSync();try{if(window.innerWidth<760&&typeof calmPhGo==='function')calmPhGo('write')}catch(e){}}
 function synwShowPane(){if(!SYNW.on)return;document.body.classList.add('synw-show');synwRender()}
-function synwSync(){const tb=document.getElementById('dockTabSyn');if(tb){tb.hidden=!SYNW.on;tb.textContent=synwL('📝 Synopsis','📝 Synopsis')}
-  const sw=document.getElementById('synSwitch');if(sw){sw.hidden=!SYNW.on||dockOn();sw.textContent=synwL('📝 Synopsis','📝 Synopsis')}
-  const bk=document.getElementById('synBack');if(bk)bk.textContent=synwL('✍ Writing','✍ लेखन');const cl=document.getElementById('synClose');if(cl)cl.textContent=synwL('✕ Close','✕ बंद करें')}
+function synwSync(){const tb=document.getElementById('dockTabSyn');if(tb){tb.hidden=!SYNW.on;tb.textContent=synwL('Synopsis','Synopsis')}
+  const sw=document.getElementById('synSwitch');if(sw){sw.hidden=!SYNW.on||dockOn();sw.textContent=synwL('Synopsis','Synopsis')}
+  const bk=document.getElementById('synBack');if(bk)bk.textContent=synwL('Writing','लेखन');const cl=document.getElementById('synClose');if(cl)cl.textContent=synwL('Close','बंद करें')}
 function synwW(){const m=document.querySelector('main');const w=parseFloat(LS.get('appu_dock_w_syn')||'');if(w>=320&&w<=760)return w;return 480}
 function synwTab(t){SYNW.tab=t;synwRender()}
 function synwFeas(k,v){const o=studyGet();o.write=o.write||{};o.write.C8=Object.assign({},o.write.C8||{});o.write.C8.feas=Object.assign({},o.write.C8.feas||{},{[k]:Math.max(0,parseInt(v,10)||0)});studySet(o);synwRender()}
@@ -27219,10 +27222,10 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
   if(SYNW.tab==='format'){const packs=packsAll().filter(p=>(p.synopsis||[]).length);
     h+='<p class="desc">'+e(L('A synopsis (outside India, a research proposal) is the plan of your study that the university approves before you start. You write every section; this pane keeps the format, counts words and checks what committees send back.','Synopsis (भारत के बाहर research proposal) आपकी study की योजना है जिसे university शुरू करने से पहले मंज़ूर करती है। हर section आप लिखते हैं; यह pane format रखता है, शब्द गिनता है और वह जाँचता है जिस पर committee synopsis लौटाती है।'))+'</p>'+
      '<label class="desc" for="synwPack"><b>'+e(L('Your university\'s format','आपकी university का format'))+'</b></label><select id="synwPack" onchange="synwPackChoose(this.value)"><option value="">'+e(L('Appuscholar synopsis template (you can change it)','Appuscholar synopsis template (आप बदल सकते हैं)'))+'</option>'+packs.filter(p=>p.id!=='appu-synopsis').map(p=>'<option value="'+e(p.id)+'"'+(o.pack===p.id?' selected':'')+'>'+e(p.name)+'</option>').join('')+'</select>'+
-     '<p class="desc" style="margin:6px 0">'+e(L('Not listed? Make a pack from your university\'s format: one section per line, and "Introduction | 500" to set a word limit. A teacher can make it once and share the file with the class.','सूची में नहीं? अपनी university के format से pack बनाएँ: हर पंक्ति में एक section, और शब्द-सीमा के लिए "Introduction | 500"। Teacher एक बार बनाकर file पूरी class को दे सकते हैं।'))+' <button type="button" class="btn btn-ghost btn-sm" onclick="packOpen()">📦 '+e(L('Rule packs','Rule packs'))+'</button></p>'+
+     '<p class="desc" style="margin:6px 0">'+e(L('Not listed? Make a pack from your university\'s format: one section per line, and "Introduction | 500" to set a word limit. A teacher can make it once and share the file with the class.','सूची में नहीं? अपनी university के format से pack बनाएँ: हर पंक्ति में एक section, और शब्द-सीमा के लिए "Introduction | 500"। Teacher एक बार बनाकर file पूरी class को दे सकते हैं।'))+' <button type="button" class="btn btn-ghost btn-sm" onclick="packOpen()">'+e(L('Rule packs','Rule packs'))+'</button></p>'+
      (SYNW.draft?synwEditHTML(fmt):'<ol class="synw-list">'+fmt.secs.map(s=>'<li>'+e(s.name)+(s.max?' <span class="desc">· '+(s.own?'':'~')+s.max+' '+e(L('words','शब्द'))+'</span>':'')+'</li>').join('')+'</ol>'+
       (fmt.pages?'<p class="desc">'+e(L('Length: '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','लंबाई: '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने।'))+'</p>':'')+
-      '<p style="margin:6px 0"><button type="button" class="btn btn-ghost btn-sm" id="synwEditBtn" onclick="synwEdit()">✏️ '+e(L('Change the sections to fit my university','Sections अपनी university के हिसाब से बदलें'))+'</button></p>')+
+      '<p style="margin:6px 0"><button type="button" class="btn btn-ghost btn-sm" id="synwEditBtn" onclick="synwEdit()">'+e(L('Change the sections to fit my university','Sections अपनी university के हिसाब से बदलें'))+'</button></p>')+
      (fmt.secs.some(s=>s.max&&!s.own)?'<p class="desc">'+e(L('~ = suggested length, not a rule; your university\'s own limit wins.','~ = सुझाई गई लंबाई, नियम नहीं; आपकी university की सीमा ही मान्य है।'))+'</p>':'')+
      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+(exists?'<button type="button" class="btn btn-purple btn-sm" onclick="synwOpenDoc()">'+e(L('Open my synopsis','मेरी synopsis खोलें'))+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="synwFresh()">'+e(L('Make a fresh one in this format','इस format में नई बनाएँ'))+'</button>':'<button type="button" class="btn btn-purple btn-sm" onclick="synBuildFmt();synwTab(\'sections\')">'+e(L('Make my synopsis document','मेरा synopsis document बनाएँ'))+'</button>')+'</div>'+
      '<p class="desc" style="margin-top:8px">'+e(L('The document starts from what your study plan already holds; everything else is a yellow gap for you to write.','Document वहीं से शुरू होता है जो आपकी study plan में पहले से है; बाकी सब पीली जगहें हैं जिन्हें आप लिखेंगे।'))+'</p>'}
@@ -27236,7 +27239,7 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
   else if(SYNW.tab==='check'){const R=synwChecks(o),bad=R.filter(r=>!r.ok).length,fe=((wGet(o).C8||{}).feas)||{};
     h+='<p class="desc">'+e(L('The comments research and ethics committees write most often, checked against your synopsis and study plan. A tick means the app found no sign of the problem, not that the committee will approve.','Research और ethics committees की सबसे आम टिप्पणियाँ, आपकी synopsis और study plan से जाँची गईं। ✓ का मतलब है app को समस्या का संकेत नहीं मिला, यह नहीं कि committee मंज़ूर करेगी।'))+'</p>'+
      '<p><b>'+(bad?e(L(bad+' to fix','ठीक करने हैं: '+bad)):e(L('Nothing flagged','कुछ नहीं मिला')))+'</b></p>'+
-     R.map(r=>'<div class="synw-ck '+(r.ok?'ok':'bad')+'"><div><span aria-hidden="true">'+(r.ok?'✓':'⚠️')+'</span> <b>'+e(r.c)+'</b></div>'+(r.ok?'':'<p class="desc">'+e(r.m)+(r.det?' <b>'+e(r.det)+'</b>':'')+'</p><p class="synw-fix">'+e(r.f)+'</p>'+(r.x||''))+'</div>').join('')+
+     R.map(r=>'<div class="synw-ck '+(r.ok?'ok':'bad')+'"><div><span class="synw-ic" aria-hidden="true">'+(r.ok?'✓':'!')+'</span> <b>'+e(r.c)+'</b></div>'+(r.ok?'':'<p class="desc">'+e(r.m)+(r.det?' <b>'+e(r.det)+'</b>':'')+'</p><p class="synw-fix">'+e(r.f)+'</p>'+(r.x||''))+'</div>').join('')+
      '<fieldset class="synw-feas"><legend>'+e(L('Feasibility','Feasibility'))+'</legend><label>'+e(L('Eligible people you can reach in a month','एक महीने में मिलने वाले योग्य लोग'))+' <input type="number" min="0" id="synwPm" value="'+(fe.perMonth||'')+'" onchange="synwFeas(\'perMonth\',this.value)"></label><label>'+e(L('Months for data collection','Data collection के महीने'))+' <input type="number" min="0" id="synwMo" value="'+(fe.months||'')+'" onchange="synwFeas(\'months\',this.value)"></label></fieldset>'}
   else if(SYNW.tab==='matrix'){const rows=synwMatrix(o);
     h+='<p class="desc">'+e(L('Each objective with its hypothesis, the variables, the tool that measures them and the analysis. A gap here is a gap in the plan.','हर objective के साथ उसकी hypothesis, variables, उन्हें मापने वाला tool और analysis। यहाँ कोई खाली जगह योजना की कमी है।'))+'</p>'+
