@@ -1490,6 +1490,32 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-new{margin:4px 0;font-size:12.5px}
 @media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
 </style>
+<style id="v150-reader">
+.rd-pane{display:none}
+.rd-head{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line,#ddd);flex:0 0 auto}
+.rd-head b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rdHost{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px 16px}
+#rdHost #shTabs{margin-bottom:8px}
+#rdHost.rd-reading #shTabs{display:none}
+#rdHost #shBody{margin-top:0!important;max-height:none!important;overflow:visible!important}
+.rd-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft,#f3f1ec)}
+.rd-bar .rd-sec{flex:1 1 180px;font-size:12.5px;color:var(--muted)}
+.rd-bar .rd-sec b{color:var(--text,inherit)}
+#rdSwitch{position:fixed;right:14px;bottom:14px;z-index:61;border:0;border-radius:22px;padding:10px 16px;font:inherit;font-weight:700;background:#2E5B8A;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+.rd-back{display:none}
+@media(min-width:1100px){
+  main .rd-pane{grid-column:3;grid-row:2;min-height:0;min-width:0;flex-direction:column;overflow:hidden;padding:0}
+  main.dock-read .rd-pane{display:flex}
+  main.dock-read .tool-main,main.dock-read .ai-pane{display:none!important}
+  #rdSwitch{display:none!important}
+}
+@media(max-width:1099px){
+  body.rd-paper .rd-pane{display:flex;flex-direction:column;position:fixed;inset:0;z-index:62;border-radius:0;margin:0;background:var(--card,#fff)}
+  body.rd-paper #rdSwitch{display:none}
+  body.calm-ph #rdSwitch{bottom:78px}
+  .rd-back{display:inline-flex}
+}
+</style>
 <style id="v148-evidence">
 /* Version 148: evidence attached to headings */
 .evd-here{margin:0 0 8px;padding:6px 8px;background:#F6F8FB;border:1px solid #DCE4EE;border-radius:8px;font-size:13px}
@@ -1704,13 +1730,19 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
       <button class="btn btn-ghost" onclick="clearSug(t('ai_pane_placeholder'))" data-i18n="dismiss_btn">Dismiss</button>
     </div>
   </div></section>
+  <section class="card rd-pane" id="rdPane" hidden aria-label="Paper beside your writing">
+    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="rdBack" onclick="rdShowWriting()">✍ Writing</button><b id="rdTitle">Reading shelf</b><button type="button" class="btn btn-ghost btn-sm" id="rdClose" onclick="rdClose()" title="Close the paper and bring back the tools">✕ Close</button></div>
+    <div id="rdHost"></div>
+  </section>
   </div>
+  <button type="button" id="rdSwitch" hidden onclick="rdShowPaper()">📖 Paper</button>
 
   <div id="backupNudge" style="display:none;position:fixed;left:16px;bottom:16px;z-index:70;max-width:360px;background:#2b1553;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(30,10,70,.4);font-size:13px;line-height:1.5"><div id="backupNudgeText"></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" onclick="backupExport()" id="backupNudgeYes" style="border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;background:#fbbf24;color:#3b0764;font-family:inherit"></button><button type="button" onclick="backupSnooze()" id="backupNudgeNo" style="border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:6px 12px;cursor:pointer;background:none;color:#fff;font-family:inherit"></button></div></div>
 <div id="selBubble" role="toolbar" aria-label="Selected text"><button type="button" onclick="selFind()" data-i18n="sel_find">🔎 Find papers</button><button type="button" onclick="selCite()" data-i18n="sel_cite">📚 Cite</button><button type="button" onclick="selImprove()" data-i18n="sel_improve">💜 Improve</button><button type="button" onclick="selShorten()">✂ Shorten</button><button type="button" onclick="selExtend()">➕ Extend</button><button type="button" onclick="vidMake()" data-i18n="sel_video">🎬 Explain as a video</button></div>
   <div class="dock-tabs" id="dockTabs" role="group" aria-label="Side panel">
     <button type="button" class="dock-tab active" id="dockTabTools" onclick="dockShow('tools')">Tools</button>
     <button type="button" class="dock-tab" id="dockTabAi" onclick="dockShow('ai')"><span data-i18n="dock_ai_tab">✨ AI suggestion</span><span class="dock-dot" id="dockDot" style="display:none"></span></button>
+    <button type="button" class="dock-tab" id="dockTabRead" hidden onclick="dockShow('read')">📖 Paper</button>
     <button type="button" class="pop-btn" id="tbBtn" onclick="tbToggle()" title="Make the tool panel bigger while you fill it">⤢</button>
     <button type="button" class="pop-btn" id="popBtn" onclick="popOutTool()" data-i18n="pop_btn" data-i18n-title="pop_btn_title" title="Open this tool in its own window, for a second screen">⧉ Pop out</button>
   </div>
@@ -20879,8 +20911,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=149;
-const APP_BUILD='2026.12.07a';
+const APP_VERSION=150;
+const APP_BUILD='2026.12.07b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26734,6 +26766,68 @@ function evdDecorate(){const box=document.getElementById('bbOutline');if(!box||m
 (function(){const _r=mpRender;mpRender=function(box){evdCaretKey();box.insertAdjacentHTML('beforeend',evdHereHTML());return _r.apply(this,arguments)}})();
 (function(){const _r=bbOutlineRender;bbOutlineRender=function(){const r=_r.apply(this,arguments);try{evdDecorate()}catch(e){console.warn('evidence',e)}return r}})();
 let _evdT=0;document.addEventListener('selectionchange',()=>{clearTimeout(_evdT);_evdT=setTimeout(()=>{try{const s=getSelection();if(!s||!s.rangeCount||!editor.contains(s.getRangeAt(0).startContainer))return;const o=EVD_HERE;evdCaretKey();if(o!==EVD_HERE&&mpTab()==='papers')evdHereFill()}catch(e){}},200)});
+
+/* ============ Version 150: the Reader beside the Writer ============
+   The Reading shelf's own reader box (#shTabs, #shBody) moves out of its dialog into a pane beside the document, and back on Close,
+   so every reader feature keeps working. Wide screens: Paper | Writer, the stage list folds to its rail, the drag bar sets the width.
+   Phones and narrow windows: one area at a time, with a Paper / Writing switch. Nothing new is stored except the pane width. */
+const RD={on:false,anchor:null,sb:null};
+function rdL(en,hi){return getLang()==='hi'?hi:en}
+function rdW(){const m=document.querySelector('main');if(!m)return 560;const w=parseFloat(LS.get('appu_dock_w_read')||'');if(w>=320&&w<=760)return w;
+  const sb=document.getElementById('toolSidebar'),sw=sb?sb.getBoundingClientRect().width:50;return Math.max(380,Math.min(760,Math.round((m.getBoundingClientRect().width-sw-60)/2)))}
+function rdApplyW(){const m=document.querySelector('main');if(m&&dockOn()&&m.classList.contains('dock-read'))m.style.setProperty('--dockw',rdW()+'px')}
+function rdSync(){const t=document.getElementById('rdTitle'),p=(typeof SH!=='undefined')&&SH.cur;const hs=document.getElementById('rdHost');if(hs)hs.classList.toggle('rd-reading',!!(RD.on&&p));if(t)t.textContent=p?p.title:rdL('Reading shelf','Reading shelf (पढ़ने की शेल्फ़)');
+  const sw=document.getElementById('rdSwitch');if(sw){sw.hidden=!RD.on||dockOn();sw.textContent=rdL('📖 Paper','📖 Paper')}
+  const tb=document.getElementById('dockTabRead');if(tb){tb.hidden=!RD.on;tb.textContent=rdL('📖 Paper','📖 Paper')}
+  const bk=document.getElementById('rdBack');if(bk)bk.textContent=rdL('✍ Writing','✍ लेखन');const cl=document.getElementById('rdClose');if(cl){cl.textContent=rdL('✕ Close','✕ बंद करें');cl.title=rdL('Close the paper and bring back the tools','Paper बंद करें और tools वापस लाएँ')}}
+function rdPlace(){const pane=document.getElementById('rdPane'),row=document.getElementById('splitRow');if(!pane||!row)return;
+  if(dockOn()){if(pane.parentNode!==row)row.appendChild(pane)}else if(pane.parentNode!==document.body)document.body.appendChild(pane)}
+async function rdOpen(pid,page){
+  const host=document.getElementById('rdHost'),tabs=document.getElementById('shTabs'),body=document.getElementById('shBody'),pane=document.getElementById('rdPane');
+  if(!host||!tabs||!body||!pane)return;
+  const d=document.getElementById('shelfDlg');if(d&&d.open)d.close();
+  if(!RD.on){RD.anchor=body.nextElementSibling;host.appendChild(tabs);host.appendChild(body);RD.on=true;
+    const sb=document.getElementById('toolSidebar');RD.sb=sb?sb.classList.contains('collapsed'):null;if(sb&&dockOn())sb.classList.add('collapsed')}
+  pane.hidden=false;rdPlace();
+  try{SH.papers=await shAll()}catch(e){}
+  if(pid){SH.tab='papers';shRead(pid,page||1)}else{SH.cur=null;shRender()}
+  dockShow('read');if(!dockOn())document.body.classList.add('rd-paper');rdSync();host.scrollTop=0}
+function rdClose(){if(!RD.on)return;const tabs=document.getElementById('shTabs'),body=document.getElementById('shBody'),dlgBody=document.querySelector('#shelfDlg .dlg-body');
+  if(dlgBody&&tabs&&body){const a=RD.anchor&&RD.anchor.parentNode===dlgBody?RD.anchor:null;dlgBody.insertBefore(tabs,a);dlgBody.insertBefore(body,a)}
+  RD.on=false;const pane=document.getElementById('rdPane');if(pane)pane.hidden=true;document.body.classList.remove('rd-paper');
+  const sb=document.getElementById('toolSidebar');if(sb&&RD.sb===false)sb.classList.remove('collapsed');RD.sb=null;
+  dockShow('tools');rdSync();try{dockLayout()}catch(e){}}
+function rdShowWriting(){document.body.classList.remove('rd-paper');rdSync();try{if(window.innerWidth<760&&typeof calmPhGo==='function')calmPhGo('write')}catch(e){}try{const ed=document.getElementById('editor');if(ed)ed.focus({preventScroll:true})}catch(e){}}
+function rdShowPaper(){if(!RD.on)return;document.body.classList.add('rd-paper');rdSync()}
+function rdSecName(){const h=(typeof evdHeadOf==='function')?evdHeadOf(EVD_HERE):null;return h?h.textContent.trim().slice(0,80):''}
+function rdBarHTML(){const p=SH.cur;if(!p)return'';
+  if(!RD.on)return'<div class="rd-bar"><span class="rd-sec">'+escHTML(rdL('Keep your draft open while you read.','पढ़ते समय अपना draft खुला रखें।'))+'</span><button type="button" class="btn btn-purple btn-sm" onclick="rdOpen(\''+jsq(p.id)+'\','+(SH.page||1)+')">'+escHTML(rdL('Read beside my writing','अपने लेखन के बगल में पढ़ें'))+'</button></div>';
+  const sec=rdSecName();
+  return'<div class="rd-bar"><span class="rd-sec" id="rdSec">'+(sec?escHTML(rdL('Your cursor is in: ','आपका cursor यहाँ है: '))+'<b>'+escHTML(sec)+'</b>':escHTML(rdL('Click in your draft under a heading to choose its section.','Section चुनने के लिए draft में किसी heading के नीचे click करें।')))+'</span>'+
+   '<button type="button" class="btn btn-ghost btn-sm" onmousedown="event.preventDefault()" onclick="rdEvidence()">'+escHTML(rdL('Selection → evidence for this section','चुना हुआ → इस section का evidence'))+'</button></div>'}
+function rdEvidence(){const q=shSelQuote();if(!q||!q.text){showToast(rdL('Select the exact words on the page first.','पहले page पर ठीक वही शब्द चुनें।'));return}
+  const p=SH.cur;const m=p&&(p.lib?citGetLib().find(d=>d.cid===p.lib):shLibMatch(p.title));
+  if(!m){showToast(rdL('Link this paper to your library first (above the page), so the evidence knows which paper it is from.','पहले इस paper को अपनी library से जोड़ें (page के ऊपर), ताकि evidence को पता रहे कि वह किस paper से है।'));return}
+  if(!EVD_HERE){showToast(rdL('Click in your draft under the heading this evidence belongs to, then try again.','Draft में उस heading के नीचे click करें जिसका यह evidence है, फिर दोबारा करें।'));return}
+  const words=String(q.text).replace(/\s+/g,' ').trim().slice(0,1500),pg=(p.md==='none')?String(q.page):shCitePage(p,q.page);
+  const a=evdAll();if(a.some(x=>x.cid===m.cid&&x.words===words&&x.sec===EVD_HERE)){showToast(rdL('This evidence is already saved for this section.','यह evidence इस section के लिए पहले से save है।'));return}
+  a.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),cid:m.cid,words:words,page:pg,note:'',sec:EVD_HERE,chk:{ok:true,label:rdL('page ','page ')+pg,src:String(p.title||'').slice(0,80)},ts:new Date().toISOString().slice(0,10)});
+  evdSave(a);evdRefresh();showToast(rdL('Saved as evidence for “'+rdSecName()+'”. Write your own point about it in My papers.','“'+rdSecName()+'” के evidence में save हुआ। My papers में इस पर अपनी बात लिखें।'))}
+(function(){
+  const oShow=dockShow;dockShow=function(w){const m=document.querySelector('main'),r=document.getElementById('dockTabRead');
+    if(w==='read'&&RD.on){if(m){m.classList.add('dock-read');m.classList.remove('dock-ai')}['dockTabAi','dockTabTools'].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.remove('active')});if(r)r.classList.add('active');rdApplyW();return}
+    if(m)m.classList.remove('dock-read');if(r)r.classList.remove('active');oShow(w==='read'?'tools':w);try{dockLayout()}catch(e){}};
+  const oKind=dockKind;dockKind=function(){const m=document.querySelector('main');return(m&&m.classList.contains('dock-read'))?'read':oKind()};
+  const oLay=dockLayout;dockLayout=function(){oLay();rdApplyW();try{rdSync()}catch(e){}};
+  const oOpen=shOpen;shOpen=function(){if(RD.on)return rdOpen(null);return oOpen.apply(this,arguments)};
+  const oAt=shOpenAt;shOpenAt=function(pid,page){if(RD.on)return rdOpen(pid,page);return oAt.apply(this,arguments)};
+  const oRead=shReaderRender;shReaderRender=function(b){oRead(b);try{b.insertAdjacentHTML('afterbegin',rdBarHTML())}catch(e){}};
+  const oRender=shRender;shRender=function(){oRender.apply(this,arguments);if(RD.on)rdSync()};
+  const oRow=mpRowHTML;mpRowHTML=function(d){let h=oRow.apply(this,arguments);if(MP_OPEN===d.cid&&d.shelf){const btn='<button type="button" class="btn btn-ghost btn-sm" onclick="rdOpen(\''+jsq(d.shelf)+'\',1)">'+escHTML(rdL('Read beside my writing','लेखन के बगल में पढ़ें'))+'</button>';h=h.replace('<div class="mp-acts">','<div class="mp-acts">'+btn)}return h};
+})();
+let _rdT=0;document.addEventListener('selectionchange',()=>{if(!RD.on)return;clearTimeout(_rdT);_rdT=setTimeout(()=>{try{const s=getSelection();if(!s||!s.rangeCount||!editor.contains(s.getRangeAt(0).startContainer))return;evdCaretKey();const e=document.getElementById('rdSec');if(!e)return;const n=rdSecName();e.innerHTML=n?escHTML(rdL('Your cursor is in: ','आपका cursor यहाँ है: '))+'<b>'+escHTML(n)+'</b>':escHTML(rdL('Click in your draft under a heading to choose its section.','Section चुनने के लिए draft में किसी heading के नीचे click करें।'))}catch(e){}},220)});
+try{DOCK_MQ.addEventListener('change',()=>{if(!RD.on)return;rdPlace();if(dockOn()){document.body.classList.remove('rd-paper');dockShow('read')}else{document.body.classList.add('rd-paper')}rdSync()})}catch(e){}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RD.on&&document.body.classList.contains('rd-paper')&&!document.querySelector('dialog[open]'))rdShowWriting()});
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
