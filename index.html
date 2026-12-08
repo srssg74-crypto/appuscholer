@@ -1498,6 +1498,7 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .synw-tabs button.on{background:#2E5B8A;color:#fff;border-color:#2E5B8A}
 .synw-fmt{margin:0 0 8px}
 .synw-list{margin:6px 0 0 18px;padding:0}
+.synw-sem{font-size:13px;margin-top:4px}.synw-semr{display:block;margin:2px 0}
 .synw-edl{margin:6px 0;padding:0 0 0 22px}.synw-edr{margin:0 0 5px}
 .synw-edr{display:list-item}.synw-edr>input[type=text]{width:calc(100% - 190px);min-width:120px}.synw-edr>.synw-edw{width:64px;margin:0 4px}
 .synw-edr .btn{min-width:30px;padding-left:6px;padding-right:6px}
@@ -27072,7 +27073,7 @@ function synwFind(parts,sec){const n=sec.name.toLowerCase().replace(/\s+/g,' ');
 function synwChecks(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},w=wGet(o),c8=w.C8||{},B=synParts(o),hi=studyHi(),L=synwL;
   const html=synwHTML(),parts=synwParts(html),all=parts.map(p=>p.title?'':(p.name+'\n'+(p.text||''))).join('\n'),fmt=synwFmt(o),R=[];
   const sec=id=>parts.find(p=>p.id===id),txt=id=>{const p=sec(id);return p?String(p.text||''):''};
-  const add=(ok,c,m,f,det)=>R.push({ok:ok,c:c,m:m,f:f,det:det||''});
+  const add=(ok,c,m,f,det,x)=>R.push({ok:ok,c:c,m:m,f:f,det:det||'',x:x||''});
   // 1 sample size
   const n=parseInt(ds.n,10)||0,samp=txt('sample')+' '+txt('method');
   const round=/\b(50|100|150|200|250|300|400|500)\b/.test(samp)&&!/power|calculat|formula|g\s?\*?\s?power|cochran|effect size/i.test(samp);
@@ -27106,6 +27107,15 @@ function synwChecks(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},w=wGet
   // 8 review as a list
   const rv=sec('review');let run=0,maxRun=0;if(rv&&rv.box){[...rv.box.querySelectorAll('p,li')].forEach(p=>{if(/^[A-Z][A-Za-z'’-]+(\s+(et al\.?|and|&)\s*[A-Z]?[A-Za-z'’-]*)?\s*\(?\s*(19|20)\d{2}/.test(p.textContent.trim())){run++;maxRun=Math.max(maxRun,run)}else run=0})}
   add(!!rv&&rv.words>=50&&maxRun<3,L('"Review of literature is a list"','"Review of literature एक सूची है"'),L('One paragraph per paper, no synthesis.','हर paper का अलग paragraph, कोई जोड़ नहीं।'),L('Group the studies by theme; in each theme say what they agree on and where they differ; end with the gap your study fills. My papers and the theme map help.','Studies को विषय के हिसाब से रखें; हर विषय में बताएँ वे किस पर सहमत हैं और कहाँ अलग; अंत में वह gap जो आपकी study भरती है। My papers और theme map मदद करते हैं।'),!rv?L('No review section yet.','अभी review section नहीं।'):rv.words<50?L('The review has fewer than 50 words of your own.','Review में आपके अपने 50 से कम शब्द हैं।'):maxRun>=3?L(maxRun+' paragraphs in a row start with an author and year.','लगातार '+maxRun+' paragraphs author और साल से शुरू होते हैं।'):'');
+  // 8a literature out of date (idea: Wiley's reviewer guide; Elsevier's structured peer review)
+  {const lit=synwRecency(o,parts);if(lit)add(lit.ok,L('"Literature out of date"','"Literature पुराना है"'),L('The introduction and review do not rest on recent studies, or a gap is claimed from old papers only.','Introduction और review हाल की studies पर नहीं टिके, या gap सिर्फ़ पुराने papers से बताया गया है।'),
+    L('A gap or a disagreement can only be shown with recent work. Search the last five years (Research tab) and cite what you find; keep older papers where they are the classic source of a theory or a method, and mark those below.','Gap या असहमति हाल के काम से ही दिखाई जा सकती है। पिछले पाँच साल खोजें (Research tab) और जो मिले उसे cite करें; पुराने papers वहीं रखें जहाँ वे किसी theory या method का मूल स्रोत हैं, और उन्हें नीचे चिह्नित करें।'),lit.det,lit.x)}
+  // 8b aim stated at the end of the introduction
+  {const ip=sec('intro');if(ip&&ip.box){const ps=[...ip.box.children].filter(n=>/^(P|UL|OL)$/.test(n.tagName)&&n.textContent.trim()&&!(n.querySelector('.draft-ph')&&n.textContent.replace(/\[[^\]]*\]/g,'').trim().length<5));
+    const last=ps.length?ps[ps.length-1].textContent.trim():'',aimRe=/\b(the (present|current|proposed) (study|research)|this (study|research|project|thesis)|(we|I) (aim|propose|will)|aims? (to|of|is)|objectives? (of|is|are)|purpose of)\b|(इस|प्रस्तुत) (अध्ययन|शोध)|उद्देश्य/i;
+    add(!!last&&aimRe.test(last),L('"Aim comes as a surprise"','"Aim अचानक आता है"'),L('The introduction does not end by saying what this study sets out to do.','Introduction इस बात पर ख़त्म नहीं होता कि यह study क्या करने जा रही है।'),
+      L('End the introduction with one or two sentences that lead from the gap to your aim ("The present study therefore examines…"). A reader should be able to guess the aim before reading it.','Introduction को एक-दो वाक्यों से ख़त्म करें जो gap से आपके aim तक ले जाएँ ("इसलिए प्रस्तुत अध्ययन … की जाँच करता है")। पढ़ने वाला aim पढ़ने से पहले ही उसका अंदाज़ा लगा सके।'),
+      !last?L('The introduction is not written yet.','Introduction अभी लिखा नहीं गया।'):L('It ends with: ','अंत में: ')+'"'+last.slice(0,90)+(last.length>90?'…':'')+'"')}}
   // 9 references
   const refP=sec('references'),refT=refP?String(refP.text||''):'',body=parts.filter(p=>p!==refP&&!p.title).map(p=>p.text||'').join('\n');
   const cites=[],re=/([A-Z][A-Za-z'’-]+)(?:\s+(?:et al\.?|and|&)\s*(?:[A-Z][A-Za-z'’-]+)?)?,?\s*\(?((?:19|20)\d{2})[a-z]?\)?/g;let m;
@@ -27122,6 +27132,30 @@ function synwChecks(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},w=wGet
   if(fmt.pages){const tw=parts.reduce((a,p)=>a+(p.title?0:(p.lvl<=2?p.words:0)),0),pg=Math.round(tw/SYN_WPP);if(pg>fmt.pages[1]||(synwHTML()&&pg<fmt.pages[0]&&!miss.length))add(false,L('"Length not as prescribed"','"लंबाई निर्धारित के अनुसार नहीं"'),L('The format asks for '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','Format '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने माँगता है।'),L('Cut or add whole points until the length is inside the range; the page count here is an estimate, so check the printed file.','पूरे बिंदु हटाएँ या जोड़ें जब तक लंबाई सीमा में न आ जाए; यहाँ पन्नों की गिनती अनुमान है, छपी file में जाँच लें।'),L('About '+pg+' pages now.','अभी लगभग '+pg+' पन्ने।'))}
   if(over.length)add(false,L('"Too long"','"बहुत लंबी"'),L('Sections longer than the format allows.','Format जितना कहता है उससे लंबे sections।'),L('Cut whole sentences or points rather than nibbling words; start again from your notes if needed.','शब्द-शब्द काटने की बजाय पूरे वाक्य या बिंदु हटाएँ; ज़रूरत हो तो अपने notes से दोबारा लिखें।'),over.join('; '));
   return R}
+/* Citation years in the introduction, rationale, problem and review. Author-year citations give their own year;
+   numbered [n] citations take the year of entry n in the reference list. Seminal works the student marks do not count. */
+function synwRecency(o,parts){const now=new Date().getFullYear(),c8=(wGet(o).C8)||{},sem=Array.isArray(c8.seminal)?c8.seminal:[];
+  const front=parts.filter(p=>['intro','rationale','problem','review'].indexOf(p.id)>=0&&p.box);if(!front.length)return null;
+  const refP=parts.find(p=>p.id==='references');let refY=[];
+  if(refP&&refP.box){const items=[...refP.box.querySelectorAll('li,p')].map(x=>x.textContent.trim()).filter(Boolean);refY=items.map(t=>{const m=t.match(/\b(19|20)\d{2}\b/);return m?+m[0]:0})}
+  const cre=/([A-Z][A-Za-z'’-]+)(?:\s+(?:et al\.?|and|&)\s*(?:[A-Z][A-Za-z'’-]+)?)?,?\s*\(?((?:19|20)\d{2})[a-z]?\)?|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
+  const citesIn=t=>{const out=[];let m;const re=new RegExp(cre.source,'g');while((m=re.exec(t))){if(m[3]){m[3].split(',').forEach(g=>{const r=g.split(/[–-]/).map(x=>parseInt(x,10));const a=r[0],b=r[1]||r[0];for(let i=a;i<=b&&i<a+30;i++){const y=refY[i-1];if(y)out.push({k:'['+i+'] '+y,y:y})}})}
+      else if(!/^(In|The|This|Table|Figure|Since|From|By|Until|During|Before|After|Between|Of)$/.test(m[1])&&+m[2]<=now)out.push({k:m[1]+' '+m[2],y:+m[2]})}return out};
+  const all=[],seen={};front.forEach(p=>citesIn(p.text||'').forEach(c=>{if(!seen[c.k]){seen[c.k]=1;all.push(c)}}));
+  const counts=all.filter(c=>sem.indexOf(c.k)<0),recent=counts.filter(c=>c.y>=now-5);
+  const gapRe=/\b(no (previous |prior |earlier )?stud(y|ies)|few stud(y|ies)|little (is|has been) known|not (yet )?(been )?(studied|explored|examined|investigated|reported)|limited (research|evidence|data|studies)|lack of (research|studies|evidence|data)|(studies|findings|results|evidence) (are |is |remain )?(disagree|conflicting|inconsistent|mixed|contradictory|unclear)|research gap)\b|अध्ययन नहीं|कम अध्ययन|शोध नहीं हुआ/i;
+  const badGap=[];front.forEach(p=>{const bl=[...p.box.querySelectorAll('p,li,td')].map(n=>n.textContent);(bl.length?bl.join('\n'):String(p.text||'')).split(/(?<=[.?!।])\s+|\n+/).forEach(snt=>{if(!gapRe.test(snt))return;const cs=citesIn(snt).filter(c=>sem.indexOf(c.k)<0);if(cs.length&&cs.every(c=>c.y<=now-10))badGap.push(snt.trim())})});
+  const L=synwL,e=escHTML;let det='';
+  if(!all.length)det=L('No citations found in the introduction or review.','Introduction या review में कोई citation नहीं मिला।');
+  else{if(counts.length>=3&&!recent.length)det+=L('None of the '+counts.length+' works cited is from '+(now-5)+' or later. ','Cite किए गए '+counts.length+' कामों में से कोई भी '+(now-5)+' या बाद का नहीं। ');
+    if(badGap.length)det+=L('A gap is claimed from papers ten or more years old: ','दस या ज़्यादा साल पुराने papers से gap बताया गया: ')+'"'+badGap[0].slice(0,110)+(badGap[0].length>110?'…':'')+'"'}
+  const ok=all.length>0&&!det;
+  const oldAll=all.filter(c=>c.y<=now-10);
+  const x=oldAll.length?'<details class="synw-sem"'+(sem.length?' open':'')+'><summary>'+e(L('Mark classic (seminal) works','मूल (seminal) काम चिह्नित करें'))+'</summary><p class="desc">'+e(L('Tick a paper only if it is the original source of a theory, scale or method your study uses. It then stops counting as out of date.','Paper पर tick तभी करें जब वह किसी theory, scale या method का मूल स्रोत हो जिसे आपकी study इस्तेमाल करती है। तब वह पुराना नहीं गिना जाएगा।'))+'</p>'+
+    oldAll.slice(0,20).map(c=>'<label class="synw-semr"><input type="checkbox"'+(sem.indexOf(c.k)>=0?' checked':'')+' onchange="synwSeminal(\''+jsq(c.k)+'\',this.checked)"> '+e(c.k)+'</label>').join('')+'</details>':'';
+  return{ok:ok,det:det,x:x}}
+function synwSeminal(k,on){const o=studyGet();o.write=o.write||{};o.write.C8=Object.assign({},o.write.C8||{});const a=(Array.isArray(o.write.C8.seminal)?o.write.C8.seminal:[]).filter(x=>x!==k);if(on)a.push(String(k).slice(0,80));o.write.C8.seminal=a.slice(-60);studySet(o);
+  synwRender();const d=document.querySelector('#synBody .synw-sem');if(d){d.open=true;const b=[...d.querySelectorAll('input')].find(i=>i.parentNode.textContent.trim()===k);if(b)b.focus()}}
 /* ---------- research matrix ---------- */
 function synwMatrix(o){o=o||studyGet();const B=synParts(o),ds=o.design||{},vars=(ds.vars||[]).filter(v=>v.name),ap=logRows(o,'aplan').filter(r=>r.kind==='Main'&&r.test);
   const hy=B.hyp||[],rows=[];
@@ -27202,7 +27236,7 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
   else if(SYNW.tab==='check'){const R=synwChecks(o),bad=R.filter(r=>!r.ok).length,fe=((wGet(o).C8||{}).feas)||{};
     h+='<p class="desc">'+e(L('The comments research and ethics committees write most often, checked against your synopsis and study plan. A tick means the app found no sign of the problem, not that the committee will approve.','Research और ethics committees की सबसे आम टिप्पणियाँ, आपकी synopsis और study plan से जाँची गईं। ✓ का मतलब है app को समस्या का संकेत नहीं मिला, यह नहीं कि committee मंज़ूर करेगी।'))+'</p>'+
      '<p><b>'+(bad?e(L(bad+' to fix','ठीक करने हैं: '+bad)):e(L('Nothing flagged','कुछ नहीं मिला')))+'</b></p>'+
-     R.map(r=>'<div class="synw-ck '+(r.ok?'ok':'bad')+'"><div><span aria-hidden="true">'+(r.ok?'✓':'⚠️')+'</span> <b>'+e(r.c)+'</b></div>'+(r.ok?'':'<p class="desc">'+e(r.m)+(r.det?' <b>'+e(r.det)+'</b>':'')+'</p><p class="synw-fix">'+e(r.f)+'</p>')+'</div>').join('')+
+     R.map(r=>'<div class="synw-ck '+(r.ok?'ok':'bad')+'"><div><span aria-hidden="true">'+(r.ok?'✓':'⚠️')+'</span> <b>'+e(r.c)+'</b></div>'+(r.ok?'':'<p class="desc">'+e(r.m)+(r.det?' <b>'+e(r.det)+'</b>':'')+'</p><p class="synw-fix">'+e(r.f)+'</p>'+(r.x||''))+'</div>').join('')+
      '<fieldset class="synw-feas"><legend>'+e(L('Feasibility','Feasibility'))+'</legend><label>'+e(L('Eligible people you can reach in a month','एक महीने में मिलने वाले योग्य लोग'))+' <input type="number" min="0" id="synwPm" value="'+(fe.perMonth||'')+'" onchange="synwFeas(\'perMonth\',this.value)"></label><label>'+e(L('Months for data collection','Data collection के महीने'))+' <input type="number" min="0" id="synwMo" value="'+(fe.months||'')+'" onchange="synwFeas(\'months\',this.value)"></label></fieldset>'}
   else if(SYNW.tab==='matrix'){const rows=synwMatrix(o);
     h+='<p class="desc">'+e(L('Each objective with its hypothesis, the variables, the tool that measures them and the analysis. A gap here is a gap in the plan.','हर objective के साथ उसकी hypothesis, variables, उन्हें मापने वाला tool और analysis। यहाँ कोई खाली जगह योजना की कमी है।'))+'</p>'+
