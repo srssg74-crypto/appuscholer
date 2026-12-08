@@ -19,7 +19,8 @@ ok(AUTH.count('appuscholar.com/terms.html') >= 3, 'sign-up links the terms of us
 ADMIN = open(os.path.join(ROOT, 'admin.html'), encoding='utf-8').read()
 ok('fbSummary' in ADMIN and 'Sync would help' in ADMIN, 'the admin page summarises feedback')
 
-MOCK = """window.__sent=[];window.acctBackend=async()=>({appuBackend:{sendReport:async(r)=>{window.__sent.push(r);return true}}});"""
+# acctBackend() returns appuBackend itself (index.html), so the mock has the same shape.
+MOCK = """window.__sent=[];window.acctBackend=async()=>({sendReport:async(r)=>{window.__sent.push(r);return true}});"""
 
 with sync_playwright() as p:
     for vp in [{'width': 1366, 'height': 800}, {'width': 390, 'height': 844}]:
@@ -84,5 +85,14 @@ with sync_playwright() as p:
     pg.click("#fbNudge .btn-purple"); pg.wait_for_timeout(200)
     ok(J("document.getElementById('fbDlg').open"), '"Tell us" opens the form')
     ok(not errors, 'no page errors %s' % errors[:3])
+    b.close()
+    # "Report a problem" -> "Send to the Appuscholar team" uses the same channel (was broken before 151)
+    errors = []; b, pg = new_page(p, errors, {'width': 1366, 'height': 800}); J = lambda js: pg.evaluate(js)
+    pg.goto(harness.BASE); pg.wait_for_timeout(1500); J(MOCK); J("window.APPUSCHOLAR_FIREBASE_CONFIG=window.APPUSCHOLAR_FIREBASE_CONFIG||{}")
+    J("repOpen()"); pg.wait_for_timeout(200); pg.fill('#repText', 'The chart button does nothing')
+    J("repTeam()"); pg.wait_for_timeout(600)
+    sent = J("window.__sent")
+    ok(len(sent) == 1 and sent[0]['text'] == 'The chart button does nothing', 'a problem report reaches the team channel')
+    ok(not errors, 'no page errors (report) %s' % errors[:3])
     b.close()
 print('ALL PASS' if not fails else 'FAILURES: %d' % len(fails)); sys.exit(1 if fails else 0)
