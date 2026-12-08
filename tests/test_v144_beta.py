@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUTH = open(os.path.join(ROOT, 'auth.html'), encoding='utf-8').read()
 BACK = open(os.path.join(ROOT, 'backend.js'), encoding='utf-8').read()
 ok('appu-beta' in AUTH and "if(!$('appu-beta').checked)" in AUTH, 'sign-up needs the beta tick')
-ok("version:'2026-12-v2'" in AUTH and 'problem report' in AUTH, 'the privacy notice mentions problem reports, with a new version')
+ok("version:'2026-12-v3'" in AUTH and 'problem report' in AUTH, 'the privacy notice mentions problem reports, with a new version')
 ok('sendReport(' in BACK and "collection(db,'reports')" in BACK and 'listReports(' in BACK, 'backend can send and list reports')
 with sync_playwright() as p:
     for vp in [{'width': 1366, 'height': 768}, {'width': 390, 'height': 844}]:

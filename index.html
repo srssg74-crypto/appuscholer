@@ -1490,6 +1490,18 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-new{margin:4px 0;font-size:12.5px}
 @media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
 </style>
+<style id="v151-feedback">
+#fbDlg{max-width:560px;width:94vw;border-radius:14px;padding:16px 18px;border:1px solid var(--line,#ddd);max-height:90vh;overflow:auto}
+#fbDlg .fb-q{border:0;margin:0 0 12px;padding:0}
+#fbDlg legend,#fbDlg .fb-t>span{font-weight:600;font-size:14px;margin-bottom:6px;display:block}
+#fbDlg .fb-opts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+#fbDlg .fb-opts label{display:inline-flex;align-items:center;gap:6px;min-height:32px}
+#fbDlg .fb-scale{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+#fbDlg .fb-scale label{display:inline-flex;flex-direction:column;align-items:center;min-width:34px;min-height:44px;justify-content:center;color:var(--text,inherit)}
+#fbDlg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px}
+#fbNudge{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:59;display:flex;gap:8px;align-items:center;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 6px 18px rgba(0,0,0,.15);font-size:14px;max-width:94vw}
+body.calm-ph #fbNudge{bottom:78px}
+</style>
 <style id="v150-reader">
 .rd-pane{display:none}
 .rd-head{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line,#ddd);flex:0 0 auto}
@@ -2670,6 +2682,7 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
   <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
     <button class="btn btn-purple" style="flex:1" onclick="document.getElementById('helpDlg').close();guideOpen()">📖 Open the Guide</button>
     <button class="btn btn-ghost" style="flex:1" onclick="document.getElementById('helpDlg').close();repOpen()">🛠 Report a problem</button>
+    <button class="btn btn-ghost" style="flex:1" onclick="document.getElementById('helpDlg').close();fbOpen()">💬 Beta feedback</button>
   </div>
   <div class="row" style="margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="openComfort()" id="comfortBtn">👓 Comfort: larger text, strong contrast, spoken directions</button></div>
   <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" style="flex:1" onclick="tourStart()" id="helpDemoBtn" data-i18n="demo_again_btn">▶ Watch the demo again</button><button class="btn btn-ghost" style="flex:1" onclick="document.getElementById('helpDlg').close();packOpen()" id="helpPackBtn" data-i18n="pack_btn">📦 University rules (packs)</button><button class="btn btn-ghost" style="flex:1" onclick="whyOn()" id="helpWhyBtn" data-i18n="why_again_btn">💡 Show the "why we ask" lines again</button>
@@ -8175,7 +8188,7 @@ function renderWritingSampleStatus(){
    site data. The backup is one JSON file holding every appu_ key except secrets (AI keys, their
    encrypted copies, the access code). Restore replaces those keys and reloads the page. */
 const BACKUP_SECRET=/^(appu_key_|appu_enc_|appu_license$|appu_admin)/;
-const BACKUP_SKIP={appu_last_backup:1,appu_backup_snooze:1,appu_last_verify:1,appu_vault_at:1,appu_saved_at:1};
+const BACKUP_SKIP={appu_last_backup:1,appu_backup_snooze:1,appu_last_verify:1,appu_vault_at:1,appu_saved_at:1,appu_fb_days:1,appu_fb_nudged:1,appu_fb_sent:1};
 function backupOk(k){return typeof k==='string'&&k.indexOf('appu_')===0&&!BACKUP_SECRET.test(k)&&!BACKUP_SKIP[k]}
 function backupCollect(){
   const o={};
@@ -8430,7 +8443,7 @@ let _vaultFullWarned=false;
 function vaultOnWriteFail(k){if(POPOUT)return;vaultSave('storage-full');if(_vaultFullWarned)return;_vaultFullWarned=true;const hi=studyHi();
   setTimeout(()=>{try{showToast(hi?'ब्राउज़र की जगह भर गई है। आपका काम इस डिवाइस की सुरक्षित प्रति में रखा है। अभी Backup डाउनलोड करें और पुराने दस्तावेज़ या तस्वीरें हटाएँ।':'Browser storage is full. Your work is kept in a safety copy on this device. Download a backup now and remove old documents or pictures.')}catch(e){}},50)}
 (function(){try{
-  const _set=LS.set.bind(LS);LS.set=function(k,v){const ok=_set(k,v);if(typeof k==='string'&&k.indexOf('appu_')===0&&k!=='appu_vault_at'&&k!=='appu_saved_at'){if(!ok)vaultOnWriteFail(k);else if(/^appu_(docs|study|citations|projects|write)/.test(k)){try{localStorage.setItem('appu_saved_at',String(Date.now()))}catch(e){}}vaultSoon()}return ok};
+  const _set=LS.set.bind(LS);LS.set=function(k,v){const ok=_set(k,v);if(typeof k==='string'&&k.indexOf('appu_')===0&&k!=='appu_vault_at'&&k!=='appu_saved_at'&&!BACKUP_SKIP[k]){if(!ok)vaultOnWriteFail(k);else if(/^appu_(docs|study|citations|projects|write)/.test(k)){try{localStorage.setItem('appu_saved_at',String(Date.now()))}catch(e){}}vaultSoon()}return ok};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')vaultSave('hidden')});
   window.addEventListener('pagehide',()=>{vaultSave('hidden')});
   /* The check on opening runs before any new copy is made, so a copy taken while starting up can never hide the newer one. */
@@ -8467,7 +8480,7 @@ const BETA_TEXT={en:['Appuscholar is in beta. It is still being tested, so some 
  hi:['Appuscholar अभी beta में है। इसकी जाँच अभी चल रही है, इसलिए कुछ हिस्से ठीक से न चलें या कुछ नतीजे गलत हों, ऐसा हो सकता है। कुछ भी जमा करने से पहले हर संख्या, हर नतीजा और हर reference ख़ुद जाँच लें।','आपका काम सिर्फ़ इसी device के इसी browser में सहेजा जाता है। हफ़्ते में कम से कम एक बार backup download करें; app आपको याद दिलाएगा। Browser का data मिट गया, तो बिना backup का काम वापस नहीं आ सकता।','Beta के दौरान features बदल सकते हैं। आपके supervisor की सलाह और आपकी university के नियम हमेशा पहले आते हैं।','कोई गड़बड़ी हो, तो "Report a problem" का इस्तेमाल करें।']};
 function betaInfo(){const hi=studyHi();let d=document.getElementById('betaDlg');if(!d){d=document.createElement('dialog');d.id='betaDlg';d.style.cssText='max-width:560px;width:94vw;border-radius:14px;padding:16px 18px;border:1px solid var(--line,#ddd)';document.body.appendChild(d)}
   const T=BETA_TEXT[hi?'hi':'en'];d.innerHTML='<h2 style="margin:0 0 8px">'+(hi?'Beta का मतलब':'What beta means')+'</h2>'+T.map(x=>'<p style="margin:0 0 8px;font-size:14px;line-height:1.55">'+escHTML(x)+'</p>').join('')+
-   '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById(\'betaDlg\').close();backupExport()">'+(hi?'अभी backup लें':'Back up now')+'</button><button class="btn btn-ghost" onclick="document.getElementById(\'betaDlg\').close();repOpen()">'+(hi?'Problem बताएँ':'Report a problem')+'</button><button class="btn btn-purple" onclick="document.getElementById(\'betaDlg\').close()">'+(hi?'ठीक है':'OK')+'</button></div>';
+   '<p style="margin:0 0 10px;font-size:13px"><a href="https://appuscholar.com/terms.html" target="_blank" rel="noopener">'+(hi?'उपयोग की शर्तें':'Terms of use')+'</a> · <a href="https://appuscholar.com/privacy.html" target="_blank" rel="noopener">'+(hi?'गोपनीयता सूचना':'Privacy notice')+'</a></p>'+'<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById(\'betaDlg\').close();backupExport()">'+(hi?'अभी backup लें':'Back up now')+'</button><button class="btn btn-ghost" onclick="document.getElementById(\'betaDlg\').close();repOpen()">'+(hi?'Problem बताएँ':'Report a problem')+'</button><button class="btn btn-ghost" onclick="document.getElementById(\'betaDlg\').close();fbOpen()">'+(hi?'अपनी राय दें':'Beta feedback')+'</button><button class="btn btn-purple" onclick="document.getElementById(\'betaDlg\').close()">'+(hi?'ठीक है':'OK')+'</button></div>';
   if(!d.open)d.showModal()}
 /* Version 144: study work counts for the backup reminder too. A questionnaire, a form key, collected answers or
    a brought scale can matter more than 150 words of text: losing a form key loses the answers. */
@@ -20911,8 +20924,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=150;
-const APP_BUILD='2026.12.07b';
+const APP_VERSION=151;
+const APP_BUILD='2026.12.08a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -20949,7 +20962,7 @@ function repRender(){
 const REPORT_TO_TEAM=true;
 async function repTeam(){const desc=(document.getElementById('repText').value||'').trim();if(desc.length<5){showToast('Describe the problem first');return}
   const b=document.getElementById('repTeam');b.disabled=true;
-  try{const m=await acctBackend();if(!m)throw new Error('NO_BACKEND');await m.appuBackend.sendReport({text:desc,facts:repFacts()+(document.getElementById('repUsage').checked?'\n'+repUsageText():''),appVersion:APP_VERSION+' / '+APP_BUILD});
+  try{const m=await acctBackend();if(!m)throw new Error('NO_BACKEND');await m.sendReport({text:desc,facts:repFacts()+(document.getElementById('repUsage').checked?'\n'+repUsageText():''),appVersion:APP_VERSION+' / '+APP_BUILD});
     document.getElementById('repText').value='';document.getElementById('reportDlg').close();showToast(studyHi()?'Report भेज दी गई। धन्यवाद!':'Report sent. Thank you!')}
   catch(e){showToast((studyHi()?'Report नहीं जा सकी':'The report could not be sent')+(/NOT_SIGNED_IN/.test(String(e&&(e.code||e.message)))?(studyHi()?': पहले sign in करें।':': sign in first.'):'. '+(studyHi()?'Email या copy का रास्ता इस्तेमाल करें।':'Use email or copy instead.')))}
   finally{b.disabled=false}}
@@ -26828,6 +26841,59 @@ function rdEvidence(){const q=shSelQuote();if(!q||!q.text){showToast(rdL('Select
 let _rdT=0;document.addEventListener('selectionchange',()=>{if(!RD.on)return;clearTimeout(_rdT);_rdT=setTimeout(()=>{try{const s=getSelection();if(!s||!s.rangeCount||!editor.contains(s.getRangeAt(0).startContainer))return;evdCaretKey();const e=document.getElementById('rdSec');if(!e)return;const n=rdSecName();e.innerHTML=n?escHTML(rdL('Your cursor is in: ','आपका cursor यहाँ है: '))+'<b>'+escHTML(n)+'</b>':escHTML(rdL('Click in your draft under a heading to choose its section.','Section चुनने के लिए draft में किसी heading के नीचे click करें।'))}catch(e){}},220)});
 try{DOCK_MQ.addEventListener('change',()=>{if(!RD.on)return;rdPlace();if(dockOn()){document.body.classList.remove('rd-paper');dockShow('read')}else{document.body.classList.add('rd-paper')}rdSync()})}catch(e){}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RD.on&&document.body.classList.contains('rd-paper')&&!document.querySelector('dialog[open]'))rdShowWriting()});
+
+/* ============ Version 151: beta feedback ============
+   A short form the student fills in their own words. It goes to the team through the same channel as problem
+   reports (backend.sendReport, first line "BETA FEEDBACK"), so no new Firebase rule is needed. Privacy notice
+   2026-12-v3 covers it. Nothing from documents, data or the library is attached. */
+const FB_Q={
+ used:{en:'What did you use Appuscholar for?',hi:'आपने Appuscholar किस काम के लिए इस्तेमाल किया?',o:[['topic','Finding a topic','topic ढूँढना'],['synopsis','Synopsis','Synopsis'],['reading','Reading papers','papers पढ़ना'],['writing','Writing','लिखना'],['questionnaire','Questionnaire','Questionnaire'],['data','Data and analysis','Data और analysis'],['other','Something else','कुछ और']]},
+ done:{en:'Did you get it done?',hi:'क्या आपका काम हो गया?',o:[['yes','Yes','हाँ'],['partly','Partly','कुछ हद तक'],['no','No','नहीं']]},
+ ease:{en:'Overall, how easy or difficult was it?',hi:'कुल मिलाकर यह कितना आसान या कठिन था?',lo:['Very difficult','बहुत कठिन'],hi2:['Very easy','बहुत आसान']},
+ hard:{en:'What was hardest or most confusing?',hi:'सबसे कठिन या उलझाने वाला क्या था?'},
+ add:{en:'What should we add or change?',hi:'हमें क्या जोड़ना या बदलना चाहिए?'},
+ device:{en:'Which device do you mostly use it on?',hi:'आप इसे ज़्यादातर किस पर इस्तेमाल करते हैं?',o:[['phone','Phone','Phone'],['laptop','Laptop or computer','Laptop या computer'],['both','Both','दोनों']]},
+ sync:{en:'Would it help to have your work on both your phone and laptop?',hi:'क्या मदद मिलेगी अगर आपका काम phone और laptop दोनों पर हो?',o:[['alot','Yes, a lot','हाँ, बहुत'],['little','A little','थोड़ी'],['no','No','नहीं']]},
+ guide:{en:'Would it help to share a draft with your guide through a link?',hi:'क्या मदद मिलेगी अगर आप अपना draft link से guide को दिखा सकें?',o:[['alot','Yes, a lot','हाँ, बहुत'],['little','A little','थोड़ी'],['no','No','नहीं']]}};
+function fbL(en,hi){return studyHi()?hi:en}
+function fbRadios(k){const q=FB_Q[k];return'<fieldset class="fb-q"><legend>'+escHTML(fbL(q.en,q.hi))+'</legend><div class="fb-opts">'+q.o.map(o=>'<label><input type="radio" name="fb_'+k+'" value="'+o[0]+'"> '+escHTML(fbL(o[1],o[2]))+'</label>').join('')+'</div></fieldset>'}
+function fbHTML(){const q=FB_Q;
+ return'<h2 style="margin:0 0 6px">'+escHTML(fbL('Beta feedback','Beta के बारे में आपकी राय'))+'</h2>'+
+  '<p class="desc" style="margin:0 0 10px">'+escHTML(fbL('Two minutes. Tell us how it went, in your own words. Do not paste your thesis or anything a participant told you.','दो मिनट लगेंगे। अपने शब्दों में बताएँ कि कैसा रहा। अपनी thesis या किसी participant की बताई बात यहाँ न डालें।'))+'</p>'+
+  '<fieldset class="fb-q"><legend>'+escHTML(fbL(q.used.en,q.used.hi))+'</legend><div class="fb-opts">'+q.used.o.map(o=>'<label><input type="checkbox" name="fb_used" value="'+o[0]+'"> '+escHTML(fbL(o[1],o[2]))+'</label>').join('')+'</div></fieldset>'+
+  fbRadios('done')+
+  '<fieldset class="fb-q"><legend>'+escHTML(fbL(q.ease.en,q.ease.hi))+'</legend><div class="fb-scale"><span>'+escHTML(fbL(q.ease.lo[0],q.ease.lo[1]))+'</span>'+[1,2,3,4,5,6,7].map(n=>'<label><input type="radio" name="fb_ease" value="'+n+'"><b>'+n+'</b></label>').join('')+'<span>'+escHTML(fbL(q.ease.hi2[0],q.ease.hi2[1]))+'</span></div></fieldset>'+
+  '<label class="fb-q fb-t"><span>'+escHTML(fbL(q.hard.en,q.hard.hi))+'</span><textarea id="fbHard" rows="3" maxlength="1200"></textarea></label>'+
+  '<label class="fb-q fb-t"><span>'+escHTML(fbL(q.add.en,q.add.hi))+'</span><textarea id="fbAdd" rows="3" maxlength="1200"></textarea></label>'+
+  fbRadios('device')+fbRadios('sync')+fbRadios('guide')+
+  '<p class="desc" style="margin:8px 0">'+escHTML(fbL('We keep your answers, the app version, your screen size and language, your account ID and the date, for up to 12 months, only to improve the app.','हम आपके जवाब, app का version, screen का आकार, भाषा, आपकी account ID और तारीख 12 महीने तक रखते हैं, सिर्फ़ app को बेहतर बनाने के लिए।'))+' <a href="https://appuscholar.com/privacy.html" target="_blank" rel="noopener">'+escHTML(fbL('Privacy notice','गोपनीयता सूचना'))+'</a></p>'+
+  '<div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'fbDlg\').close()">'+escHTML(fbL('Not now','अभी नहीं'))+'</button><button type="button" class="btn btn-purple" id="fbSendBtn" onclick="fbSend()">'+escHTML(fbL('Send feedback','राय भेजें'))+'</button></div>'}
+function fbOpen(){let d=document.getElementById('fbDlg');if(!d){d=document.createElement('dialog');d.id='fbDlg';d.setAttribute('aria-label','Beta feedback');document.body.appendChild(d)}
+  d.innerHTML=fbHTML();if(!d.open)d.showModal();try{LS.set('appu_fb_nudged',String(Date.now()))}catch(e){}}
+function fbCollect(){const g=n=>{const e=document.querySelector('#fbDlg input[name="fb_'+n+'"]:checked');return e?e.value:''};
+  const used=[...document.querySelectorAll('#fbDlg input[name="fb_used"]:checked')].map(e=>e.value);
+  return{used:used,done:g('done'),ease:g('ease'),device:g('device'),sync:g('sync'),guide:g('guide'),
+    hard:(document.getElementById('fbHard').value||'').trim().slice(0,1200),add:(document.getElementById('fbAdd').value||'').trim().slice(0,1200)}}
+function fbText(a){return['BETA FEEDBACK','Used for: '+(a.used.join(', ')||'-'),'Done: '+(a.done||'-'),'Ease (1-7): '+(a.ease||'-'),'Device: '+(a.device||'-'),'Sync would help: '+(a.sync||'-'),'Guide link would help: '+(a.guide||'-'),'Hardest: '+(a.hard||'-'),'Add or change: '+(a.add||'-')].join('\n')}
+async function fbSend(){const a=fbCollect();
+  if(!a.used.length&&!a.done&&!a.ease&&!a.hard&&!a.add&&!a.sync&&!a.guide){showToast(fbL('Answer at least one question first.','पहले कम से कम एक सवाल का जवाब दें।'));return}
+  const b=document.getElementById('fbSendBtn');if(b)b.disabled=true;
+  try{const m=await acctBackend();if(!m)throw new Error('NO_BACKEND');
+    await m.sendReport({text:fbText(a),facts:'screen '+window.innerWidth+'x'+window.innerHeight+'; language '+(studyHi()?'hi':'en'),appVersion:APP_VERSION+' / '+APP_BUILD});
+    try{LS.set('appu_fb_sent',new Date().toISOString().slice(0,10))}catch(e){}
+    document.getElementById('fbDlg').close();showToast(fbL('Thank you. Your feedback reached the team.','धन्यवाद। आपकी राय team तक पहुँच गई।'))}
+  catch(e){showToast(/NOT_SIGNED_IN/.test(String(e&&(e.code||e.message)))?fbL('Sign in first to send feedback.','राय भेजने के लिए पहले sign in करें।'):fbL('Feedback could not be sent. Check your internet and try again.','राय नहीं जा सकी। Internet देखकर फिर कोशिश करें।'))}
+  finally{if(b)b.disabled=false}}
+/* A gentle reminder: after the student has used the app on three different days, once, then not again for 14 days,
+   and never after feedback was sent in the last 30 days. */
+function fbNudge(){try{const today=new Date().toISOString().slice(0,10);let days=[];try{days=JSON.parse(LS.get('appu_fb_days')||'[]')}catch(e){}
+  if(days.indexOf(today)<0){days.push(today);days=days.slice(-30);LS.set('appu_fb_days',JSON.stringify(days))}
+  if(days.length<3)return;const sent=LS.get('appu_fb_sent');if(sent&&(Date.now()-Date.parse(sent))<30*864e5)return;
+  const last=+(LS.get('appu_fb_nudged')||0);if(last&&(Date.now()-last)<14*864e5)return;
+  LS.set('appu_fb_nudged',String(Date.now()));
+  let n=document.getElementById('fbNudge');if(!n){n=document.createElement('div');n.id='fbNudge';n.setAttribute('role','status');document.body.appendChild(n)}
+  n.innerHTML='<span>'+escHTML(fbL('How is the beta going for you?','Beta आपके लिए कैसा चल रहा है?'))+'</span><button type="button" class="btn btn-purple btn-sm" onclick="document.getElementById(\'fbNudge\').remove();fbOpen()">'+escHTML(fbL('Tell us','बताएँ'))+'</button><button type="button" class="btn btn-ghost btn-sm" aria-label="'+escAttr(fbL('Close','बंद करें'))+'" onclick="document.getElementById(\'fbNudge\').remove()">✕</button>'}catch(e){}}
+setTimeout(()=>{try{fbNudge()}catch(e){}},4000);
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
