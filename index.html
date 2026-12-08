@@ -8188,7 +8188,7 @@ function renderWritingSampleStatus(){
    site data. The backup is one JSON file holding every appu_ key except secrets (AI keys, their
    encrypted copies, the access code). Restore replaces those keys and reloads the page. */
 const BACKUP_SECRET=/^(appu_key_|appu_enc_|appu_license$|appu_admin)/;
-const BACKUP_SKIP={appu_last_backup:1,appu_backup_snooze:1,appu_last_verify:1,appu_vault_at:1,appu_saved_at:1};
+const BACKUP_SKIP={appu_last_backup:1,appu_backup_snooze:1,appu_last_verify:1,appu_vault_at:1,appu_saved_at:1,appu_fb_days:1,appu_fb_nudged:1,appu_fb_sent:1};
 function backupOk(k){return typeof k==='string'&&k.indexOf('appu_')===0&&!BACKUP_SECRET.test(k)&&!BACKUP_SKIP[k]}
 function backupCollect(){
   const o={};
@@ -8443,7 +8443,7 @@ let _vaultFullWarned=false;
 function vaultOnWriteFail(k){if(POPOUT)return;vaultSave('storage-full');if(_vaultFullWarned)return;_vaultFullWarned=true;const hi=studyHi();
   setTimeout(()=>{try{showToast(hi?'ब्राउज़र की जगह भर गई है। आपका काम इस डिवाइस की सुरक्षित प्रति में रखा है। अभी Backup डाउनलोड करें और पुराने दस्तावेज़ या तस्वीरें हटाएँ।':'Browser storage is full. Your work is kept in a safety copy on this device. Download a backup now and remove old documents or pictures.')}catch(e){}},50)}
 (function(){try{
-  const _set=LS.set.bind(LS);LS.set=function(k,v){const ok=_set(k,v);if(typeof k==='string'&&k.indexOf('appu_')===0&&k!=='appu_vault_at'&&k!=='appu_saved_at'){if(!ok)vaultOnWriteFail(k);else if(/^appu_(docs|study|citations|projects|write)/.test(k)){try{localStorage.setItem('appu_saved_at',String(Date.now()))}catch(e){}}vaultSoon()}return ok};
+  const _set=LS.set.bind(LS);LS.set=function(k,v){const ok=_set(k,v);if(typeof k==='string'&&k.indexOf('appu_')===0&&k!=='appu_vault_at'&&k!=='appu_saved_at'&&!BACKUP_SKIP[k]){if(!ok)vaultOnWriteFail(k);else if(/^appu_(docs|study|citations|projects|write)/.test(k)){try{localStorage.setItem('appu_saved_at',String(Date.now()))}catch(e){}}vaultSoon()}return ok};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')vaultSave('hidden')});
   window.addEventListener('pagehide',()=>{vaultSave('hidden')});
   /* The check on opening runs before any new copy is made, so a copy taken while starting up can never hide the newer one. */
