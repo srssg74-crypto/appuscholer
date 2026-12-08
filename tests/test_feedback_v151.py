@@ -58,7 +58,7 @@ with sync_playwright() as p:
             ok(tx.startswith('BETA FEEDBACK\n') and 'Used for: synopsis, reading' in tx and 'Done: partly' in tx and 'Ease (1-7): 5' in tx, 'answers are in the report text')
             ok('Sync would help: alot' in tx and 'Guide link would help: little' in tx and 'Device: phone' in tx, 'the sync and guide answers are in it')
             ok('Hardest: Finding the synopsis part' in tx and 'Add or change: A synopsis writer' in tx, 'the written answers are in it')
-            ok(sent[0]['facts'].startswith('screen ') and 'language en' in sent[0]['facts'] and str(sent[0]['appVersion']).startswith('151'), 'only screen size, language and version go with it')
+            ok(sent[0]['facts'].startswith('screen ') and 'language en' in sent[0]['facts'] and str(sent[0]['appVersion']).startswith(str(J('APP_VERSION'))), 'only screen size, language and version go with it')
         ok(not J("document.getElementById('fbDlg').open"), 'the form closes after sending')
         ok(J("LS.get('appu_fb_sent')") is not None, 'the app remembers feedback was sent')
         ok(not errors, 'no page errors (%d px) %s' % (w, errors[:3]))
