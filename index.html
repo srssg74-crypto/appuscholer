@@ -1498,6 +1498,9 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .synw-tabs button.on{background:#2E5B8A;color:#fff;border-color:#2E5B8A}
 .synw-fmt{margin:0 0 8px}
 .synw-list{margin:6px 0 0 18px;padding:0}
+.synw-edl{margin:6px 0;padding:0 0 0 22px}.synw-edr{margin:0 0 5px}
+.synw-edr{display:list-item}.synw-edr>input[type=text]{width:calc(100% - 190px);min-width:120px}.synw-edr>.synw-edw{width:64px;margin:0 4px}
+.synw-edr .btn{min-width:30px;padding-left:6px;padding-right:6px}
 .synw-sec{border:1px solid var(--line,#e5e2da);border-left-width:4px;border-radius:8px;padding:6px 9px;margin:0 0 6px}
 .synw-sec.synw-ok{border-left-color:#16a34a}.synw-sec.synw-gap,.synw-sec.synw-over{border-left-color:#d97706}.synw-sec.synw-miss{border-left-color:#b91c1c}
 .synw-row{display:flex;gap:8px;align-items:center}
@@ -5442,6 +5445,12 @@ const PACKS_BUILTIN=[
   note:'Abstract up to 250 words unless the journal says otherwise; 3–5 keywords.',
   style:'apa',abstractMax:250,
   synopsis:[],chapters:['Abstract','Introduction','Method','Results','Discussion','References'],docs:[]},
+ {id:'appu-synopsis',name:'Appuscholar synopsis template',ver:'1',checked:'2026-12-08',verified:true,
+  src:'Appuscholar\'s own template (8 Dec 2026), built from the sections the university formats and research proposal guides in this list share',
+  note:'Our own template. Rename, add, remove or reorder any section, set word limits and the page range, so it matches what your university and guide ask for.',
+  style:'apa',abstractMax:250,
+  synopsis:['Title','Summary | 250','Introduction','Need and rationale','Review of literature','Aim and objectives','Hypotheses','Research design','Population, sample and sampling','Variables and tools','Procedure','Statistical analysis','Ethical considerations','Expected outcomes and limitations','Time plan','Tentative chapters','References'],
+  chapters:[],docs:[]},
  {id:'in-psych-synopsis',name:'Indian psychology synopsis (common core)',ver:'1',checked:'2026-10-27',verified:true,
   src:'Common sections found across Indian university psychology synopsis formats (Appuscholar check, 27 Oct 2026)',
   note:'The core most universities share. Your own university may order or name them differently; check its format.',
@@ -27003,6 +27012,7 @@ const SYN_SEC=[
  ['progress','Progress to date','अब तक का काम',0,/progress to date|preliminary|अब तक/i],
  ['preparation','Preparation','तैयारी',0,/^preparation|तैयारी/i],
  ['resources','Resources','संसाधन',0,/^resources|संसाधन/i],
+ ['design','Research design','शोध design',150,/^(research |study )?design\b|शोध design/i],
  ['method','Methodology','शोध-विधि',1000,/method|materials|विधि/i],
  ['ethics','Ethical considerations','नैतिक पक्ष',150,/ethic|नैतिक/i],
  ['outcomes','Expected outcomes and limitations','अपेक्षित परिणाम और सीमाएँ',250,/expected|limitation|सीमा/i],
@@ -27018,6 +27028,7 @@ const SYN_NOTE={
  review:['Grouped by theme, not one paragraph per paper. Each theme says what studies agree on, where they differ, and ends with the gap.','विषय के हिसाब से, हर paper पर अलग paragraph नहीं। हर विषय बताए कि studies किस पर सहमत हैं, कहाँ अलग हैं, और अंत में gap।'],
  objectives:['Open with one or two sentences that say what you will find out. One aim. Three to five objectives, each a thing you will measure, compare or examine, each with a matching analysis. "To know" and "to understand" are not measurable.','शुरुआत एक-दो वाक्यों से करें कि आप क्या पता लगाएँगे। एक aim। तीन से पाँच objectives, हर एक कुछ ऐसा जिसे आप मापेंगे, तुलना करेंगे या जाँचेंगे, और हर एक का अपना analysis। "To know" और "to understand" मापे नहीं जा सकते।'],
  hypotheses:['One per objective that tests something. Names the variables. Write "exploratory study, no hypotheses" if none.','हर उस objective के लिए एक जो कुछ जाँचता है। Variables के नाम हों। न हों तो लिखें "exploratory study, no hypotheses"।'],
+ design:['Name the design (cross-sectional survey, two-group comparison, experiment, qualitative interviews) and say in two or three lines why it answers your aim better than the others.','Design का नाम लिखें (cross-sectional survey, दो समूहों की तुलना, experiment, qualitative interviews) और दो-तीन पंक्तियों में बताएँ कि यह आपके aim का जवाब दूसरों से बेहतर क्यों देता है।'],
  method:['Design, setting and duration, population, inclusion and exclusion, sample size with its working, tools, procedure, analysis. Say why this design fits here; cite a source instead of copying textbook definitions.','Design, जगह और अवधि, population, inclusion और exclusion, sample size और उसकी गणना, tools, procedure, analysis। बताएँ कि यह design यहाँ क्यों ठीक है; textbook की परिभाषा न लिखें, स्रोत दें।'],
  sample:['Who, from where, how chosen, how many and how that number was reached, plus the allowance for drop-outs.','कौन, कहाँ से, कैसे चुने, कितने, वह संख्या कैसे निकली, और drop-out के लिए कितने ज़्यादा।'],
  tools:['Each variable with the tool that measures it, its source, and its reliability where known.','हर variable के साथ उसे मापने वाला tool, उसका स्रोत, और पता हो तो उसकी reliability।'],
@@ -27034,11 +27045,15 @@ const SYN_NOTE={
 const SYN_WPP=375;
 function synwL(en,hi){return studyHi()?hi:en}
 function synSecId(name){const t=String(name||'').replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').trim();for(const s of SYN_SEC)if(s[4].test(t))return s[0];return'other'}
-function synwFmt(o){o=o||studyGet();const p=packGet(o),core=PACKS_BUILTIN.find(x=>x.id==='in-psych-synopsis');
-  const use=(p&&(p.synopsis||[]).length)?p:core;
-  const secs=use.synopsis.map(line=>{const m=String(line).split('|'),name=m[0].trim(),lim=parseInt((m[1]||'').trim(),10),id=synSecId(name),def=SYN_SEC.find(s=>s[0]===id);
+function synwBase(o){const p=packGet(o);return(p&&(p.synopsis||[]).length)?p:PACKS_BUILTIN.find(x=>x.id==='appu-synopsis')}
+/* The student's own version of a format: o.synTpl={from,secs:[{name,max}],pages}. Kept per study, on the device. */
+function synwOwn(o,use){const t=o&&o.synTpl;return(t&&use&&t.from===use.id&&Array.isArray(t.secs)&&t.secs.length)?t:null}
+function synwFmt(o){o=o||studyGet();const use=synwBase(o),t=synwOwn(o,use);
+  const lines=t?t.secs.map(x=>x.name+(x.max>0?' | '+x.max:'')):use.synopsis;
+  const secs=lines.map(line=>{const m=String(line).split('|'),name=m[0].trim(),lim=parseInt((m[1]||'').trim(),10),id=synSecId(name),def=SYN_SEC.find(x=>x[0]===id);
     return{name:name,id:id,max:lim>0?lim:(def?def[3]:0),own:lim>0}});
-  return{pack:use,name:use.name,style:use.style||'apa',secs:secs,core:use.id==='in-psych-synopsis',pages:use.pages||null}}
+  const pg=t?t.pages:use.pages;
+  return{pack:use,name:use.name+(t?synwL(' (changed by you)',' (आपके बदलाव के साथ)'):''),style:use.style||'apa',secs:secs,core:use.id==='in-psych-synopsis'&&!t,pages:Array.isArray(pg)&&pg.length===2?pg:null,edited:!!t}}
 function synwDocId(o){return((wGet(o||studyGet()).C8)||{}).syn||''}
 function synwHTML(){const id=synwDocId();if(!id)return'';try{if(docCurrentId()===id)return getEditorHTML()}catch(e){}const d=docsGet().find(x=>x.id===id);return d?String(d.body||''):''}
 function synwWords(el){const c=el.cloneNode(true);c.querySelectorAll('.draft-ph').forEach(x=>x.remove());return(c.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[]).length}
@@ -27143,7 +27158,7 @@ function synBuildFmt(){const hi=studyHi(),o=studyGet(),d=o.idea||{},f=synFront(o
   try{document.getElementById('subDlg').close()}catch(x){}
   synShowEditor();showToast(hi?'Synopsis "'+fmt.name+'" के format में बना। पीली जगहें भरें ✓':'Synopsis made in the "'+fmt.name+'" format. Fill the yellow gaps ✓')}
 /* ---------- the pane ---------- */
-const SYNW={on:false,tab:'sections'};
+const SYNW={on:false,tab:'sections',draft:null};
 function synwPlace(){const pane=document.getElementById('synPane'),row=document.getElementById('splitRow');if(!pane||!row)return;
   if(dockOn()){if(pane.parentNode!==row)row.appendChild(pane)}else if(pane.parentNode!==document.body)document.body.appendChild(pane)}
 function synwOpen(tab){const pane=document.getElementById('synPane');if(!pane)return;SYNW.on=true;pane.hidden=false;synwPlace();
@@ -27162,16 +27177,18 @@ function synwGo(name){const id=synwDocId();if(!id)return;try{if(docCurrentId()!=
   const hs=[...editor.querySelectorAll('h1,h2,h3')],n=String(name).toLowerCase();const h=hs.find(x=>x.textContent.toLowerCase().replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').startsWith(n))||hs.find(x=>synSecId(x.textContent)===synSecId(name));
   if(h){h.scrollIntoView({block:'start',behavior:'smooth'});try{const r=document.createRange();r.selectNodeContents(h);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}}
   if(!dockOn())synwShowWriting()}
-function synwPackChoose(v){packUse(v||'');synwRender()}
+function synwPackChoose(v){SYNW.draft=null;packUse(v||'');synwRender()}
 function synwRender(){const box=document.getElementById('synBody');if(!box||!SYNW.on)return;synwSync();const o=studyGet(),fmt=synwFmt(o),e=escHTML,L=synwL,docId=synwDocId(o),exists=docId&&docsGet().some(x=>x.id===docId);
   const tabs=[['format',L('Format','Format')],['sections',L('Sections','Sections')],['check',L('Committee check','Committee check')],['matrix',L('Research matrix','Research matrix')]];
   let h='<div class="synw-tabs" role="tablist">'+tabs.map(t=>'<button type="button" role="tab" aria-selected="'+(SYNW.tab===t[0])+'" class="'+(SYNW.tab===t[0]?'on':'')+'" onclick="synwTab(\''+jsq(t[0])+'\')">'+e(t[1])+'</button>').join('')+'</div>';
   h+='<p class="desc synw-fmt">'+e(L('Format: ','Format: '))+'<b>'+e(fmt.name)+'</b>'+(fmt.pack.verified?'':' <span style="color:#b45309">('+e(L('not checked by Appuscholar','Appuscholar ने नहीं जाँचा'))+')</span>')+'</p>';
   if(SYNW.tab==='format'){const packs=packsAll().filter(p=>(p.synopsis||[]).length);
     h+='<p class="desc">'+e(L('A synopsis (outside India, a research proposal) is the plan of your study that the university approves before you start. You write every section; this pane keeps the format, counts words and checks what committees send back.','Synopsis (भारत के बाहर research proposal) आपकी study की योजना है जिसे university शुरू करने से पहले मंज़ूर करती है। हर section आप लिखते हैं; यह pane format रखता है, शब्द गिनता है और वह जाँचता है जिस पर committee synopsis लौटाती है।'))+'</p>'+
-     '<label class="desc" for="synwPack"><b>'+e(L('Your university\'s format','आपकी university का format'))+'</b></label><select id="synwPack" onchange="synwPackChoose(this.value)"><option value="">'+e(L('Indian common core (psychology, social sciences)','भारतीय साझा ढाँचा (psychology, social sciences)'))+'</option>'+packs.filter(p=>p.id!=='in-psych-synopsis').map(p=>'<option value="'+e(p.id)+'"'+(o.pack===p.id?' selected':'')+'>'+e(p.name)+'</option>').join('')+'</select>'+
+     '<label class="desc" for="synwPack"><b>'+e(L('Your university\'s format','आपकी university का format'))+'</b></label><select id="synwPack" onchange="synwPackChoose(this.value)"><option value="">'+e(L('Appuscholar synopsis template (you can change it)','Appuscholar synopsis template (आप बदल सकते हैं)'))+'</option>'+packs.filter(p=>p.id!=='appu-synopsis').map(p=>'<option value="'+e(p.id)+'"'+(o.pack===p.id?' selected':'')+'>'+e(p.name)+'</option>').join('')+'</select>'+
      '<p class="desc" style="margin:6px 0">'+e(L('Not listed? Make a pack from your university\'s format: one section per line, and "Introduction | 500" to set a word limit. A teacher can make it once and share the file with the class.','सूची में नहीं? अपनी university के format से pack बनाएँ: हर पंक्ति में एक section, और शब्द-सीमा के लिए "Introduction | 500"। Teacher एक बार बनाकर file पूरी class को दे सकते हैं।'))+' <button type="button" class="btn btn-ghost btn-sm" onclick="packOpen()">📦 '+e(L('Rule packs','Rule packs'))+'</button></p>'+
-     '<ol class="synw-list">'+fmt.secs.map(s=>'<li>'+e(s.name)+(s.max?' <span class="desc">· '+(s.own?'':'~')+s.max+' '+e(L('words','शब्द'))+'</span>':'')+'</li>').join('')+'</ol>'+
+     (SYNW.draft?synwEditHTML(fmt):'<ol class="synw-list">'+fmt.secs.map(s=>'<li>'+e(s.name)+(s.max?' <span class="desc">· '+(s.own?'':'~')+s.max+' '+e(L('words','शब्द'))+'</span>':'')+'</li>').join('')+'</ol>'+
+      (fmt.pages?'<p class="desc">'+e(L('Length: '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','लंबाई: '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने।'))+'</p>':'')+
+      '<p style="margin:6px 0"><button type="button" class="btn btn-ghost btn-sm" id="synwEditBtn" onclick="synwEdit()">✏️ '+e(L('Change the sections to fit my university','Sections अपनी university के हिसाब से बदलें'))+'</button></p>')+
      (fmt.secs.some(s=>s.max&&!s.own)?'<p class="desc">'+e(L('~ = suggested length, not a rule; your university\'s own limit wins.','~ = सुझाई गई लंबाई, नियम नहीं; आपकी university की सीमा ही मान्य है।'))+'</p>':'')+
      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+(exists?'<button type="button" class="btn btn-purple btn-sm" onclick="synwOpenDoc()">'+e(L('Open my synopsis','मेरी synopsis खोलें'))+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="synwFresh()">'+e(L('Make a fresh one in this format','इस format में नई बनाएँ'))+'</button>':'<button type="button" class="btn btn-purple btn-sm" onclick="synBuildFmt();synwTab(\'sections\')">'+e(L('Make my synopsis document','मेरा synopsis document बनाएँ'))+'</button>')+'</div>'+
      '<p class="desc" style="margin-top:8px">'+e(L('The document starts from what your study plan already holds; everything else is a yellow gap for you to write.','Document वहीं से शुरू होता है जो आपकी study plan में पहले से है; बाकी सब पीली जगहें हैं जिन्हें आप लिखेंगे।'))+'</p>'}
@@ -27180,6 +27197,7 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
     h+='<div class="synw-secs">'+fmt.secs.map(s=>{const p=synwFind(parts,s),w=p?p.words:0;tot+=w;const note=SYN_NOTE[s.id];
       const st=!p?['miss',L('missing','नहीं है')]:(p.gaps?['gap',p.gaps+' '+L('yellow gaps','पीली जगहें')]:(!p.title&&w<5?['miss',L('empty','खाली')]:(s.max&&w>s.max?['over',L('over by ','ज़्यादा: ')+(w-s.max)]:['ok','✓'])));
       return'<div class="synw-sec synw-'+st[0]+'"><div class="synw-row"><button type="button" class="linklike" onclick="synwGo(\''+jsq(s.name)+'\')">'+e(s.name)+'</button><span class="synw-wc">'+w+(s.max?' / '+s.max:'')+'</span><span class="synw-st">'+e(st[1])+'</span></div>'+(note?'<details><summary>'+e(L('What examiners look for','Examiners क्या देखते हैं'))+'</summary><p>'+e(studyHi()?note[1]:note[0])+'</p></details>':'')+'</div>'}).join('')+'</div>'+
+     (fmt.secs.some(s=>s.id!=='title'&&!synwFind(parts,s))?'<p><button type="button" class="btn btn-ghost btn-sm" id="synwAddMiss" onclick="synwAddMissing()">'+e(L('Add the missing headings to my synopsis','जो headings नहीं हैं, उन्हें synopsis में जोड़ें'))+'</button></p>':'')+
      '<p class="desc">'+e(L('Total: ','कुल: '))+tot+' '+e(L('words, about ','शब्द, लगभग '))+Math.max(1,Math.round(tot/SYN_WPP))+' '+e(L('pages at 12 pt and 1.5 spacing (an estimate). ','पन्ने, 12 pt और 1.5 spacing पर (अनुमान)। '))+(fmt.pages?e(L('This format asks for '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','यह format '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने माँगता है।')):e(L('A master\'s synopsis is usually about 2,500 to 5,000 words; your university\'s limit wins.','Master\'s की synopsis आम तौर पर 2,500 से 5,000 शब्दों की होती है; आपकी university की सीमा ही मान्य है।')))+'</p>'}
   else if(SYNW.tab==='check'){const R=synwChecks(o),bad=R.filter(r=>!r.ok).length,fe=((wGet(o).C8||{}).feas)||{};
     h+='<p class="desc">'+e(L('The comments research and ethics committees write most often, checked against your synopsis and study plan. A tick means the app found no sign of the problem, not that the committee will approve.','Research और ethics committees की सबसे आम टिप्पणियाँ, आपकी synopsis और study plan से जाँची गईं। ✓ का मतलब है app को समस्या का संकेत नहीं मिला, यह नहीं कि committee मंज़ूर करेगी।'))+'</p>'+
@@ -27190,6 +27208,54 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
     h+='<p class="desc">'+e(L('Each objective with its hypothesis, the variables, the tool that measures them and the analysis. A gap here is a gap in the plan.','हर objective के साथ उसकी hypothesis, variables, उन्हें मापने वाला tool और analysis। यहाँ कोई खाली जगह योजना की कमी है।'))+'</p>'+
      (rows.length?'<div class="synw-mxwrap">'+synwMatrixHTML(rows,false)+'</div><button type="button" class="btn btn-ghost btn-sm" onclick="synwMatrixInsert()">'+e(L('Put the matrix in my synopsis (Appendix A)','Matrix synopsis में डालें (Appendix A)'))+'</button>':'<p class="desc">'+e(L('Add hypotheses or outcome variables in the study plan (Stage C) to build the matrix.','Matrix बनाने के लिए study plan (Stage C) में hypotheses या outcome variables जोड़ें।'))+'</p>')}
   box.innerHTML=h}
+/* ---------- the student's own sections ---------- */
+function synwEdit(){const o=studyGet(),f=synwFmt(o);SYNW.draft={from:f.pack.id,secs:f.secs.map(x=>({name:x.name,max:x.own?x.max:0})),pages:f.pages?f.pages.slice():null};SYNW.tab='format';synwRender();
+  const b=document.querySelector('#synBody .synw-ed input');if(b)b.focus()}
+function synwEditHTML(fmt){const d=SYNW.draft,e=escHTML,L=synwL,n=d.secs.length,pg=d.pages||['',''];
+  const sug=name=>{const def=SYN_SEC.find(x=>x[0]===synSecId(name));return def&&def[3]?def[3]:''};
+  return'<div class="synw-ed"><p class="desc">'+e(L('Write each section the way your university or guide names it. Leave the word box empty if there is no limit. These changes are for this study only and stay on this device.','हर section का नाम वैसे लिखें जैसे आपकी university या guide लिखते हैं। सीमा न हो तो शब्द वाला खाना खाली छोड़ें। ये बदलाव सिर्फ़ इस study के लिए हैं और इसी device पर रहते हैं।'))+'</p>'+
+   '<ol class="synw-edl">'+d.secs.map((x,i)=>'<li class="synw-edr"><input type="text" maxlength="120" value="'+e(x.name)+'" aria-label="'+e(L('Section '+(i+1)+' name','Section '+(i+1)+' का नाम'))+'" onchange="synwDraftSet('+i+',\'name\',this.value)">'+
+     '<input type="number" min="0" max="20000" class="synw-edw" value="'+(x.max||'')+'" placeholder="'+e(String(sug(x.name)))+'" aria-label="'+e(L('Word limit for section '+(i+1),'Section '+(i+1)+' की शब्द-सीमा'))+'" onchange="synwDraftSet('+i+',\'max\',this.value)">'+
+     '<button type="button" class="btn btn-ghost btn-sm" aria-label="'+e(L('Move section '+(i+1)+' up','Section '+(i+1)+' ऊपर'))+'" onclick="synwDraftMove('+i+',-1)"'+(i?'':' disabled')+'>↑</button>'+
+     '<button type="button" class="btn btn-ghost btn-sm" aria-label="'+e(L('Move section '+(i+1)+' down','Section '+(i+1)+' नीचे'))+'" onclick="synwDraftMove('+i+',1)"'+(i<n-1?'':' disabled')+'>↓</button>'+
+     '<button type="button" class="btn btn-ghost btn-sm" aria-label="'+e(L('Remove section '+(i+1),'Section '+(i+1)+' हटाएँ'))+'" onclick="synwDraftDel('+i+')">✕</button></li>').join('')+'</ol>'+
+   '<p><button type="button" class="btn btn-ghost btn-sm" id="synwAddSec" onclick="synwDraftAdd()">+ '+e(L('Add a section','Section जोड़ें'))+'</button></p>'+
+   '<fieldset class="synw-feas"><legend>'+e(L('Pages your university asks for (leave empty if none)','University कितने पन्ने माँगती है (न हो तो खाली)'))+'</legend><label>'+e(L('From','से'))+' <input type="number" min="1" max="300" id="synwPgA" value="'+e(String(pg[0]||''))+'" onchange="synwDraftPages(0,this.value)"></label><label>'+e(L('to','तक'))+' <input type="number" min="1" max="300" id="synwPgB" value="'+e(String(pg[1]||''))+'" onchange="synwDraftPages(1,this.value)"></label></fieldset>'+
+   '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-purple btn-sm" id="synwEdSave" onclick="synwEditSave()">'+e(L('Save my sections','मेरे sections सहेजें'))+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="synwEditCancel()">'+e(L('Cancel','रद्द करें'))+'</button>'+
+   (fmt.edited?'<button type="button" class="btn btn-ghost btn-sm" id="synwEdReset" onclick="synwEditReset()">'+e(L('Go back to the format\'s own sections','Format के अपने sections पर लौटें'))+'</button>':'')+'</div>'+
+   '<p class="desc" style="margin-top:6px">'+e(L('A synopsis you have already made keeps its headings. After saving, the Sections tab shows what is missing and can add the missing headings for you.','जो synopsis पहले बन चुकी है उसकी headings वैसी ही रहती हैं। सहेजने के बाद Sections tab दिखाता है कि क्या नहीं है, और वे headings जोड़ सकता है।'))+'</p></div>'}
+function synwClean(v){return String(v==null?'':v).replace(/[<>|]/g,'').replace(/\s+/g,' ').trim().slice(0,120)}
+function synwDraftSet(i,k,v){const d=SYNW.draft;if(!d||!d.secs[i])return;if(k==='name')d.secs[i].name=synwClean(v);else d.secs[i].max=Math.max(0,Math.min(20000,parseInt(v,10)||0))}
+function synwDraftMove(i,dir){const d=SYNW.draft,j=i+dir;if(!d||j<0||j>=d.secs.length)return;const t=d.secs[i];d.secs[i]=d.secs[j];d.secs[j]=t;synwRender();
+  const b=document.querySelectorAll('#synBody .synw-edr')[j];if(b){const q=b.querySelectorAll('button')[dir<0?0:1];(q&&!q.disabled?q:b.querySelector('input')).focus()}}
+function synwDraftDel(i){const d=SYNW.draft;if(!d)return;d.secs.splice(i,1);synwRender();const r=document.querySelectorAll('#synBody .synw-edr');const b=r[Math.min(i,r.length-1)];if(b)b.querySelector('input').focus();else{const a=document.getElementById('synwAddSec');if(a)a.focus()}}
+function synwDraftAdd(){const d=SYNW.draft;if(!d)return;if(d.secs.length>=40){showToast(synwL('40 sections is the most.','40 sections से ज़्यादा नहीं।'));return}d.secs.push({name:'',max:0});synwRender();const r=document.querySelectorAll('#synBody .synw-edr input[type=text]');if(r.length)r[r.length-1].focus()}
+function synwDraftPages(k,v){const d=SYNW.draft;if(!d)return;d.pages=d.pages||[0,0];d.pages[k]=Math.max(0,Math.min(300,parseInt(v,10)||0))}
+function synwEditSave(){const d=SYNW.draft;if(!d)return;const secs=d.secs.map(x=>({name:synwClean(x.name),max:x.max||0})).filter(x=>x.name).slice(0,40);
+  if(!secs.length){showToast(synwL('Keep at least one section.','कम से कम एक section रखें।'));return}
+  let pg=d.pages&&d.pages[0]>0&&d.pages[1]>0?[Math.min(d.pages[0],d.pages[1]),Math.max(d.pages[0],d.pages[1])]:null;
+  const o=studyGet();o.synTpl={from:d.from,secs:secs,pages:pg,at:Date.now()};studySet(o);SYNW.draft=null;synwRender();
+  showToast(synwL('Your sections are saved for this study ✓','आपके sections इस study के लिए सहेजे गए ✓'));const b=document.getElementById('synwEditBtn');if(b)b.focus()}
+function synwEditCancel(){SYNW.draft=null;synwRender();const b=document.getElementById('synwEditBtn');if(b)b.focus()}
+function synwEditReset(){if(!confirm(synwL('Go back to the format\'s own sections? Your changes to the sections will be removed.','Format के अपने sections पर लौटें? Sections में आपके बदलाव हट जाएँगे।')))return;
+  const o=studyGet();delete o.synTpl;studySet(o);SYNW.draft=null;synwRender();showToast(synwL('Back to the format\'s own sections','Format के अपने sections पर लौट आए'))}
+/* Put the headings the format lists, but the document lacks, in their place, each with a yellow gap. */
+function synwAddMissing(){const id=synwDocId();if(!id)return;try{if(docCurrentId()!==id)docSwitch(id)}catch(e){}
+  const fmt=synwFmt(),strip=t=>String(t||'').toLowerCase().replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').replace(/\s+/g,' ').trim();
+  const findH=s=>{const hs=[...editor.querySelectorAll('h2,h3')],n=s.name.toLowerCase().replace(/\s+/g,' ');return hs.find(h=>strip(h.textContent).startsWith(n))||(s.id!=='other'?hs.find(h=>synSecId(h.textContent)===s.id):null)};
+  const endOf=h=>{let n=h.nextSibling;const lv=+h.tagName[1];while(n){if(n.nodeType===1&&/^H[1-3]$/.test(n.tagName)&&+n.tagName[1]<=lv)return n;if(n.nodeType===1&&n.hasAttribute&&n.hasAttribute('data-synw-matrix'))return n;n=n.nextSibling}return null};
+  let prev=null,added=0;
+  fmt.secs.forEach(s=>{if(s.id==='title')return;const h=findH(s);if(h){prev=h;return}
+    const note=SYN_NOTE[s.id],nh=document.createElement('h2');nh.textContent=s.name;nh.setAttribute('data-synw-new','1');
+    const p=document.createElement('p');p.innerHTML='<span class="draft-ph" style="background:#fff4c2">['+escHTML(note?(studyHi()?note[1]:note[0]):s.name)+']</span>';
+    let at=prev?endOf(prev):null;if(!prev){const c=editor.querySelector('[data-synopsis]');at=c?c.nextSibling:editor.firstChild}
+    if(at)at.parentNode.insertBefore(nh,at);else editor.appendChild(nh);nh.after(p);prev=nh;added++});
+  if(!added){showToast(synwL('Nothing missing ✓','कुछ नहीं छूटा ✓'));return}
+  const h2=[...editor.querySelectorAll('h2')].filter(h=>!h.closest('[data-synw-matrix]'));
+  if(h2.some(h=>/^\s*\d+\.\s/.test(h.textContent))){let k=0;h2.forEach(h=>{if(/^\s*\d+\.\s/.test(h.textContent)||h.hasAttribute('data-synw-new')){k++;h.textContent=k+'. '+h.textContent.replace(/^\s*\d+\.\s*/,'')}})}
+  h2.forEach(h=>h.removeAttribute('data-synw-new'));
+  try{editor.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}try{docSaveBody(getEditorHTML())}catch(e){}
+  showToast(synwL(added+' heading(s) added. Fill the yellow gaps ✓',added+' heading जोड़ी गईं। पीली जगहें भरें ✓'));synwRender()}
 function synwOpenDoc(){const id=synwDocId();if(!id)return;try{docSwitch(id)}catch(e){}synwTab('sections');if(!dockOn())synwShowWriting()}
 function synwFresh(){if(!confirm(synwL('Make a new synopsis document in this format? Your current one stays in your documents.','इस format में नया synopsis document बनाएँ? अभी वाला आपके documents में रहेगा।')))return;synBuildFmt();synwTab('sections')}
 (function(){
