@@ -1490,6 +1490,43 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-new{margin:4px 0;font-size:12.5px}
 @media (max-width:760px){#bbOutline .mp-tabs button{min-height:44px}.mp-name{min-height:44px}}
 </style>
+<style id="v152-synopsis">
+.syn-pane{display:none}
+#synBody{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px 16px;font-size:14px}
+.synw-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}
+.synw-tabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;color:inherit;min-height:32px}
+.synw-tabs button.on{background:#2E5B8A;color:#fff;border-color:#2E5B8A}
+.synw-fmt{margin:0 0 8px}
+.synw-list{margin:6px 0 0 18px;padding:0}
+.synw-sec{border:1px solid var(--line,#e5e2da);border-left-width:4px;border-radius:8px;padding:6px 9px;margin:0 0 6px}
+.synw-sec.synw-ok{border-left-color:#16a34a}.synw-sec.synw-gap,.synw-sec.synw-over{border-left-color:#d97706}.synw-sec.synw-miss{border-left-color:#b91c1c}
+.synw-row{display:flex;gap:8px;align-items:center}
+.synw-row .linklike{flex:1;text-align:left;background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+.synw-wc{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.synw-st{font-size:12.5px}
+.synw-sec details{font-size:13px;color:var(--muted)}.synw-sec details p{margin:4px 0 0}
+.synw-ck{border-radius:8px;padding:7px 9px;margin:0 0 6px;border:1px solid var(--line,#e5e2da)}
+.synw-ck.bad{background:#fff8eb;border-color:#f3d19c}
+.synw-ck p{margin:4px 0 0}.synw-fix{font-size:13px}
+.synw-feas{border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin-top:10px}
+.synw-feas label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.synw-feas input{width:90px}
+.synw-mxwrap{overflow-x:auto}
+table.synw-mx{border-collapse:collapse;font-size:12.5px;margin:6px 0;min-width:100%}
+table.synw-mx th,table.synw-mx td{border:1px solid var(--line,#ddd);padding:4px 6px;vertical-align:top;text-align:left}
+#synSwitch{position:fixed;right:14px;bottom:62px;z-index:61;border:0;border-radius:22px;padding:10px 16px;font:inherit;font-weight:700;background:#2E5B8A;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+@media(min-width:1100px){
+  main .syn-pane{grid-column:3;grid-row:2;min-height:0;min-width:0;flex-direction:column;overflow:hidden;padding:0}
+  main.dock-syn .syn-pane{display:flex}
+  main.dock-syn .tool-main,main.dock-syn .ai-pane,main.dock-syn .rd-pane{display:none!important}
+  #synSwitch{display:none!important}
+}
+@media(max-width:1099px){
+  body.synw-show .syn-pane{display:flex;flex-direction:column;position:fixed;inset:0;z-index:62;border-radius:0;margin:0;background:var(--card,#fff)}
+  body.synw-show #synSwitch{display:none}
+  body.calm-ph #synSwitch{bottom:126px}
+}
+</style>
 <style id="v151-feedback">
 #fbDlg{max-width:560px;width:94vw;border-radius:14px;padding:16px 18px;border:1px solid var(--line,#ddd);max-height:90vh;overflow:auto}
 #fbDlg .fb-q{border:0;margin:0 0 12px;padding:0}
@@ -1746,8 +1783,13 @@ body.calm-ph #fbNudge{bottom:78px}
     <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="rdBack" onclick="rdShowWriting()">✍ Writing</button><b id="rdTitle">Reading shelf</b><button type="button" class="btn btn-ghost btn-sm" id="rdClose" onclick="rdClose()" title="Close the paper and bring back the tools">✕ Close</button></div>
     <div id="rdHost"></div>
   </section>
+  <section class="card syn-pane" id="synPane" hidden aria-label="Synopsis writer">
+    <div class="rd-head"><button type="button" class="btn btn-ghost btn-sm rd-back" id="synBack" onclick="synwShowWriting()">✍ Writing</button><b>📝 Synopsis</b><button type="button" class="btn btn-ghost btn-sm" id="synClose" onclick="synwClose()">✕ Close</button></div>
+    <div id="synBody"></div>
+  </section>
   </div>
   <button type="button" id="rdSwitch" hidden onclick="rdShowPaper()">📖 Paper</button>
+  <button type="button" id="synSwitch" hidden onclick="synwShowPane()">📝 Synopsis</button>
 
   <div id="backupNudge" style="display:none;position:fixed;left:16px;bottom:16px;z-index:70;max-width:360px;background:#2b1553;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(30,10,70,.4);font-size:13px;line-height:1.5"><div id="backupNudgeText"></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" onclick="backupExport()" id="backupNudgeYes" style="border:none;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;background:#fbbf24;color:#3b0764;font-family:inherit"></button><button type="button" onclick="backupSnooze()" id="backupNudgeNo" style="border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:6px 12px;cursor:pointer;background:none;color:#fff;font-family:inherit"></button></div></div>
 <div id="selBubble" role="toolbar" aria-label="Selected text"><button type="button" onclick="selFind()" data-i18n="sel_find">🔎 Find papers</button><button type="button" onclick="selCite()" data-i18n="sel_cite">📚 Cite</button><button type="button" onclick="selImprove()" data-i18n="sel_improve">💜 Improve</button><button type="button" onclick="selShorten()">✂ Shorten</button><button type="button" onclick="selExtend()">➕ Extend</button><button type="button" onclick="vidMake()" data-i18n="sel_video">🎬 Explain as a video</button></div>
@@ -1755,6 +1797,7 @@ body.calm-ph #fbNudge{bottom:78px}
     <button type="button" class="dock-tab active" id="dockTabTools" onclick="dockShow('tools')">Tools</button>
     <button type="button" class="dock-tab" id="dockTabAi" onclick="dockShow('ai')"><span data-i18n="dock_ai_tab">✨ AI suggestion</span><span class="dock-dot" id="dockDot" style="display:none"></span></button>
     <button type="button" class="dock-tab" id="dockTabRead" hidden onclick="dockShow('read')">📖 Paper</button>
+    <button type="button" class="dock-tab" id="dockTabSyn" hidden onclick="dockShow('syn')">📝 Synopsis</button>
     <button type="button" class="pop-btn" id="tbBtn" onclick="tbToggle()" title="Make the tool panel bigger while you fill it">⤢</button>
     <button type="button" class="pop-btn" id="popBtn" onclick="popOutTool()" data-i18n="pop_btn" data-i18n-title="pop_btn_title" title="Open this tool in its own window, for a second screen">⧉ Pop out</button>
   </div>
@@ -1871,6 +1914,7 @@ body.calm-ph #fbNudge{bottom:78px}
       <div id="designDash" style="margin-bottom:14px"></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('regDlg').showModal();regRender()" data-i18n="design_btn_reg">🧭 Regulatory-pathway wizard</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('protoDlg').showModal();protoLoad()" data-i18n="design_btn_proto">📄 Protocol / synopsis builder</button></div>
+      <div class="row"><button class="btn btn-purple" style="flex:1" id="synwOpenBtn" onclick="synwOpen()" data-i18n="design_btn_synw">📝 Synopsis writer</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ecDlg').showModal();ecRender()" data-i18n="design_btn_ec">🛡 Ethics Committee package + consent form</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ctriDlg').showModal();ctriRender()" data-i18n="design_btn_ctri">📝 CTRI registration readiness</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('piDlg').showModal();piRender()" data-i18n="design_btn_pi">🎓 PI eligibility &amp; training</button></div>
@@ -3323,7 +3367,7 @@ const I18N={
     psych_btn_apa:'📊 Format results in APA',
     psych_panel_note:'Paste raw SPSS / JASP / R output and use <b>Format results in APA</b> to get correct APA 7th reporting.',
     design_panel_desc:'Plan your method, pick the right regulatory path, and prepare consent, ethics committee and registration paperwork before data collection starts. Everything below is a starting checklist, not a legal ruling — confirm the final requirement with your own institution\'s Ethics Committee.',
-    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder',
+    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder', design_btn_synw:'📝 Synopsis writer',
     design_btn_ec:'🛡 Ethics Committee package + consent form', design_btn_ctri:'📝 CTRI registration readiness',
     design_btn_pi:'🎓 PI eligibility &amp; training', design_btn_budget:'💰 Trial budget estimator',
     stats_panel_h3:'📊 Statistics Lab',
@@ -3569,7 +3613,7 @@ const I18N={
     psych_btn_apa:'📊 परिणामों को APA में प्रारूपित करें',
     psych_panel_note:'कच्चा SPSS / JASP / R आउटपुट पेस्ट करें और सही APA 7वें संस्करण की रिपोर्टिंग पाने के लिए <b>परिणामों को APA में प्रारूपित करें</b> का उपयोग करें।',
     design_panel_desc:'डेटा संग्रह शुरू होने से पहले अपनी विधि की योजना बनाएं, सही नियामक मार्ग चुनें, और सहमति, नैतिकता समिति तथा पंजीकरण के कागज़ात तैयार करें। नीचे दी गई हर चीज़ एक शुरुआती चेकलिस्ट है, कानूनी निर्णय नहीं — अंतिम आवश्यकता अपने संस्थान की नैतिकता समिति से ज़रूर पुष्टि करें।',
-    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता',
+    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता', design_btn_synw:'📝 Synopsis writer',
     design_btn_ec:'🛡 नैतिकता समिति पैकेज + सहमति फॉर्म', design_btn_ctri:'📝 CTRI पंजीकरण तैयारी',
     design_btn_pi:'🎓 PI योग्यता और प्रशिक्षण', design_btn_budget:'💰 परीक्षण बजट अनुमान',
     stats_panel_h3:'📊 सांख्यिकी लैब',
@@ -4594,44 +4638,47 @@ function synDegree(){let m={};try{m=apMe()}catch(e){}const c=m.course||'',r=m.ro
   return({ug:'B.A./B.Sc. in Psychology',pg:'M.A./M.Sc. in Psychology',rci:'M.Phil. in Clinical Psychology',pdcp:'Professional Diploma in Clinical Psychology',mbbs:'MBBS',nursing:'B.Sc. Nursing'})[c]||''}
 /* Yellow [ ] gaps still left in the synopsis document (0 when it is complete, -1 when it was deleted). */
 function synGaps(o){const id=((wGet(o||studyGet()).C8)||{}).syn;if(!id)return -1;const d=docsGet().find(x=>x.id===id);if(!d)return -1;return(String(d.body||'').match(/class="draft-ph"/g)||[]).length}
-function synBuild(){const hi=studyHi(),o=studyGet(),d=o.idea||{},ds=o.design||{},w=wGet(o),f=synFront(o);
-  if(!String(d.topic||'').trim()){showToast(hi?'पहले Stage A में research question लिखें':'Write the research question in Stage A first');return}
+function synParts(o){o=o||studyGet();const d=o.idea||{},ds=o.design||{},w=wGet(o),f=synFront(o);
   const ph=t=>'<span class="draft-ph" style="background:#fff4c2">['+escHTML(t)+']</span>',P=t=>'<p>'+t+'</p>',e=escHTML;
   const vars=(ds.vars||[]).filter(v=>v.name),hyp=String(ds.hyp||'').split('\n').map(x=>x.trim()).filter(Boolean);
   let scl=[];try{scl=SCALES}catch(x){}
   const th=wThemes(o),notes=((w.B5||{}).notes)||{},prob=String((w.A2||{}).text||'').trim(),gap=String((o.gap||{}).text||'').trim();
   let st={};try{st=studySuggestTest()||{}}catch(x){}
-  const h=[];
-  h.push('<div data-synopsis="1" style="text-align:center"><h1>'+e(f.title||d.topic)+'</h1><p>Synopsis submitted for the degree of '+(f.degree?e(f.degree):synDegree()?e(synDegree()):ph('degree, e.g. M.A. in Psychology'))+'</p><p>by<br><b>'+(f.student?e(f.student):ph('student name'))+'</b></p><p>Under the supervision of<br><b>'+(f.sup?e(f.sup):ph('supervisor name, designation'))+'</b></p><p>'+(f.dept?e(f.dept):ph('department'))+'<br>'+(f.univ?e(f.univ):ph('university, city'))+'<br>'+(f.year||new Date().getFullYear())+'</p></div>');
-  h.push('<h2>1. Introduction</h2>'+(prob?prob.split(/\n{2,}/).map(p=>P(e(p))).join(''):P(ph('background of the problem, from wide to narrow: the topic, the field, India, the specific problem'))));
-  h.push('<h2>2. Need and rationale of the study</h2>'+P(gap?e(gap):ph('the research gap and what this study adds')));
+  const B={};
+  B.cover='<div data-synopsis="1" style="text-align:center"><h1>'+e(f.title||d.topic)+'</h1><p>Synopsis submitted for the degree of '+(f.degree?e(f.degree):synDegree()?e(synDegree()):ph('degree, e.g. M.A. in Psychology'))+'</p><p>by<br><b>'+(f.student?e(f.student):ph('student name'))+'</b></p><p>Under the supervision of<br><b>'+(f.sup?e(f.sup):ph('supervisor name, designation'))+'</b></p><p>'+(f.dept?e(f.dept):ph('department'))+'<br>'+(f.univ?e(f.univ):ph('university, city'))+'<br>'+(f.year||new Date().getFullYear())+'</p></div>';
+  B.intro=(prob?prob.split(/\n{2,}/).map(p=>P(e(p))).join(''):P(ph('background of the problem, from wide to narrow: the topic, the field, India, the specific problem')));
+  B.rationale=P(gap?e(gap):ph('the research gap and what this study adds'));
   const tk=Object.keys(th);
-  h.push('<h2>3. Review of literature</h2>'+(tk.length?tk.map(t=>'<h3>'+e(t)+'</h3>'+P(e(notes[t]||''))+'<ul>'+th[t].map(r=>'<li>'+e(r.paper||'')+(r.finding?': '+e(r.finding):'')+'</li>').join('')+'</ul>').join(''):P(ph('review organised by theme; fill the B3 matrix and B5 theme map to draft this'))));
+  B.review=(tk.length?tk.map(t=>'<h3>'+e(t)+'</h3>'+P(e(notes[t]||''))+'<ul>'+th[t].map(r=>'<li>'+e(r.paper||'')+(r.finding?': '+e(r.finding):'')+'</li>').join('')+'</ul>').join(''):P(ph('review organised by theme; fill the B3 matrix and B5 theme map to draft this')));
   const aim=String(((w.A3)||{}).aim||'').trim(),obj=hyp.map(x=>{let t=x.replace(/^H\d+[:.]\s*/,'').replace(/\.$/,'');return'To examine whether '+t.charAt(0).toLowerCase()+t.slice(1)+'.'});
-  h.push('<h2>4. Research question and objectives</h2>'+P('<b>Research question.</b> '+e(d.topic))+(aim?P('<b>Aim.</b> '+e(aim)):'')+(obj.length?'<p><b>Objectives.</b></p><ol>'+obj.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>':P(ph('numbered objectives, one per thing the study will find out'))));
-  h.push('<h2>5. Hypotheses</h2>'+(hyp.length?'<ol>'+hyp.map(x=>'<li>'+e(x.replace(/^H\d+[:.]\s*/,''))+'</li>').join('')+'</ol>':P(ph('hypotheses, only for confirmatory studies; write "exploratory study, no hypotheses" otherwise'))));
-  h.push('<h2>6. Methodology</h2><h3>6.1 Research design</h3>'+P(ds.type?e(studyDesignShort(ds.type,true))+'.':ph('research design')));
-  h.push('<h3>6.2 Population, sample and sampling</h3>'+P((ds.pop?e(ds.pop)+'. ':ph('population and setting')+' ')+(ds.sampling?'Sampling: '+e(ds.sampling)+'. ':ph('sampling method')+' ')+(ds.n?'Planned sample size: '+e(String(ds.n))+'. '+(ssComplete(ds)?e(ssDraftText(ds)):ph('how the sample size was decided')):ph('sample size and how it was decided'))));
-  h.push('<h3>6.3 Variables and tools</h3>'+(vars.length?'<ul>'+vars.map(v=>{const x=v.scale&&v.scale!=='own'&&v.scale!=='instr'?scl.find(s=>s.id===v.scale):null;return'<li><b>'+e(v.name)+'</b> ('+e(studyRoleLabel(v.role))+'): '+(x?e(x.name+' ('+x.short+')'):v.scale==='instr'?'instrument or laboratory method (brand, model, calibration to be stated)':v.scale==='own'?'questions developed for this study':(v.type==='category'||v.type==='yesno'||v.role==='group'||v.role==='covariate')?'one background question'+(v.levels?' ('+e(v.levels)+')':''):ph('tool'))+'</li>'}).join('')+'</ul>':P(ph('variables and the tools that measure them'))));
+  B.objectives=P('<b>Research question.</b> '+e(d.topic))+(aim?P('<b>Aim.</b> '+e(aim)):'')+(obj.length?'<p><b>Objectives.</b></p><ol>'+obj.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>':P(ph('numbered objectives, one per thing the study will find out')));
+  B.hypotheses=(hyp.length?'<ol>'+hyp.map(x=>'<li>'+e(x.replace(/^H\d+[:.]\s*/,''))+'</li>').join('')+'</ol>':P(ph('hypotheses, only for confirmatory studies; write "exploratory study, no hypotheses" otherwise')));
+  B.design=P(ds.type?e(studyDesignShort(ds.type,true))+'.':ph('research design'));
+  B.sample=P((ds.pop?e(ds.pop)+'. ':ph('population and setting')+' ')+(ds.sampling?'Sampling: '+e(ds.sampling)+'. ':ph('sampling method')+' ')+(ds.n?'Planned sample size: '+e(String(ds.n))+'. '+(ssComplete(ds)?e(ssDraftText(ds)):ph('how the sample size was decided')):ph('sample size and how it was decided')));
+  B.tools=(vars.length?'<ul>'+vars.map(v=>{const x=v.scale&&v.scale!=='own'&&v.scale!=='instr'?scl.find(s=>s.id===v.scale):null;return'<li><b>'+e(v.name)+'</b> ('+e(studyRoleLabel(v.role))+'): '+(x?e(x.name+' ('+x.short+')'):v.scale==='instr'?'instrument or laboratory method (brand, model, calibration to be stated)':v.scale==='own'?'questions developed for this study':(v.type==='category'||v.type==='yesno'||v.role==='group'||v.role==='covariate')?'one background question'+(v.levels?' ('+e(v.levels)+')':''):ph('tool'))+'</li>'}).join('')+'</ul>':P(ph('variables and the tools that measure them')));
   const rec=String(((w.C2)||{}).rec||'').trim();let nq=0;try{if(o.qn&&o.qn.built)nq=qnItems().length}catch(x){}
-  h.push('<h3>6.4 Procedure</h3>'+P(ph('permission from the institutions')+' '+(rec?'Participants will be approached '+e(rec.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase()))+'. ':ph('how and where participants will be approached')+' ')+'Each participant will first read the information sheet and give consent'+(nq?', and will then answer the questionnaire ('+nq+' questions)':'')+'. '+ph('time per participant')));
+  B.procedure=P(ph('permission from the institutions')+' '+(rec?'Participants will be approached '+e(rec.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase()))+'. ':ph('how and where participants will be approached')+' ')+'Each participant will first read the information sheet and give consent'+(nq?', and will then answer the questionnaire ('+nq+' questions)':'')+'. '+ph('time per participant'));
   const ap=logRows(o,'aplan').filter(r=>r.kind==='Main'&&r.test&&String(r.h||'').trim());
-  h.push('<h3>6.5 Statistical analysis</h3>'+(ap.length?'<ul>'+ap.map(r=>'<li>'+e(String(r.h).replace(/:.*/,'').slice(0,6))+': '+e(r.test)+(r.dv?' on '+e(r.dv):'')+(r.es&&r.es!=='Not applicable'?', reported with '+e(r.es)+' and its 95% confidence interval':'')+(r.miss&&r.miss!=='Not applicable'?'; missing answers: '+e(r.miss.charAt(0).toLowerCase()+r.miss.slice(1)):'')+'.</li>').join('')+'</ul>'+P('Analyses will be run in '+ph('software')+'.'):P((st&&st.name?'The main analysis planned is '+e(st.name)+'. ':'')+ph('tests for each hypothesis, effect sizes, software'))));
+  B.analysis=(ap.length?'<ul>'+ap.map(r=>'<li>'+e(String(r.h).replace(/:.*/,'').slice(0,6))+': '+e(r.test)+(r.dv?' on '+e(r.dv):'')+(r.es&&r.es!=='Not applicable'?', reported with '+e(r.es)+' and its 95% confidence interval':'')+(r.miss&&r.miss!=='Not applicable'?'; missing answers: '+e(r.miss.charAt(0).toLowerCase()+r.miss.slice(1)):'')+'.</li>').join('')+'</ul>'+P('Analyses will be run in '+ph('software')+'.'):P((st&&st.name?'The main analysis planned is '+e(st.name)+'. ':'')+ph('tests for each hypothesis, effect sizes, software')));
   let eth='';try{eth=ethicsDraftSentence()}catch(x){}
   const f7=(w.F7)||{};
-  h.push('<h2>7. Ethical considerations</h2>'+P((eth?e(eth)+' ':'')+'Taking part will be voluntary. Each participant will give informed consent after reading an information sheet, and may withdraw at any time without giving a reason. Names will not be recorded on the data sheets, and results will be reported only for the group. '+(f7.where||f7.keep?'The data will be stored '+e(String(f7.where||'').trim()||'[where]')+(f7.keep?' and kept for '+e(String(f7.keep).trim()):'')+'.':ph('where the data will be stored and for how long'))));
-  h.push('<h2>8. Tentative chapterisation</h2><ol><li>Introduction</li><li>Review of Literature</li><li>Methodology</li><li>Results</li><li>Discussion</li><li>Summary and Conclusion</li></ol>');
+  B.ethics=P((eth?e(eth)+' ':'')+'Taking part will be voluntary. Each participant will give informed consent after reading an information sheet, and may withdraw at any time without giving a reason. Names will not be recorded on the data sheets, and results will be reported only for the group. '+(f7.where||f7.keep?'The data will be stored '+e(String(f7.where||'').trim()||'[where]')+(f7.keep?' and kept for '+e(String(f7.keep).trim()):'')+'.':ph('where the data will be stored and for how long')));
+  B.chapters='<ol><li>Introduction</li><li>Review of Literature</li><li>Methodology</li><li>Results</li><li>Discussion</li><li>Summary and Conclusion</li></ol>';
   const tp=dgPlanRows(o);
-  h.push('<h2>9. Time plan</h2>'+(tp.length?'<table><tr><th>Stage</th><th>Months</th></tr>'+tp.map(r=>'<tr><td>'+e(DG_STAGE_EN[r.s]||r.s)+'</td><td>'+r.a+(r.d>1?'–'+(r.a+r.d-1):'')+'</td></tr>').join('')+'</table>':P(ph('months for review, tool preparation, ethics approval, data collection, analysis, writing'))));
+  B.timeline=(tp.length?'<table><tr><th>Stage</th><th>Months</th></tr>'+tp.map(r=>'<tr><td>'+e(DG_STAGE_EN[r.s]||r.s)+'</td><td>'+r.a+(r.d>1?'–'+(r.a+r.d-1):'')+'</td></tr>').join('')+'</table>':P(ph('months for review, tool preparation, ethics approval, data collection, analysis, writing')));
   let lib=[];try{lib=citGetLib()}catch(x){}
-  if(lib.length){const stl=(document.getElementById('citStyle')||{}).value||'apa',meta=CIT_STYLES[stl]||CIT_STYLES.apa;let it=lib.map((dd,i)=>({d:dd,n:i+1}));if(!meta.numbered)it.sort((a,b)=>citLastName(a.d.author).localeCompare(citLastName(b.d.author),'en',{sensitivity:'base'}));h.push('<h2>References</h2>'+citBibHTML(it,Object.assign({},meta,{head:''}),stl).replace(/^<p class="ref-head"[^]*?<\/p>/,''))}
-  else h.push('<h2>References</h2>'+P(ph('APA 7th edition; insert the reference list from the Citation Manager')));
+  if(lib.length){const stl=(document.getElementById('citStyle')||{}).value||'apa',meta=CIT_STYLES[stl]||CIT_STYLES.apa;let it=lib.map((dd,i)=>({d:dd,n:i+1}));if(!meta.numbered)it.sort((a,b)=>citLastName(a.d.author).localeCompare(citLastName(b.d.author),'en',{sensitivity:'base'}));B.references=(citBibHTML(it,Object.assign({},meta,{head:''}),stl).replace(/^<p class="ref-head"[^]*?<\/p>/,''))}
+  else B.references=P(ph('APA 7th edition; insert the reference list from the Citation Manager'));
+  B.aim=aim;B.hyp=hyp;B.obj=obj;B.vars=vars;B.ap=ap;return B}
+function synBuild(){const hi=studyHi(),o=studyGet(),d=o.idea||{},ds=o.design||{},w=wGet(o),f=synFront(o);
+  if(!String(d.topic||'').trim()){showToast(hi?'पहले Stage A में research question लिखें':'Write the research question in Stage A first');return}
+  const B=synParts(o);
+  const h=[B.cover,'<h2>1. Introduction</h2>'+B.intro,'<h2>2. Need and rationale of the study</h2>'+B.rationale,'<h2>3. Review of literature</h2>'+B.review,'<h2>4. Research question and objectives</h2>'+B.objectives,'<h2>5. Hypotheses</h2>'+B.hypotheses,'<h2>6. Methodology</h2><h3>6.1 Research design</h3>'+B.design,'<h3>6.2 Population, sample and sampling</h3>'+B.sample,'<h3>6.3 Variables and tools</h3>'+B.tools,'<h3>6.4 Procedure</h3>'+B.procedure,'<h3>6.5 Statistical analysis</h3>'+B.analysis,'<h2>7. Ethical considerations</h2>'+B.ethics,'<h2>8. Tentative chapterisation</h2>'+B.chapters,'<h2>9. Time plan</h2>'+B.timeline,'<h2>References</h2>'+B.references];
   const id=docCreateWith('Synopsis: '+String(f.title||d.topic).slice(0,60),h.join(''));
   const o2=studyGet();o2.write=o2.write||{};o2.write.C8=Object.assign({},o2.write.C8||{},{syn:id,synAt:Date.now()});studySet(o2);
   try{document.getElementById('subDlg').close()}catch(x){}
   synShowEditor();
-  showToast(hi?'Synopsis नए document में बना। पीले [ ] वाली जगहें भरें ✓':'Synopsis made in a new document. Fill the yellow [ ] gaps ✓')}
-function synShowEditor(){try{if(apHomeIs())apHomeHide()}catch(e){}try{const ed=document.getElementById('editor');ed.scrollIntoView({block:'start',behavior:'smooth'});const g=ed.querySelector('.draft-ph');if(g)setTimeout(()=>g.scrollIntoView({block:'center',behavior:'smooth'}),400)}catch(e){}}
+  showToast(hi?'Synopsis नए document में बना। पीले [ ] वाली जगहें भरें ✓':'Synopsis made in a new document. Fill the yellow [ ] gaps ✓')}function synShowEditor(){try{if(apHomeIs())apHomeHide()}catch(e){}try{const ed=document.getElementById('editor');ed.scrollIntoView({block:'start',behavior:'smooth'});const g=ed.querySelector('.draft-ph');if(g)setTimeout(()=>g.scrollIntoView({block:'center',behavior:'smooth'}),400)}catch(e){}}
 function synOpen(){const id=((wGet(studyGet()).C8)||{}).syn;if(!id||!docsGet().some(d=>d.id===id)){synBuild();return}try{document.getElementById('subDlg').close()}catch(e){}docSwitch(id);synShowEditor()}
 /* Jump to the next yellow gap in the open document. */
 function synNextGap(){const gs=[...editor.querySelectorAll('.draft-ph')];if(!gs.length){showToast(studyHi()?'इस document में कोई पीली जगह नहीं बची ✓':'No yellow gaps left in this document ✓');return}
@@ -4659,7 +4706,7 @@ function wExtra2HTML(id,o){const hi=studyHi(),L=(en,h)=>hi?h:en,w=wGet(o),box=(o
   if(id==='C8'){const c=w.C8||{},f=c.front||{},inp=(k,lab,ph)=>'<label class="desc" style="display:block;margin-top:4px">'+lab+'</label><input type="text" value="'+escAttr(f[k]||'')+'" placeholder="'+escAttr(ph||'')+'" onchange="c8Front(\''+k+'\',this.value)">';
     return box(c8Ok(o),L('Synopsis or protocol','Synopsis या protocol'),'<p class="desc" style="margin:4px 0">'+L('A synopsis is what most Indian universities ask for at registration (common sections, APA). A protocol is the fuller plan an ethics committee or a trial registry needs. Both are made as new documents in this study; your main paper is not touched.','Synopsis ज़्यादातर Indian universities registration पर माँगती हैं (साझा sections, APA)। Protocol वह पूरी योजना है जो ethics committee या trial registry को चाहिए। दोनों इस study में नए documents के रूप में बनते हैं; आपका मुख्य paper नहीं छुआ जाता।')+'</p>'+
      inp('title',L('Title (if different from the question)','Title (अगर सवाल से अलग हो)'))+inp('degree',L('Degree','Degree'),synDegree()||'M.A. in Psychology')+inp('student',L('Student name','Student का नाम'))+inp('sup',L('Supervisor (name, designation)','Supervisor (नाम, पद)'))+inp('dept',L('Department','Department'))+inp('univ',L('University, city','University, शहर'))+
-     '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-purple btn-sm" onclick="synBuild()">📄 '+L('Make the synopsis','Synopsis बनाएँ')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="protoBuildDoc()">📋 '+L('Protocol for the ethics committee','Ethics committee के लिए protocol')+'</button></div>'+
+     '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-purple btn-sm" onclick="synBuild()">📄 '+L('Make the synopsis','Synopsis बनाएँ')+'</button><button type="button" class="btn btn-purple btn-sm" onclick="try{document.getElementById(\'subDlg\').close()}catch(e){}synwOpen()">📝 '+L('Synopsis writer','Synopsis writer')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="protoBuildDoc()">📋 '+L('Protocol for the ethics committee','Ethics committee के लिए protocol')+'</button></div>'+
      dgPlanHTML(o)+(c.syn?'<p class="desc" style="margin:6px 0 0">'+L('Synopsis made on ','Synopsis बना: ')+new Date(c.synAt).toLocaleDateString()+'. '+(synGaps(o)>0?L(synGaps(o)+' yellow [ ] gap'+(synGaps(o)===1?'':'s')+' still to fill. This step is done when none are left.',synGaps(o)+' पीली [ ] जगहें अभी भरनी हैं। कोई जगह बाक़ी न रहे, तब यह कदम पूरा होगा।'):synGaps(o)<0?L('The synopsis document was deleted; make it again.','Synopsis का document हटा दिया गया; फिर से बनाएँ।'):L('No gaps left ✓','कोई जगह बाक़ी नहीं ✓'))+' <a href="#" onclick="synOpen();return false">'+L('Open it','खोलें')+'</a></p>':''))}
   if(id==='F1'){const f=(w.F1||{}).done||{},row=(k,t,act,btn)=>'<div style="display:flex;gap:8px;align-items:center;margin:5px 0;font-size:14px"><input type="checkbox"'+(f[k]?' checked':'')+' onchange="f1Tick(\''+k+'\',this.checked)"><span style="flex:1">'+t+'</span><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close();'+act+'">'+btn+'</button></div>';
     return box(f1Ok(o),L('Integrity checks','ईमानदारी की जाँच'),'<p class="desc" style="margin:4px 0">'+L('Run each check on the finished book, fix what it finds, then tick it.','पूरी किताब पर हर जाँच चलाएँ, जो मिले उसे ठीक करें, फिर tick करें।')+'</p>'+
@@ -5400,7 +5447,13 @@ const PACKS_BUILTIN=[
   note:'The core most universities share. Your own university may order or name them differently; check its format.',
   style:'apa',abstractMax:0,
   synopsis:['Title','Introduction','Rationale','Review of literature','Research gap','Objectives','Hypotheses','Method','Sample','Tools','Procedure','Statistical analysis','References'],
-  chapters:['Introduction','Review of literature','Method','Results','Discussion','Summary and conclusion','References','Appendices'],docs:[]}];
+  chapters:['Introduction','Review of literature','Method','Results','Discussion','Summary and conclusion','References','Appendices'],docs:[]},
+ {id:'in-med-pg-synopsis',name:'Indian medical PG synopsis (MD/MS, outline)',ver:'1',checked:'',verified:false,
+  src:'Outline made by Appuscholar on 8 Dec 2026 from sections Indian medical PG synopses commonly use; not yet checked against a university format',
+  note:'Check it against your own university\'s format; your format wins.',
+  style:'vancouver',abstractMax:250,
+  synopsis:['Title','Structured summary | 250','Introduction','Review of literature','Aim and objectives','Methodology','Ethical considerations','Expected outcomes and limitations','Time plan','Budget','References'],
+  chapters:['Introduction','Aims and objectives','Review of literature','Materials and methods','Results','Discussion','Summary and conclusion','Bibliography','Annexures'],docs:[]}];
 function packsCustom(){try{const a=JSON.parse(LS.get('appu_packs')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function packsAll(){return PACKS_BUILTIN.concat(packsCustom())}
 function packGet(o){o=o||studyGet();const id=o.pack;return id?packsAll().find(p=>p.id===id)||null:null}
@@ -20924,8 +20977,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=151;
-const APP_BUILD='2026.12.08a';
+const APP_VERSION=152;
+const APP_BUILD='2026.12.08b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26894,6 +26947,219 @@ function fbNudge(){try{const today=new Date().toISOString().slice(0,10);let days
   let n=document.getElementById('fbNudge');if(!n){n=document.createElement('div');n.id='fbNudge';n.setAttribute('role','status');document.body.appendChild(n)}
   n.innerHTML='<span>'+escHTML(fbL('How is the beta going for you?','Beta आपके लिए कैसा चल रहा है?'))+'</span><button type="button" class="btn btn-purple btn-sm" onclick="document.getElementById(\'fbNudge\').remove();fbOpen()">'+escHTML(fbL('Tell us','बताएँ'))+'</button><button type="button" class="btn btn-ghost btn-sm" aria-label="'+escAttr(fbL('Close','बंद करें'))+'" onclick="document.getElementById(\'fbNudge\').remove()">✕</button>'}catch(e){}}
 setTimeout(()=>{try{fbNudge()}catch(e){}},4000);
+
+/* ============ Version 152: the synopsis writer ============
+   A pane beside the draft that works on the synopsis document made by synBuild (C8). The format is the
+   study's rule pack (its synopsis section list; "Heading | 500" sets a word limit) or the Indian common core.
+   The student writes every sentence. The pane counts words per section, lists what is missing, runs the
+   checks a research or ethics committee would make, and builds the research matrix (objective, hypothesis,
+   variables, tool, analysis; idea from Larsen and Pettenella, "Research synopsis writing", Univ. of Padova).
+   Committee-style wording: idea from a synopsis kit by M. Awalekar; section lengths: suggested ranges from a
+   synopsis guide on anushram.com; no text copied. Nothing here is sent anywhere. */
+const SYN_SEC=[
+ ['title','Title','शीर्षक',20,/^(title|शीर्षक)/i],
+ ['summary','Structured summary','संरचित सारांश',250,/summary|abstract|सारांश/i],
+ ['problem','Statement of the problem','समस्या का कथन',120,/statement of (the )?problem|problem statement|समस्या/i],
+ ['rationale','Need and rationale','आवश्यकता और औचित्य',250,/need|rationale|justification|significance|research gap|औचित्य|आवश्यकता|अंतराल/i],
+ ['intro','Introduction','प्रस्तावना',500,/introduction|background|प्रस्तावना|पृष्ठभूमि/i],
+ ['review','Review of literature','साहित्य समीक्षा',1000,/review of (the )?literature|literature review|साहित्य/i],
+ ['objectives','Aim and objectives','उद्देश्य',150,/objective|^aims?\b|research question|उद्देश्य/i],
+ ['hypotheses','Hypotheses','परिकल्पनाएँ',120,/hypothes|परिकल्पना/i],
+ ['sample','Sample','Sample',0,/^(population|sample|participants)/i],
+ ['tools','Tools','Tools',0,/^(variables|tools|measures|instruments)/i],
+ ['procedure','Procedure','प्रक्रिया',0,/^procedure|प्रक्रिया/i],
+ ['analysis','Statistical analysis','सांख्यिकीय विश्लेषण',0,/statistic|analysis|विश्लेषण/i],
+ ['method','Methodology','शोध-विधि',1000,/method|materials|विधि/i],
+ ['ethics','Ethical considerations','नैतिक पक्ष',150,/ethic|नैतिक/i],
+ ['outcomes','Expected outcomes and limitations','अपेक्षित परिणाम और सीमाएँ',250,/expected|limitation|सीमा/i],
+ ['chapters','Tentative chapterisation','अध्याय योजना',0,/chapter|अध्याय/i],
+ ['timeline','Time plan','समय योजना',0,/time ?plan|timeline|work plan|समय/i],
+ ['budget','Budget','बजट',0,/budget|बजट/i],
+ ['references','References','संदर्भ',0,/reference|bibliograph|संदर्भ/i]];
+const SYN_NOTE={
+ title:['Names the variables, the people and the place. 10–20 words. No question marks, no "A study of".','Variables, लोग और जगह का नाम। 10–20 शब्द। सवाल का निशान नहीं, "A study of" नहीं।'],
+ intro:['Goes from the wide topic to your exact problem, with sources. Not a textbook chapter.','चौड़े विषय से आपकी ठीक समस्या तक, स्रोतों के साथ। Textbook का chapter नहीं।'],
+ problem:['Three to six lines: what is not known, for whom, and where.','तीन से छह पंक्तियाँ: क्या पता नहीं है, किनके बारे में, और कहाँ।'],
+ rationale:['Why anyone should approve this: the gap in studies, the use in practice, and why your place or group differs.','कोई इसे मंज़ूरी क्यों दे: studies में gap, काम में उपयोग, और आपकी जगह या group अलग क्यों है।'],
+ review:['Grouped by theme, not one paragraph per paper. Each theme says what studies agree on, where they differ, and ends with the gap.','विषय के हिसाब से, हर paper पर अलग paragraph नहीं। हर विषय बताए कि studies किस पर सहमत हैं, कहाँ अलग हैं, और अंत में gap।'],
+ objectives:['One aim. Three to five objectives, each a thing you will measure, compare or examine, each with a matching analysis. "To know" and "to understand" are not measurable.','एक aim। तीन से पाँच objectives, हर एक कुछ ऐसा जिसे आप मापेंगे, तुलना करेंगे या जाँचेंगे, और हर एक का अपना analysis। "To know" और "to understand" मापे नहीं जा सकते।'],
+ hypotheses:['One per objective that tests something. Names the variables. Write "exploratory study, no hypotheses" if none.','हर उस objective के लिए एक जो कुछ जाँचता है। Variables के नाम हों। न हों तो लिखें "exploratory study, no hypotheses"।'],
+ method:['Design, setting and duration, population, inclusion and exclusion, sample size with its working, tools, procedure, analysis. Say why this design fits here; cite a source instead of copying textbook definitions.','Design, जगह और अवधि, population, inclusion और exclusion, sample size और उसकी गणना, tools, procedure, analysis। बताएँ कि यह design यहाँ क्यों ठीक है; textbook की परिभाषा न लिखें, स्रोत दें।'],
+ sample:['Who, from where, how chosen, how many and how that number was reached, plus the allowance for drop-outs.','कौन, कहाँ से, कैसे चुने, कितने, वह संख्या कैसे निकली, और drop-out के लिए कितने ज़्यादा।'],
+ tools:['Each variable with the tool that measures it, its source, and its reliability where known.','हर variable के साथ उसे मापने वाला tool, उसका स्रोत, और पता हो तो उसकी reliability।'],
+ analysis:['Name each test and the variable it applies to. "Appropriate tests will be used" is sent back.','हर test का नाम और वह किस variable पर लगेगा। "Appropriate tests will be used" लिखने पर synopsis लौट आती है।'],
+ ethics:['Consent in a language the participant reads, the right to withdraw, confidentiality, data storage, and the committee status.','Participant जो भाषा पढ़ता है उसमें consent, बीच में छोड़ने का अधिकार, गोपनीयता, data कहाँ रहेगा, और committee की स्थिति।'],
+ outcomes:['What you expect to find out and who can use it. Limitations: what the study will not cover, not only "lack of time".','आप क्या पता लगाने की उम्मीद करते हैं और कौन उसका उपयोग कर सकता है। सीमाएँ: study क्या नहीं देखेगी, सिर्फ़ "समय की कमी" नहीं।'],
+ timeline:['Months for each stage: review, tools, ethics approval, data collection, analysis, writing.','हर stage के महीने: review, tools, ethics approval, data collection, analysis, लेखन।'],
+ references:['One style throughout. Every citation in the text is in the list, and every entry in the list is cited.','पूरे में एक ही style। Text का हर citation सूची में हो, और सूची की हर entry text में cited हो।']};
+function synwL(en,hi){return studyHi()?hi:en}
+function synSecId(name){const t=String(name||'').replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').trim();for(const s of SYN_SEC)if(s[4].test(t))return s[0];return'other'}
+function synwFmt(o){o=o||studyGet();const p=packGet(o),core=PACKS_BUILTIN.find(x=>x.id==='in-psych-synopsis');
+  const use=(p&&(p.synopsis||[]).length)?p:core;
+  const secs=use.synopsis.map(line=>{const m=String(line).split('|'),name=m[0].trim(),lim=parseInt((m[1]||'').trim(),10),id=synSecId(name),def=SYN_SEC.find(s=>s[0]===id);
+    return{name:name,id:id,max:lim>0?lim:(def?def[3]:0),own:lim>0}});
+  return{pack:use,name:use.name,style:use.style||'apa',secs:secs,core:use.id==='in-psych-synopsis'}}
+function synwDocId(o){return((wGet(o||studyGet()).C8)||{}).syn||''}
+function synwHTML(){const id=synwDocId();if(!id)return'';try{if(docCurrentId()===id)return getEditorHTML()}catch(e){}const d=docsGet().find(x=>x.id===id);return d?String(d.body||''):''}
+function synwWords(el){const c=el.cloneNode(true);c.querySelectorAll('.draft-ph').forEach(x=>x.remove());return(c.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[]).length}
+/* Split the synopsis document into its headed parts. */
+function synwParts(html){const t=document.createElement('template');t.innerHTML=html||'';const root=t.content,out=[];let cur=null;
+  const cover=root.querySelector('[data-synopsis]');if(cover){const h=cover.querySelector('h1');out.push({name:h?h.textContent.trim():'',lvl:0,id:'title',nodes:[cover],title:true})}
+  [...root.childNodes].forEach(n=>{if(cover&&n===cover)return;if(n.nodeType===1&&/^H[1-3]$/.test(n.tagName)){cur={name:n.textContent.trim(),lvl:+n.tagName[1],id:synSecId(n.textContent),nodes:[],head:n};out.push(cur)}else if(cur)cur.nodes.push(n)});
+  out.forEach((p,i)=>{if(p.title){p.words=synwWords(p.nodes[0].querySelector('h1')||p.nodes[0]);p.gaps=p.nodes[0].querySelectorAll('.draft-ph').length;return}
+    const box=document.createElement('div');p.nodes.forEach(n=>box.appendChild(n.cloneNode(true)));
+    for(let j=i+1;j<out.length&&out[j].lvl>p.lvl;j++){const h=document.createElement(out[j].head.tagName);h.textContent=out[j].name;box.appendChild(h);out[j].nodes.forEach(n=>box.appendChild(n.cloneNode(true)))}
+    p.box=box;p.text=box.textContent;p.words=synwWords(box);p.gaps=box.querySelectorAll('.draft-ph').length});
+  return out}
+function synwFind(parts,sec){const n=sec.name.toLowerCase().replace(/\s+/g,' ');
+  return parts.find(p=>p.name.toLowerCase().replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').startsWith(n))||(sec.id!=='other'?parts.find(p=>p.id===sec.id):null)}
+/* ---------- the committee's comments, checked by code ---------- */
+function synwChecks(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},w=wGet(o),c8=w.C8||{},B=synParts(o),hi=studyHi(),L=synwL;
+  const html=synwHTML(),parts=synwParts(html),all=parts.map(p=>p.title?'':(p.name+'\n'+(p.text||''))).join('\n'),fmt=synwFmt(o),R=[];
+  const sec=id=>parts.find(p=>p.id===id),txt=id=>{const p=sec(id);return p?String(p.text||''):''};
+  const add=(ok,c,m,f,det)=>R.push({ok:ok,c:c,m:m,f:f,det:det||''});
+  // 1 sample size
+  const n=parseInt(ds.n,10)||0,samp=txt('sample')+' '+txt('method');
+  const round=/\b(50|100|150|200|250|300|400|500)\b/.test(samp)&&!/power|calculat|formula|g\s?\*?\s?power|cochran|effect size/i.test(samp);
+  add(!!n&&ssComplete(ds)&&!round,L('"Sample size not justified"','"Sample size का औचित्य नहीं"'),L('No working, no source for the values, or a round number such as 100.','कोई गणना नहीं, मानों का स्रोत नहीं, या 100 जैसी गोल संख्या।'),L('Use the sample-size calculator and "Use in my study plan", or write the reason (pilot, qualitative, fixed by the university). Add the drop-out allowance.','Sample-size calculator चलाकर "मेरी योजना में डालें" दबाएँ, या कारण लिखें (pilot, qualitative, university ने तय की)। Drop-out के लिए अतिरिक्त संख्या जोड़ें।'),!n?L('No sample size in the study plan yet.','Study plan में अभी sample size नहीं है।'):round?L('The synopsis gives a round number without its working.','Synopsis में गोल संख्या है, उसकी गणना नहीं।'):'');
+  // 2 objectives
+  const ob=sec('objectives');let objs=[];if(ob&&ob.box){objs=[...ob.box.querySelectorAll('li')].map(x=>x.textContent.trim());if(!objs.length)objs=String(ob.text).split('\n').map(x=>x.trim()).filter(x=>/^(\d+[.)]\s*)?to\s/i.test(x))}
+  const vague=objs.filter(x=>/^(\d+[.)]\s*)?to\s+(know|understand|study|see|learn|find out about|explore about)\b/i.test(x));
+  const objOk=objs.length>=1&&objs.length<=6&&!vague.length;
+  add(objOk,L('"Objectives not clear"','"Objectives स्पष्ट नहीं"'),L('The aim and objectives say different things, there are too many, or they cannot be measured.','Aim और objectives अलग बातें कहते हैं, बहुत ज़्यादा हैं, या मापे नहीं जा सकते।'),L('One aim, three to five objectives, each starting with measure, compare, assess or examine, each with its own analysis.','एक aim, तीन से पाँच objectives, हर एक measure, compare, assess या examine से शुरू, और हर एक का अपना analysis।'),
+    !objs.length?L('No numbered objectives found in the synopsis.','Synopsis में numbered objectives नहीं मिले।'):objs.length>6?L(objs.length+' objectives; that is too many for one study.',objs.length+' objectives; एक study के लिए बहुत ज़्यादा।'):vague.length?L('Not measurable: ','मापे नहीं जा सकते: ')+vague.map(x=>'"'+x.slice(0,60)+'"').join('; '):'');
+  // 3 variables and tools
+  const vars=(ds.vars||[]).filter(v=>v.name),noTool=vars.filter(v=>!v.scale&&(v.role==='outcome'||v.role==='predictor'||v.role==='mediator'||v.role==='moderator'));
+  add(vars.length>0&&!noTool.length,L('"Outcome not defined"','"Outcome परिभाषित नहीं"'),L('A variable has no tool, no definition or no time point.','किसी variable का tool, परिभाषा या समय तय नहीं।'),L('In the study plan, give every outcome and predictor the scale or instrument that measures it, and say when it is measured.','Study plan में हर outcome और predictor को उसे मापने वाला scale या instrument दें, और बताएँ कब मापा जाएगा।'),!vars.length?L('No variables in the study plan yet.','Study plan में अभी variables नहीं हैं।'):noTool.length?L('No tool for: ','Tool नहीं: ')+noTool.map(v=>v.name).join(', '):'');
+  // 4 feasibility
+  const fe=c8.feas||{},pm=+fe.perMonth||0,mo=+fe.months||0,cap=pm*mo;
+  add(!!(n&&pm&&mo&&cap>=n),L('"Not feasible in the time"','"समय में संभव नहीं"'),L('Too few eligible people can be reached in the months you have.','जितने महीने हैं, उनमें पर्याप्त योग्य लोग नहीं मिल पाएँगे।'),L('Enter below how many eligible people you can reach in a month (from last year\'s register, class lists or the clinic) and the months for data collection. The total must be more than your sample size.','नीचे लिखें कि एक महीने में कितने योग्य लोग मिल सकते हैं (पिछले साल के register, class list या clinic से) और data collection के कितने महीने हैं। कुल संख्या आपके sample size से ज़्यादा होनी चाहिए।'),
+    !(pm&&mo)?L('Not entered yet.','अभी नहीं भरा।'):!n?L('No sample size to compare with.','तुलना के लिए sample size नहीं।'):L(pm+' a month × '+mo+' months = '+cap+' people; sample size '+n+'.','महीने में '+pm+' × '+mo+' महीने = '+cap+' लोग; sample size '+n+'।'));
+  // 5 design against aim
+  const aimT=(String(B.aim||'')+' '+String(d.topic||'')+' '+txt('objectives')).toLowerCase(),t=ds.type||'';let dm='';
+  if(/\b(effect|impact|efficacy|effectiveness|improves?|reduces?|increases?)\b|प्रभाव|असर/.test(aimT)&&['survey','correlational','qualitative'].indexOf(t)>=0)dm=L('The aim speaks of an effect, but a '+studyDesignShort(t)+' shows association, not cause.','Aim असर की बात करता है, पर '+studyDesignShort(t)+' सिर्फ़ संबंध दिखाता है, कारण नहीं।');
+  else if(/\bincidence\b/.test(aimT)&&['cohort','longitudinal'].indexOf(t)<0)dm=L('Incidence needs people followed over time (a cohort or longitudinal design).','Incidence के लिए लोगों को समय के साथ देखना होता है (cohort या longitudinal design)।');
+  else if(/\b(compare|comparison|difference between)\b|तुलना/.test(aimT)&&['correlational'].indexOf(t)>=0)dm=L('The aim compares groups, but the design is correlational.','Aim groups की तुलना करता है, पर design correlational है।');
+  add(!!t&&!dm,L('"Design does not match the aim"','"Design aim से मेल नहीं खाता"'),L('The design cannot answer the question the aim asks.','Design उस सवाल का जवाब नहीं दे सकता जो aim पूछता है।'),L('Pick the design from the question, not from what is easiest; or change the aim\'s wording to what the design can show.','Design सवाल से चुनें, आसानी से नहीं; या aim के शब्द वैसे करें जो design दिखा सकता है।'),!t?L('No design chosen in the study plan yet.','Study plan में अभी design नहीं चुना।'):dm);
+  // 6 consent
+  let em=[];try{em=ethicsState(o).miss||[]}catch(e){}const et=txt('ethics').toLowerCase(),need=[];
+  if(!/consent|सहमति/.test(et))need.push(L('consent','सहमति'));if(!/withdraw|छोड़/.test(et))need.push(L('right to withdraw','छोड़ने का अधिकार'));if(!/confidential|anonym|गोपनीय|नाम नहीं/.test(et))need.push(L('confidentiality','गोपनीयता'));
+  add(!!sec('ethics')&&!need.length&&!em.length,L('"Consent form inadequate"','"Consent form अधूरा"'),L('Only English, jargon, or no mention of the right to withdraw.','सिर्फ़ English, कठिन शब्द, या छोड़ने के अधिकार का ज़िक्र नहीं।'),L('Use the Ethics package for the consent form in simple language and in the participants\' language; state risks, benefits, confidentiality and withdrawal.','Ethics package से consent form सरल भाषा में और participants की भाषा में बनाएँ; जोखिम, लाभ, गोपनीयता और छोड़ने का अधिकार लिखें।'),(!sec('ethics')?L('No ethics section in the synopsis. ','Synopsis में ethics section नहीं। '):'')+(need.length?L('Not mentioned: ','ज़िक्र नहीं: ')+need.join(', ')+'. ':'')+(em.length?L('Ethics record still needs: ','Ethics record में अभी चाहिए: ')+em.join(', ')+'.':''));
+  // 7 statistics
+  const an=txt('analysis')||txt('method'),named=/t[- ]?test|anova|ancova|chi[- ]?square|correlation|regression|mann[- ]?whitney|wilcoxon|kruskal|friedman|pearson|spearman|thematic|logistic|mixed[- ]model|factor analysis|descriptive/i.test(an),vagueS=/appropriate (statistical )?tests?|suitable (statistical )?(tests?|methods?)|statistical tests will be (applied|used)/i.test(an);
+  add(named&&!vagueS,L('"Statistics plan vague"','"Statistics की योजना अस्पष्ट"'),L('"Appropriate statistical tests will be used", with no test named.','"Appropriate statistical tests will be used", किसी test का नाम नहीं।'),L('Name each test and the variable it applies to. The analysis plan in Stage C does this for each hypothesis.','हर test का नाम और उसका variable लिखें। Stage C की analysis योजना हर hypothesis के लिए यही करती है।'),vagueS?L('The synopsis says "appropriate tests".','Synopsis में "appropriate tests" लिखा है।'):!named?L('No test is named in the analysis section.','Analysis section में किसी test का नाम नहीं।'):'');
+  // 8 review as a list
+  const rv=sec('review');let run=0,maxRun=0;if(rv&&rv.box){[...rv.box.querySelectorAll('p,li')].forEach(p=>{if(/^[A-Z][A-Za-z'’-]+(\s+(et al\.?|and|&)\s*[A-Z]?[A-Za-z'’-]*)?\s*\(?\s*(19|20)\d{2}/.test(p.textContent.trim())){run++;maxRun=Math.max(maxRun,run)}else run=0})}
+  add(!!rv&&rv.words>=50&&maxRun<3,L('"Review of literature is a list"','"Review of literature एक सूची है"'),L('One paragraph per paper, no synthesis.','हर paper का अलग paragraph, कोई जोड़ नहीं।'),L('Group the studies by theme; in each theme say what they agree on and where they differ; end with the gap your study fills. My papers and the theme map help.','Studies को विषय के हिसाब से रखें; हर विषय में बताएँ वे किस पर सहमत हैं और कहाँ अलग; अंत में वह gap जो आपकी study भरती है। My papers और theme map मदद करते हैं।'),!rv?L('No review section yet.','अभी review section नहीं।'):rv.words<50?L('The review has fewer than 50 words of your own.','Review में आपके अपने 50 से कम शब्द हैं।'):maxRun>=3?L(maxRun+' paragraphs in a row start with an author and year.','लगातार '+maxRun+' paragraphs author और साल से शुरू होते हैं।'):'');
+  // 9 references
+  const refP=sec('references'),refT=refP?String(refP.text||''):'',body=parts.filter(p=>p!==refP&&!p.title).map(p=>p.text||'').join('\n');
+  const cites=[],re=/([A-Z][A-Za-z'’-]+)(?:\s+(?:et al\.?|and|&)\s*(?:[A-Z][A-Za-z'’-]+)?)?,?\s*\(?((?:19|20)\d{2})[a-z]?\)?/g;let m;
+  while((m=re.exec(body))){const k=m[1]+' '+m[2];if(cites.indexOf(k)<0&&!/^(In|The|This|Table|Figure|Since|From|By|Until|During)$/.test(m[1]))cites.push(k)}
+  const missing=cites.filter(k=>{const[a,y]=k.split(' ');return!(refT.indexOf(a)>=0&&refT.indexOf(y)>=0)});
+  const numeric=/\[\d+(?:[,–-]\d+)*\]/.test(body),mixed=numeric&&cites.length>0;
+  add(!!refP&&refT.replace(/\[[^\]]*\]/g,'').trim().length>20&&!missing.length&&!mixed,L('"References not in format"','"References format में नहीं"'),L('Mixed styles, missing years, or citations that are not in the list.','अलग-अलग styles, साल गायब, या ऐसे citations जो सूची में नहीं।'),L('Use one style ('+fmt.style.toUpperCase()+' for this format) from the Citation Manager, and insert the reference list from it so every citation is there.','Citation Manager से एक ही style ('+fmt.style.toUpperCase()+') रखें, और सूची वहीं से डालें ताकि हर citation उसमें हो।'),!refP?L('No references section.','References section नहीं।'):mixed?L('Both numbered [1] and author-year citations are used.','Numbered [1] और author-year दोनों तरह के citations हैं।'):missing.length?L('Not in the list: ','सूची में नहीं: ')+missing.slice(0,6).join('; ')+(missing.length>6?' …':''):refT.replace(/\[[^\]]*\]/g,'').trim().length<=20?L('The list is empty.','सूची खाली है।'):'');
+  // 10 trial registration
+  const trial=t==='experiment'||/randomi[sz]ed|clinical trial/i.test(all);
+  if(trial)add(/\bCTRI\b/.test(all),L('"Interventional study not registered"','"Interventional study registered नहीं"'),L('A trial with no plan to register it in the Clinical Trials Registry – India.','Trial, पर Clinical Trials Registry – India में register करने की योजना नहीं।'),L('State that the trial will be registered on CTRI before the first participant is enrolled.','लिखें कि पहले participant के enrol होने से पहले trial CTRI पर register होगा।'),'');
+  // 11 sections of the format
+  const miss=[],over=[];let gaps=0;fmt.secs.forEach(s=>{const p=synwFind(parts,s);if(!p||(!p.title&&p.words<5&&!p.gaps))miss.push(s.name);else{gaps+=p.gaps||0;if(s.max&&p.words>s.max)over.push(s.name+' ('+p.words+'/'+s.max+')')}});
+  add(!miss.length&&!gaps,L('"Incomplete synopsis"','"Synopsis अधूरी"'),L('A section the format asks for is missing or empty, or yellow gaps are left.','Format में माँगा गया कोई section नहीं है या खाली है, या पीली जगहें बाकी हैं।'),L('Fill every section; the Sections tab takes you to each one.','हर section भरें; Sections tab हर एक तक ले जाता है।'),(miss.length?L('Missing or empty: ','नहीं या खाली: ')+miss.join(', ')+'. ':'')+(gaps?L(gaps+' yellow gaps left.',gaps+' पीली जगहें बाकी।'):''));
+  if(over.length)add(false,L('"Too long"','"बहुत लंबी"'),L('Sections longer than the format allows.','Format जितना कहता है उससे लंबे sections।'),L('Cut whole sentences or points rather than nibbling words; start again from your notes if needed.','शब्द-शब्द काटने की बजाय पूरे वाक्य या बिंदु हटाएँ; ज़रूरत हो तो अपने notes से दोबारा लिखें।'),over.join('; '));
+  return R}
+/* ---------- research matrix ---------- */
+function synwMatrix(o){o=o||studyGet();const B=synParts(o),ds=o.design||{},vars=(ds.vars||[]).filter(v=>v.name),ap=logRows(o,'aplan').filter(r=>r.kind==='Main'&&r.test);
+  const hy=B.hyp||[],rows=[];
+  if(hy.length)hy.forEach((h,i)=>{const ht=h.toLowerCase(),vs=vars.filter(v=>ht.indexOf(String(v.name).toLowerCase())>=0),tag=(h.match(/^H\d+/)||['H'+(i+1)])[0];
+    const a=ap.find(r=>String(r.h||'').indexOf(tag)===0)||ap[i];
+    rows.push({obj:(B.obj||[])[i]||'',hyp:h.replace(/^H\d+[:.]\s*/,''),vars:vs.map(v=>v.name),tools:vs.map(v=>v.scale?studyScaleName(v.scale):''),an:a?a.test+(a.dv?' on '+a.dv:''):''})});
+  else vars.filter(v=>v.role==='outcome').forEach(v=>rows.push({obj:'',hyp:'',vars:[v.name],tools:[v.scale?studyScaleName(v.scale):''],an:''}));
+  return rows}
+function synwMatrixHTML(rows,forDoc){const hi=studyHi(),e=escHTML,miss='<span style="color:#b45309">'+e(synwL('missing','नहीं'))+'</span>';
+  const cell=(v,ok)=>forDoc?e(v||''):(ok?e(v):miss);
+  return'<table class="synw-mx"><tr><th>'+e(synwL('Objective','Objective'))+'</th><th>'+e(synwL('Hypothesis','Hypothesis'))+'</th><th>'+e(synwL('Variables','Variables'))+'</th><th>'+e(synwL('Tool','Tool'))+'</th><th>'+e(synwL('Analysis','Analysis'))+'</th></tr>'+
+   rows.map(r=>'<tr><td>'+cell(r.obj,!!r.obj)+'</td><td>'+cell(r.hyp,!!r.hyp)+'</td><td>'+cell(r.vars.join(', '),r.vars.length>0)+'</td><td>'+(r.vars.length?r.vars.map((v,i)=>e(v)+': '+(r.tools[i]?e(r.tools[i]):(forDoc?'':miss))).join('<br>'):cell('',false))+'</td><td>'+cell(r.an,!!r.an)+'</td></tr>').join('')+'</table>'}
+function synwMatrixInsert(){const o=studyGet(),id=synwDocId(o),rows=synwMatrix(o);if(!id){showToast(synwL('Make the synopsis document first.','पहले synopsis document बनाएँ।'));return}
+  if(!rows.length){showToast(synwL('Add hypotheses or outcome variables in the study plan first.','पहले study plan में hypotheses या outcome variables जोड़ें।'));return}
+  try{if(docCurrentId()!==id)docSwitch(id)}catch(e){}
+  const old=editor.querySelector('[data-synw-matrix]');const html='<div data-synw-matrix="1"><h2>Appendix A. Research matrix</h2>'+synwMatrixHTML(rows,true)+'</div>';
+  if(old)old.outerHTML=html;else editor.insertAdjacentHTML('beforeend',html);
+  try{editor.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}try{docSaveBody(getEditorHTML())}catch(e){}
+  showToast(synwL('Research matrix put in the synopsis as Appendix A ✓','Research matrix synopsis में Appendix A के रूप में डाला गया ✓'));synwRender()}
+/* ---------- a synopsis in another format (the study's pack) ---------- */
+function synBuildFmt(){const hi=studyHi(),o=studyGet(),d=o.idea||{},f=synFront(o),fmt=synwFmt(o);
+  if(fmt.core){synBuild();return}
+  if(!String(d.topic||'').trim()){showToast(hi?'पहले Stage A में research question लिखें':'Write the research question in Stage A first');return}
+  const B=synParts(o),ph=t=>'<span class="draft-ph" style="background:#fff4c2">['+escHTML(t)+']</span>',P=t=>'<p>'+t+'</p>';
+  const body={intro:B.intro,rationale:B.rationale,review:B.review,objectives:B.objectives,hypotheses:B.hypotheses,ethics:B.ethics,chapters:B.chapters,timeline:B.timeline,references:B.references,
+    method:'<h3>Research design</h3>'+B.design+'<h3>Population, sample and sampling</h3>'+B.sample+'<h3>Variables and tools</h3>'+B.tools+'<h3>Procedure</h3>'+B.procedure+'<h3>Statistical analysis</h3>'+B.analysis,
+    sample:B.sample,tools:B.tools,procedure:B.procedure,analysis:B.analysis,design:B.design};
+  const h=[B.cover];let k=0;
+  fmt.secs.forEach(s=>{if(s.id==='title')return;k++;const note=SYN_NOTE[s.id];
+    h.push('<h2>'+k+'. '+escHTML(s.name)+'</h2>'+(body[s.id]||P(ph(note?note[0]:s.name))))});
+  const id=docCreateWith('Synopsis: '+String(f.title||d.topic).slice(0,60),h.join(''));
+  const o2=studyGet();o2.write=o2.write||{};o2.write.C8=Object.assign({},o2.write.C8||{},{syn:id,synAt:Date.now()});studySet(o2);
+  try{document.getElementById('subDlg').close()}catch(x){}
+  synShowEditor();showToast(hi?'Synopsis "'+fmt.name+'" के format में बना। पीली जगहें भरें ✓':'Synopsis made in the "'+fmt.name+'" format. Fill the yellow gaps ✓')}
+/* ---------- the pane ---------- */
+const SYNW={on:false,tab:'sections'};
+function synwPlace(){const pane=document.getElementById('synPane'),row=document.getElementById('splitRow');if(!pane||!row)return;
+  if(dockOn()){if(pane.parentNode!==row)row.appendChild(pane)}else if(pane.parentNode!==document.body)document.body.appendChild(pane)}
+function synwOpen(tab){const pane=document.getElementById('synPane');if(!pane)return;SYNW.on=true;pane.hidden=false;synwPlace();
+  if(tab)SYNW.tab=tab;else if(!synwDocId())SYNW.tab='format';
+  dockShow('syn');if(!dockOn())document.body.classList.add('synw-show');synwRender()}
+function synwClose(){SYNW.on=false;const pane=document.getElementById('synPane');if(pane)pane.hidden=true;document.body.classList.remove('synw-show');dockShow('tools');synwSync();try{dockLayout()}catch(e){}}
+function synwShowWriting(){document.body.classList.remove('synw-show');synwSync();try{if(window.innerWidth<760&&typeof calmPhGo==='function')calmPhGo('write')}catch(e){}}
+function synwShowPane(){if(!SYNW.on)return;document.body.classList.add('synw-show');synwRender()}
+function synwSync(){const tb=document.getElementById('dockTabSyn');if(tb){tb.hidden=!SYNW.on;tb.textContent=synwL('📝 Synopsis','📝 Synopsis')}
+  const sw=document.getElementById('synSwitch');if(sw){sw.hidden=!SYNW.on||dockOn();sw.textContent=synwL('📝 Synopsis','📝 Synopsis')}
+  const bk=document.getElementById('synBack');if(bk)bk.textContent=synwL('✍ Writing','✍ लेखन');const cl=document.getElementById('synClose');if(cl)cl.textContent=synwL('✕ Close','✕ बंद करें')}
+function synwW(){const m=document.querySelector('main');const w=parseFloat(LS.get('appu_dock_w_syn')||'');if(w>=320&&w<=760)return w;return 480}
+function synwTab(t){SYNW.tab=t;synwRender()}
+function synwFeas(k,v){const o=studyGet();o.write=o.write||{};o.write.C8=Object.assign({},o.write.C8||{});o.write.C8.feas=Object.assign({},o.write.C8.feas||{},{[k]:Math.max(0,parseInt(v,10)||0)});studySet(o);synwRender()}
+function synwGo(name){const id=synwDocId();if(!id)return;try{if(docCurrentId()!==id)docSwitch(id)}catch(e){}
+  const hs=[...editor.querySelectorAll('h1,h2,h3')],n=String(name).toLowerCase();const h=hs.find(x=>x.textContent.toLowerCase().replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').startsWith(n))||hs.find(x=>synSecId(x.textContent)===synSecId(name));
+  if(h){h.scrollIntoView({block:'start',behavior:'smooth'});try{const r=document.createRange();r.selectNodeContents(h);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}}
+  if(!dockOn())synwShowWriting()}
+function synwPackChoose(v){packUse(v||'');synwRender()}
+function synwRender(){const box=document.getElementById('synBody');if(!box||!SYNW.on)return;synwSync();const o=studyGet(),fmt=synwFmt(o),e=escHTML,L=synwL,docId=synwDocId(o),exists=docId&&docsGet().some(x=>x.id===docId);
+  const tabs=[['format',L('Format','Format')],['sections',L('Sections','Sections')],['check',L('Committee check','Committee check')],['matrix',L('Research matrix','Research matrix')]];
+  let h='<div class="synw-tabs" role="tablist">'+tabs.map(t=>'<button type="button" role="tab" aria-selected="'+(SYNW.tab===t[0])+'" class="'+(SYNW.tab===t[0]?'on':'')+'" onclick="synwTab(\''+t[0]+'\')">'+e(t[1])+'</button>').join('')+'</div>';
+  h+='<p class="desc synw-fmt">'+e(L('Format: ','Format: '))+'<b>'+e(fmt.name)+'</b>'+(fmt.pack.verified?'':' <span style="color:#b45309">('+e(L('not checked by Appuscholar','Appuscholar ने नहीं जाँचा'))+')</span>')+'</p>';
+  if(SYNW.tab==='format'){const packs=packsAll().filter(p=>(p.synopsis||[]).length);
+    h+='<p class="desc">'+e(L('A synopsis is the plan of your study that the university approves before you start. You write every section; this pane keeps the format, counts words and checks what committees send back.','Synopsis आपकी study की योजना है जिसे university शुरू करने से पहले मंज़ूर करती है। हर section आप लिखते हैं; यह pane format रखता है, शब्द गिनता है और वह जाँचता है जिस पर committee synopsis लौटाती है।'))+'</p>'+
+     '<label class="desc" for="synwPack"><b>'+e(L('Your university\'s format','आपकी university का format'))+'</b></label><select id="synwPack" onchange="synwPackChoose(this.value)"><option value="">'+e(L('Indian common core (psychology, social sciences)','भारतीय साझा ढाँचा (psychology, social sciences)'))+'</option>'+packs.filter(p=>p.id!=='in-psych-synopsis').map(p=>'<option value="'+e(p.id)+'"'+(o.pack===p.id?' selected':'')+'>'+e(p.name)+'</option>').join('')+'</select>'+
+     '<p class="desc" style="margin:6px 0">'+e(L('Not listed? Make a pack from your university\'s format: one section per line, and "Introduction | 500" to set a word limit. A teacher can make it once and share the file with the class.','सूची में नहीं? अपनी university के format से pack बनाएँ: हर पंक्ति में एक section, और शब्द-सीमा के लिए "Introduction | 500"। Teacher एक बार बनाकर file पूरी class को दे सकते हैं।'))+' <button type="button" class="btn btn-ghost btn-sm" onclick="packOpen()">📦 '+e(L('Rule packs','Rule packs'))+'</button></p>'+
+     '<ol class="synw-list">'+fmt.secs.map(s=>'<li>'+e(s.name)+(s.max?' <span class="desc">· '+(s.own?'':'~')+s.max+' '+e(L('words','शब्द'))+'</span>':'')+'</li>').join('')+'</ol>'+
+     (fmt.secs.some(s=>s.max&&!s.own)?'<p class="desc">'+e(L('~ = suggested length, not a rule; your university\'s own limit wins.','~ = सुझाई गई लंबाई, नियम नहीं; आपकी university की सीमा ही मान्य है।'))+'</p>':'')+
+     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+(exists?'<button type="button" class="btn btn-purple btn-sm" onclick="synwOpenDoc()">'+e(L('Open my synopsis','मेरी synopsis खोलें'))+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="synwFresh()">'+e(L('Make a fresh one in this format','इस format में नई बनाएँ'))+'</button>':'<button type="button" class="btn btn-purple btn-sm" onclick="synBuildFmt();synwTab(\'sections\')">'+e(L('Make my synopsis document','मेरा synopsis document बनाएँ'))+'</button>')+'</div>'+
+     '<p class="desc" style="margin-top:8px">'+e(L('The document starts from what your study plan already holds; everything else is a yellow gap for you to write.','Document वहीं से शुरू होता है जो आपकी study plan में पहले से है; बाकी सब पीली जगहें हैं जिन्हें आप लिखेंगे।'))+'</p>'}
+  else if(!exists){h+='<p class="desc">'+e(L('No synopsis document yet.','अभी कोई synopsis document नहीं।'))+'</p><button type="button" class="btn btn-purple btn-sm" onclick="synwTab(\'format\')">'+e(L('Choose the format and make it','Format चुनकर बनाएँ'))+'</button>'}
+  else if(SYNW.tab==='sections'){const parts=synwParts(synwHTML());let tot=0;
+    h+='<div class="synw-secs">'+fmt.secs.map(s=>{const p=synwFind(parts,s),w=p?p.words:0;tot+=w;const note=SYN_NOTE[s.id];
+      const st=!p?['miss',L('missing','नहीं है')]:(p.gaps?['gap',p.gaps+' '+L('yellow gaps','पीली जगहें')]:(!p.title&&w<5?['miss',L('empty','खाली')]:(s.max&&w>s.max?['over',L('over by ','ज़्यादा: ')+(w-s.max)]:['ok','✓'])));
+      return'<div class="synw-sec synw-'+st[0]+'"><div class="synw-row"><button type="button" class="linklike" onclick="synwGo(\''+jsq(s.name)+'\')">'+e(s.name)+'</button><span class="synw-wc">'+w+(s.max?' / '+s.max:'')+'</span><span class="synw-st">'+e(st[1])+'</span></div>'+(note?'<details><summary>'+e(L('What examiners look for','Examiners क्या देखते हैं'))+'</summary><p>'+e(studyHi()?note[1]:note[0])+'</p></details>':'')+'</div>'}).join('')+'</div>'+
+     '<p class="desc">'+e(L('Total: ','कुल: '))+tot+' '+e(L('words. A master\'s synopsis is usually about 2,500 to 5,000 words; your university\'s limit wins.','शब्द। Master\'s की synopsis आम तौर पर 2,500 से 5,000 शब्दों की होती है; आपकी university की सीमा ही मान्य है।'))+'</p>'}
+  else if(SYNW.tab==='check'){const R=synwChecks(o),bad=R.filter(r=>!r.ok).length,fe=((wGet(o).C8||{}).feas)||{};
+    h+='<p class="desc">'+e(L('The comments research and ethics committees write most often, checked against your synopsis and study plan. A tick means the app found no sign of the problem, not that the committee will approve.','Research और ethics committees की सबसे आम टिप्पणियाँ, आपकी synopsis और study plan से जाँची गईं। ✓ का मतलब है app को समस्या का संकेत नहीं मिला, यह नहीं कि committee मंज़ूर करेगी।'))+'</p>'+
+     '<p><b>'+(bad?e(L(bad+' to fix','ठीक करने हैं: '+bad)):e(L('Nothing flagged','कुछ नहीं मिला')))+'</b></p>'+
+     R.map(r=>'<div class="synw-ck '+(r.ok?'ok':'bad')+'"><div><span aria-hidden="true">'+(r.ok?'✓':'⚠️')+'</span> <b>'+e(r.c)+'</b></div>'+(r.ok?'':'<p class="desc">'+e(r.m)+(r.det?' <b>'+e(r.det)+'</b>':'')+'</p><p class="synw-fix">'+e(r.f)+'</p>')+'</div>').join('')+
+     '<fieldset class="synw-feas"><legend>'+e(L('Feasibility','Feasibility'))+'</legend><label>'+e(L('Eligible people you can reach in a month','एक महीने में मिलने वाले योग्य लोग'))+' <input type="number" min="0" id="synwPm" value="'+(fe.perMonth||'')+'" onchange="synwFeas(\'perMonth\',this.value)"></label><label>'+e(L('Months for data collection','Data collection के महीने'))+' <input type="number" min="0" id="synwMo" value="'+(fe.months||'')+'" onchange="synwFeas(\'months\',this.value)"></label></fieldset>'}
+  else if(SYNW.tab==='matrix'){const rows=synwMatrix(o);
+    h+='<p class="desc">'+e(L('Each objective with its hypothesis, the variables, the tool that measures them and the analysis. A gap here is a gap in the plan.','हर objective के साथ उसकी hypothesis, variables, उन्हें मापने वाला tool और analysis। यहाँ कोई खाली जगह योजना की कमी है।'))+'</p>'+
+     (rows.length?'<div class="synw-mxwrap">'+synwMatrixHTML(rows,false)+'</div><button type="button" class="btn btn-ghost btn-sm" onclick="synwMatrixInsert()">'+e(L('Put the matrix in my synopsis (Appendix A)','Matrix synopsis में डालें (Appendix A)'))+'</button>':'<p class="desc">'+e(L('Add hypotheses or outcome variables in the study plan (Stage C) to build the matrix.','Matrix बनाने के लिए study plan (Stage C) में hypotheses या outcome variables जोड़ें।'))+'</p>')}
+  box.innerHTML=h}
+function synwOpenDoc(){const id=synwDocId();if(!id)return;try{docSwitch(id)}catch(e){}synwTab('sections');if(!dockOn())synwShowWriting()}
+function synwFresh(){if(!confirm(synwL('Make a new synopsis document in this format? Your current one stays in your documents.','इस format में नया synopsis document बनाएँ? अभी वाला आपके documents में रहेगा।')))return;synBuildFmt();synwTab('sections')}
+(function(){
+  const oShow=dockShow;dockShow=function(w){const m=document.querySelector('main'),t=document.getElementById('dockTabSyn');
+    if(w==='syn'&&SYNW.on){if(m){m.classList.add('dock-syn');m.classList.remove('dock-ai','dock-read')}['dockTabAi','dockTabTools','dockTabRead'].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.remove('active')});if(t)t.classList.add('active');if(m&&dockOn())m.style.setProperty('--dockw',synwW()+'px');return}
+    if(m)m.classList.remove('dock-syn');if(t)t.classList.remove('active');oShow(w)};
+  const oKind=dockKind;dockKind=function(){const m=document.querySelector('main');return(m&&m.classList.contains('dock-syn'))?'syn':oKind()};
+  const oLay=dockLayout;dockLayout=function(){oLay();const m=document.querySelector('main');if(m&&dockOn()&&m.classList.contains('dock-syn'))m.style.setProperty('--dockw',synwW()+'px');try{synwSync()}catch(e){}};
+  let t=0;const refresh=()=>{if(!SYNW.on||SYNW.tab==='format')return;clearTimeout(t);t=setTimeout(()=>{try{if(docCurrentId()===synwDocId()&&!(document.activeElement&&document.getElementById('synPane').contains(document.activeElement)))synwRender()}catch(e){}},900)};
+  try{editor.addEventListener('input',refresh)}catch(e){}
+  try{DOCK_MQ.addEventListener('change',()=>{if(!SYNW.on)return;synwPlace();if(dockOn()){document.body.classList.remove('synw-show');dockShow('syn')}else document.body.classList.add('synw-show');synwSync()})}catch(e){}
+})();
 
 /* ============ Boot ============ */
 /* ============ One-click citation capture (Zotero-lite) ============
