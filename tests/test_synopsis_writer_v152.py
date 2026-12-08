@@ -115,6 +115,18 @@ with sync_playwright() as p:
     ok('population gap' in J("SYN_NOTE.rationale[0]"), 'the rationale note names the kinds of research gap')
     ok('Indian PhD synopsis' in opts, 'an Indian PhD registration outline is offered')
     ok(J("synSecId('Semester-wise schedule')") == 'timeline' and J("synSecId('Scope, delimitations and significance')") == 'rationale', 'its headings are recognised')
+    # real university formats sent by Dr Sharma
+    ok("Jayoti Vidyapeeth Women's University" in opts and 'PhD synopsis template, sciences (2025)' in opts, 'two real university synopsis formats are offered')
+    J("synwPackChoose('jvwu-phd-synopsis')"); pg.wait_for_timeout(200)
+    t = J("document.getElementById('synBody').innerText")
+    ok('Research methodology and materials' in t and 'Gantt chart' in t and 'not checked' not in t, 'the Jaipur format shows its sections as checked')
+    ok(J("synwFmt().style") == 'vancouver' and J("JSON.stringify(synwFmt().pages)") == '[10,25]', 'it carries Vancouver style and 10-25 pages')
+    ok(J("synSecId('Gantt chart')") == 'timeline' and J("synSecId('Current status of research (national and international)')") == 'review', 'Gantt chart and current-status headings are recognised')
+    J("synBuildFmt();synwTab('sections')"); pg.wait_for_timeout(800)
+    t = J("document.getElementById('synBody').innerText")
+    ok('pages at 12 pt and 1.5 spacing' in t and 'This format asks for 10–25 pages.' in t, 'Sections estimates pages against the format')
+    J("synwTab('check')"); pg.wait_for_timeout(200)
+    ok('"Length not as prescribed"' in J("document.getElementById('synBody').innerText"), 'a synopsis far below the page range is flagged once its sections exist')
     # a university pack with word limits
     J("synwTab('format')")
     J("""(()=>{const l=packsCustom();l.push(packClean({id:'test',name:'Test University',src:'Ordinance 12 (2025)',style:'apa',synopsis:['Title','Introduction | 300','Objectives','Methodology | 800','References']}));LS.set('appu_packs',JSON.stringify(l));packUse(l[l.length-1].id);synwRender()})()""")

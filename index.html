@@ -5454,6 +5454,18 @@ const PACKS_BUILTIN=[
   style:'vancouver',abstractMax:250,
   synopsis:['Title','Structured summary | 250','Introduction','Review of literature','Aim and objectives','Methodology','Ethical considerations','Expected outcomes and limitations','Time plan','Budget','References'],
   chapters:['Introduction','Aims and objectives','Review of literature','Materials and methods','Results','Discussion','Summary and conclusion','Bibliography','Annexures'],docs:[]},
+ {id:'jvwu-phd-synopsis',name:'Jayoti Vidyapeeth Women\'s University, Jaipur: PhD synopsis',ver:'2023',checked:'2026-12-08',verified:true,
+  src:'Jayoti Vidyapeeth Women\'s University, Jaipur, Directorate of Research & Development, "Format of Synopsis for Doctor of Philosophy" (approved; PDF dated 1 Sep 2023, sent by Dr Sharma 8 Dec 2026)',
+  note:'10–25 pages at 1.5 spacing; Times New Roman 12; margins top and bottom 25–30 mm, left 35–40 mm, right 20–25 mm. References in Vancouver style, numbered in order of first appearance, cited as superscripts. A Gantt chart, the declaration (Annexure B) and the title page (Annexure A) are required; five spiral-bound copies and a PDF.',
+  style:'vancouver',abstractMax:0,pages:[10,25],layout:{font:'Times New Roman',size:12,spacing:1.5,mm:{t:28,b:28,l:38,r:22}},
+  synopsis:['Title','Introduction','Research aims and objectives','Review of literature','Research methodology and materials','Ethical considerations','Expected outcome of the proposed work','Conclusion','References','Gantt chart'],
+  chapters:[],docs:['Declaration (Annexure B)','Research Advisory Committee or UREC approval certificate']},
+ {id:'phd-synopsis-sciences-2025',name:'PhD synopsis template, sciences (2025)',ver:'2025',checked:'2026-12-08',verified:true,
+  src:'"Synopsis of the Proposed Research Work for the Degree of Doctor of Philosophy", sciences template (Word file dated 17 May 2025; the university is not named in the file; sent by Dr Sharma 8 Dec 2026)',
+  note:'8–12 pages, not counting the cover page; margins 2.54 cm on all sides; Times New Roman 12, 1.5 spacing; front page Times New Roman 14 bold; no university logo. Methodology and work plan are written objective by objective.',
+  style:'apa',abstractMax:0,pages:[8,12],layout:{font:'Times New Roman',size:12,spacing:1.5,mm:{t:25.4,b:25.4,l:25.4,r:25.4}},
+  synopsis:['Title','Introduction','Rationale of the study, hypotheses and key research questions','Current status of research (national and international)','Review of literature (international and national)','Objectives','Research methodology (objective-wise)','Work plan (objective-wise)','Expected outcome of the proposed study','Tentative chapters','References'],
+  chapters:['Introduction','Review of literature','Materials and methods','Results','Discussion','Summary and conclusions'],docs:[]},
  {id:'in-phd-synopsis',name:'Indian PhD synopsis (registration, outline)',ver:'1',checked:'',verified:false,
   src:'Outline from an IJCRT blog page "PhD synopsis format" (ijcrt.org, read 8 Dec 2026), which cites the UGC (Minimum Standards and Procedures for Award of Ph.D. Degree) Regulations, 2022; the regulations themselves not yet read',
   note:'The UGC Regulations 2022 call this a research proposal; each university sets its own format and length (often 10–25 pages). Approved synopses are held on ShodhGangotri, so expect a similarity check against it.',
@@ -26980,7 +26992,7 @@ const SYN_SEC=[
  ['problem','Statement of the problem','समस्या का कथन',120,/statement of (the )?problem|problem statement|समस्या/i],
  ['rationale','Need and rationale','आवश्यकता और औचित्य',250,/need|rationale|justification|significance|research gap|औचित्य|आवश्यकता|अंतराल/i],
  ['intro','Introduction','प्रस्तावना',500,/introduction|background|प्रस्तावना|पृष्ठभूमि/i],
- ['review','Review of literature','साहित्य समीक्षा',1000,/review of (the )?literature|literature review|साहित्य/i],
+ ['review','Review of literature','साहित्य समीक्षा',1000,/review of (the )?literature|literature review|current status|state of research|साहित्य/i],
  ['objectives','Aim and objectives','उद्देश्य',150,/objective|^aims?\b|^goals?\b|research question|उद्देश्य|लक्ष्य/i],
  ['hypotheses','Hypotheses','परिकल्पनाएँ',120,/hypothes|परिकल्पना/i],
  ['sample','Sample','Sample',0,/^(population|sample|participants)/i],
@@ -26995,7 +27007,7 @@ const SYN_SEC=[
  ['ethics','Ethical considerations','नैतिक पक्ष',150,/ethic|नैतिक/i],
  ['outcomes','Expected outcomes and limitations','अपेक्षित परिणाम और सीमाएँ',250,/expected|limitation|सीमा/i],
  ['chapters','Tentative chapterisation','अध्याय योजना',0,/chapter|अध्याय/i],
- ['timeline','Time plan','समय योजना',0,/time ?plan|timeline|schedule|समय/i],
+ ['timeline','Time plan','समय योजना',0,/time ?plan|timeline|schedule|gantt|समय/i],
  ['budget','Budget','बजट',0,/budget|बजट/i],
  ['references','References','संदर्भ',0,/reference|bibliograph|संदर्भ/i]];
 const SYN_NOTE={
@@ -27018,13 +27030,15 @@ const SYN_NOTE={
  progress:['Work already done for this project, its results, and what went wrong and what you learned from it.','इस project के लिए पहले से किया गया काम, उसके नतीजे, और क्या गलत हुआ और उससे क्या सीखा।'],
  timeline:['Months for each stage: review, tools, ethics approval, data collection, analysis, writing.','हर stage के महीने: review, tools, ethics approval, data collection, analysis, लेखन।'],
  references:['One style throughout. Every citation in the text is in the list, and every entry in the list is cited.','पूरे में एक ही style। Text का हर citation सूची में हो, और सूची की हर entry text में cited हो।']};
+/* Words per A4 page at Times New Roman 12 pt, 1.5 spacing, 2.5 cm margins: about 375 (an estimate, shown with "about"). */
+const SYN_WPP=375;
 function synwL(en,hi){return studyHi()?hi:en}
 function synSecId(name){const t=String(name||'').replace(/^\s*[\dA-Z]+(\.\d+)*[.)]?\s+/,'').trim();for(const s of SYN_SEC)if(s[4].test(t))return s[0];return'other'}
 function synwFmt(o){o=o||studyGet();const p=packGet(o),core=PACKS_BUILTIN.find(x=>x.id==='in-psych-synopsis');
   const use=(p&&(p.synopsis||[]).length)?p:core;
   const secs=use.synopsis.map(line=>{const m=String(line).split('|'),name=m[0].trim(),lim=parseInt((m[1]||'').trim(),10),id=synSecId(name),def=SYN_SEC.find(s=>s[0]===id);
     return{name:name,id:id,max:lim>0?lim:(def?def[3]:0),own:lim>0}});
-  return{pack:use,name:use.name,style:use.style||'apa',secs:secs,core:use.id==='in-psych-synopsis'}}
+  return{pack:use,name:use.name,style:use.style||'apa',secs:secs,core:use.id==='in-psych-synopsis',pages:use.pages||null}}
 function synwDocId(o){return((wGet(o||studyGet()).C8)||{}).syn||''}
 function synwHTML(){const id=synwDocId();if(!id)return'';try{if(docCurrentId()===id)return getEditorHTML()}catch(e){}const d=docsGet().find(x=>x.id===id);return d?String(d.body||''):''}
 function synwWords(el){const c=el.cloneNode(true);c.querySelectorAll('.draft-ph').forEach(x=>x.remove());return(c.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[]).length}
@@ -27090,6 +27104,7 @@ function synwChecks(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},w=wGet
   // 11 sections of the format
   const miss=[],over=[];let gaps=0;fmt.secs.forEach(s=>{const p=synwFind(parts,s);if(!p||(!p.title&&p.words<5&&!p.gaps))miss.push(s.name);else{gaps+=p.gaps||0;if(s.max&&p.words>s.max)over.push(s.name+' ('+p.words+'/'+s.max+')')}});
   add(!miss.length&&!gaps,L('"Incomplete synopsis"','"Synopsis अधूरी"'),L('A section the format asks for is missing or empty, or yellow gaps are left.','Format में माँगा गया कोई section नहीं है या खाली है, या पीली जगहें बाकी हैं।'),L('Fill every section; the Sections tab takes you to each one.','हर section भरें; Sections tab हर एक तक ले जाता है।'),(miss.length?L('Missing or empty: ','नहीं या खाली: ')+miss.join(', ')+'. ':'')+(gaps?L(gaps+' yellow gaps left.',gaps+' पीली जगहें बाकी।'):''));
+  if(fmt.pages){const tw=parts.reduce((a,p)=>a+(p.title?0:(p.lvl<=2?p.words:0)),0),pg=Math.round(tw/SYN_WPP);if(pg>fmt.pages[1]||(synwHTML()&&pg<fmt.pages[0]&&!miss.length))add(false,L('"Length not as prescribed"','"लंबाई निर्धारित के अनुसार नहीं"'),L('The format asks for '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','Format '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने माँगता है।'),L('Cut or add whole points until the length is inside the range; the page count here is an estimate, so check the printed file.','पूरे बिंदु हटाएँ या जोड़ें जब तक लंबाई सीमा में न आ जाए; यहाँ पन्नों की गिनती अनुमान है, छपी file में जाँच लें।'),L('About '+pg+' pages now.','अभी लगभग '+pg+' पन्ने।'))}
   if(over.length)add(false,L('"Too long"','"बहुत लंबी"'),L('Sections longer than the format allows.','Format जितना कहता है उससे लंबे sections।'),L('Cut whole sentences or points rather than nibbling words; start again from your notes if needed.','शब्द-शब्द काटने की बजाय पूरे वाक्य या बिंदु हटाएँ; ज़रूरत हो तो अपने notes से दोबारा लिखें।'),over.join('; '));
   return R}
 /* ---------- research matrix ---------- */
@@ -27165,7 +27180,7 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
     h+='<div class="synw-secs">'+fmt.secs.map(s=>{const p=synwFind(parts,s),w=p?p.words:0;tot+=w;const note=SYN_NOTE[s.id];
       const st=!p?['miss',L('missing','नहीं है')]:(p.gaps?['gap',p.gaps+' '+L('yellow gaps','पीली जगहें')]:(!p.title&&w<5?['miss',L('empty','खाली')]:(s.max&&w>s.max?['over',L('over by ','ज़्यादा: ')+(w-s.max)]:['ok','✓'])));
       return'<div class="synw-sec synw-'+st[0]+'"><div class="synw-row"><button type="button" class="linklike" onclick="synwGo(\''+jsq(s.name)+'\')">'+e(s.name)+'</button><span class="synw-wc">'+w+(s.max?' / '+s.max:'')+'</span><span class="synw-st">'+e(st[1])+'</span></div>'+(note?'<details><summary>'+e(L('What examiners look for','Examiners क्या देखते हैं'))+'</summary><p>'+e(studyHi()?note[1]:note[0])+'</p></details>':'')+'</div>'}).join('')+'</div>'+
-     '<p class="desc">'+e(L('Total: ','कुल: '))+tot+' '+e(L('words. A master\'s synopsis is usually about 2,500 to 5,000 words; your university\'s limit wins.','शब्द। Master\'s की synopsis आम तौर पर 2,500 से 5,000 शब्दों की होती है; आपकी university की सीमा ही मान्य है।'))+'</p>'}
+     '<p class="desc">'+e(L('Total: ','कुल: '))+tot+' '+e(L('words, about ','शब्द, लगभग '))+Math.max(1,Math.round(tot/SYN_WPP))+' '+e(L('pages at 12 pt and 1.5 spacing (an estimate). ','पन्ने, 12 pt और 1.5 spacing पर (अनुमान)। '))+(fmt.pages?e(L('This format asks for '+fmt.pages[0]+'–'+fmt.pages[1]+' pages.','यह format '+fmt.pages[0]+'–'+fmt.pages[1]+' पन्ने माँगता है।')):e(L('A master\'s synopsis is usually about 2,500 to 5,000 words; your university\'s limit wins.','Master\'s की synopsis आम तौर पर 2,500 से 5,000 शब्दों की होती है; आपकी university की सीमा ही मान्य है।')))+'</p>'}
   else if(SYNW.tab==='check'){const R=synwChecks(o),bad=R.filter(r=>!r.ok).length,fe=((wGet(o).C8||{}).feas)||{};
     h+='<p class="desc">'+e(L('The comments research and ethics committees write most often, checked against your synopsis and study plan. A tick means the app found no sign of the problem, not that the committee will approve.','Research और ethics committees की सबसे आम टिप्पणियाँ, आपकी synopsis और study plan से जाँची गईं। ✓ का मतलब है app को समस्या का संकेत नहीं मिला, यह नहीं कि committee मंज़ूर करेगी।'))+'</p>'+
      '<p><b>'+(bad?e(L(bad+' to fix','ठीक करने हैं: '+bad)):e(L('Nothing flagged','कुछ नहीं मिला')))+'</b></p>'+
