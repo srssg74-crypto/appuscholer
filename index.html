@@ -1914,7 +1914,7 @@ body.calm-ph #fbNudge{bottom:78px}
       <div id="designDash" style="margin-bottom:14px"></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('regDlg').showModal();regRender()" data-i18n="design_btn_reg">🧭 Regulatory-pathway wizard</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('protoDlg').showModal();protoLoad()" data-i18n="design_btn_proto">📄 Protocol / synopsis builder</button></div>
-      <div class="row"><button class="btn btn-purple" style="flex:1" id="synwOpenBtn" onclick="synwOpen()" data-i18n="design_btn_synw">📝 Synopsis writer</button></div>
+      <div class="row"><button class="btn btn-purple" style="flex:1" id="synwOpenBtn" onclick="synwOpen()" data-i18n="design_btn_synw">📝 Synopsis / research proposal writer</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ecDlg').showModal();ecRender()" data-i18n="design_btn_ec">🛡 Ethics Committee package + consent form</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('ctriDlg').showModal();ctriRender()" data-i18n="design_btn_ctri">📝 CTRI registration readiness</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('piDlg').showModal();piRender()" data-i18n="design_btn_pi">🎓 PI eligibility &amp; training</button></div>
@@ -3367,7 +3367,7 @@ const I18N={
     psych_btn_apa:'📊 Format results in APA',
     psych_panel_note:'Paste raw SPSS / JASP / R output and use <b>Format results in APA</b> to get correct APA 7th reporting.',
     design_panel_desc:'Plan your method, pick the right regulatory path, and prepare consent, ethics committee and registration paperwork before data collection starts. Everything below is a starting checklist, not a legal ruling — confirm the final requirement with your own institution\'s Ethics Committee.',
-    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder', design_btn_synw:'📝 Synopsis writer',
+    design_btn_reg:'🧭 Regulatory-pathway wizard', design_btn_proto:'📄 Protocol / synopsis builder', design_btn_synw:'📝 Synopsis / research proposal writer',
     design_btn_ec:'🛡 Ethics Committee package + consent form', design_btn_ctri:'📝 CTRI registration readiness',
     design_btn_pi:'🎓 PI eligibility &amp; training', design_btn_budget:'💰 Trial budget estimator',
     stats_panel_h3:'📊 Statistics Lab',
@@ -3613,7 +3613,7 @@ const I18N={
     psych_btn_apa:'📊 परिणामों को APA में प्रारूपित करें',
     psych_panel_note:'कच्चा SPSS / JASP / R आउटपुट पेस्ट करें और सही APA 7वें संस्करण की रिपोर्टिंग पाने के लिए <b>परिणामों को APA में प्रारूपित करें</b> का उपयोग करें।',
     design_panel_desc:'डेटा संग्रह शुरू होने से पहले अपनी विधि की योजना बनाएं, सही नियामक मार्ग चुनें, और सहमति, नैतिकता समिति तथा पंजीकरण के कागज़ात तैयार करें। नीचे दी गई हर चीज़ एक शुरुआती चेकलिस्ट है, कानूनी निर्णय नहीं — अंतिम आवश्यकता अपने संस्थान की नैतिकता समिति से ज़रूर पुष्टि करें।',
-    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता', design_btn_synw:'📝 Synopsis writer',
+    design_btn_reg:'🧭 नियामक मार्ग विज़ार्ड', design_btn_proto:'📄 प्रोटोकॉल / सारांश निर्माता', design_btn_synw:'📝 Synopsis / research proposal writer',
     design_btn_ec:'🛡 नैतिकता समिति पैकेज + सहमति फॉर्म', design_btn_ctri:'📝 CTRI पंजीकरण तैयारी',
     design_btn_pi:'🎓 PI योग्यता और प्रशिक्षण', design_btn_budget:'💰 परीक्षण बजट अनुमान',
     stats_panel_h3:'📊 सांख्यिकी लैब',
@@ -5453,7 +5453,25 @@ const PACKS_BUILTIN=[
   note:'Check it against your own university\'s format; your format wins.',
   style:'vancouver',abstractMax:250,
   synopsis:['Title','Structured summary | 250','Introduction','Review of literature','Aim and objectives','Methodology','Ethical considerations','Expected outcomes and limitations','Time plan','Budget','References'],
-  chapters:['Introduction','Aims and objectives','Review of literature','Materials and methods','Results','Discussion','Summary and conclusion','Bibliography','Annexures'],docs:[]}];
+  chapters:['Introduction','Aims and objectives','Review of literature','Materials and methods','Results','Discussion','Summary and conclusion','Bibliography','Annexures'],docs:[]},
+ {id:'in-phd-synopsis',name:'Indian PhD synopsis (registration, outline)',ver:'1',checked:'',verified:false,
+  src:'Outline from an IJCRT blog page "PhD synopsis format" (ijcrt.org, read 8 Dec 2026), which cites the UGC (Minimum Standards and Procedures for Award of Ph.D. Degree) Regulations, 2022; the regulations themselves not yet read',
+  note:'The UGC Regulations 2022 call this a research proposal; each university sets its own format and length (often 10–25 pages). Approved synopses are held on ShodhGangotri, so expect a similarity check against it.',
+  style:'apa',abstractMax:0,
+  synopsis:['Title','Introduction','Review of literature and research gap','Statement of the problem','Objectives','Hypotheses','Methodology','Scope, delimitations and significance','Tentative chapterisation','Semester-wise schedule','References'],
+  chapters:[],docs:[]},
+ {id:'eth-doctoral-plan',name:'Research proposal: ETH Zurich doctoral plan',ver:'1',checked:'2026-12-08',verified:true,
+  src:'ETH Zurich Doctoral Administration, "Doctoral Plan – Recommended Template", Part 1 Research Proposal (PDF sent by Dr Sharma, 8 Dec 2026)',
+  note:'A doctoral (PhD) research proposal used outside India. Your department may add requirements; follow it first.',
+  style:'apa',abstractMax:0,
+  synopsis:['Title','Abstract','Introduction and current state of research','Goals of the thesis','Progress to date','Detailed work plan','Time schedule','References'],
+  chapters:[],docs:[]},
+ {id:'stanford-ug-proposal',name:'Research proposal: Stanford undergraduate project',ver:'1',checked:'2026-12-08',verified:true,
+  src:'Stanford Undergraduate Research, "Detailed Project Proposal Guidelines", undergradresearch.stanford.edu (read 8 Dec 2026)',
+  note:'An undergraduate research proposal used outside India. No page or word limits are set on the guidelines page.',
+  style:'apa',abstractMax:0,
+  synopsis:['Title','Goals and objectives','Literature review','Project plan','Time plan','Preparation','Resources','Budget','References'],
+  chapters:[],docs:[]}];
 function packsCustom(){try{const a=JSON.parse(LS.get('appu_packs')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
 function packsAll(){return PACKS_BUILTIN.concat(packsCustom())}
 function packGet(o){o=o||studyGet();const id=o.pack;return id?packsAll().find(p=>p.id===id)||null:null}
@@ -26963,26 +26981,30 @@ const SYN_SEC=[
  ['rationale','Need and rationale','आवश्यकता और औचित्य',250,/need|rationale|justification|significance|research gap|औचित्य|आवश्यकता|अंतराल/i],
  ['intro','Introduction','प्रस्तावना',500,/introduction|background|प्रस्तावना|पृष्ठभूमि/i],
  ['review','Review of literature','साहित्य समीक्षा',1000,/review of (the )?literature|literature review|साहित्य/i],
- ['objectives','Aim and objectives','उद्देश्य',150,/objective|^aims?\b|research question|उद्देश्य/i],
+ ['objectives','Aim and objectives','उद्देश्य',150,/objective|^aims?\b|^goals?\b|research question|उद्देश्य|लक्ष्य/i],
  ['hypotheses','Hypotheses','परिकल्पनाएँ',120,/hypothes|परिकल्पना/i],
  ['sample','Sample','Sample',0,/^(population|sample|participants)/i],
  ['tools','Tools','Tools',0,/^(variables|tools|measures|instruments)/i],
  ['procedure','Procedure','प्रक्रिया',0,/^procedure|प्रक्रिया/i],
  ['analysis','Statistical analysis','सांख्यिकीय विश्लेषण',0,/statistic|analysis|विश्लेषण/i],
+ ['workplan','Work plan','कार्य योजना',0,/work ?plan|work packages?|project plan|कार्य योजना/i],
+ ['progress','Progress to date','अब तक का काम',0,/progress to date|preliminary|अब तक/i],
+ ['preparation','Preparation','तैयारी',0,/^preparation|तैयारी/i],
+ ['resources','Resources','संसाधन',0,/^resources|संसाधन/i],
  ['method','Methodology','शोध-विधि',1000,/method|materials|विधि/i],
  ['ethics','Ethical considerations','नैतिक पक्ष',150,/ethic|नैतिक/i],
  ['outcomes','Expected outcomes and limitations','अपेक्षित परिणाम और सीमाएँ',250,/expected|limitation|सीमा/i],
  ['chapters','Tentative chapterisation','अध्याय योजना',0,/chapter|अध्याय/i],
- ['timeline','Time plan','समय योजना',0,/time ?plan|timeline|work plan|समय/i],
+ ['timeline','Time plan','समय योजना',0,/time ?plan|timeline|schedule|समय/i],
  ['budget','Budget','बजट',0,/budget|बजट/i],
  ['references','References','संदर्भ',0,/reference|bibliograph|संदर्भ/i]];
 const SYN_NOTE={
  title:['Names the variables, the people and the place. 10–20 words. No question marks, no "A study of".','Variables, लोग और जगह का नाम। 10–20 शब्द। सवाल का निशान नहीं, "A study of" नहीं।'],
  intro:['Goes from the wide topic to your exact problem, with sources. Not a textbook chapter.','चौड़े विषय से आपकी ठीक समस्या तक, स्रोतों के साथ। Textbook का chapter नहीं।'],
  problem:['Three to six lines: what is not known, for whom, and where.','तीन से छह पंक्तियाँ: क्या पता नहीं है, किनके बारे में, और कहाँ।'],
- rationale:['Why anyone should approve this: the gap in studies, the use in practice, and why your place or group differs.','कोई इसे मंज़ूरी क्यों दे: studies में gap, काम में उपयोग, और आपकी जगह या group अलग क्यों है।'],
+ rationale:['Why anyone should approve this: the gap in studies, the use in practice, and why your place or group differs. Name the kind of gap: studies disagree (evidence gap); the question has not been asked (knowledge gap); practice differs from what studies say (practical-knowledge gap); only one method has been used (methodological gap); a claim has not been tested on data (empirical gap); a theory has not been applied here (theoretical gap); the group has not been studied (population gap). Types from Miles (2017), as summarised by Baako, Alhassan and Gidisu (2022).','कोई इसे मंज़ूरी क्यों दे: studies में gap, काम में उपयोग, और आपकी जगह या group अलग क्यों है। Gap की किस्म बताएँ: studies आपस में सहमत नहीं (evidence gap); सवाल पूछा ही नहीं गया (knowledge gap); काम में जो होता है वह studies से अलग है (practical-knowledge gap); सिर्फ़ एक ही तरीका इस्तेमाल हुआ (methodological gap); किसी दावे को data पर नहीं परखा गया (empirical gap); कोई theory यहाँ लागू नहीं की गई (theoretical gap); यह group पढ़ा ही नहीं गया (population gap)। किस्में Miles (2017) से, Baako, Alhassan और Gidisu (2022) के सार के अनुसार।'],
  review:['Grouped by theme, not one paragraph per paper. Each theme says what studies agree on, where they differ, and ends with the gap.','विषय के हिसाब से, हर paper पर अलग paragraph नहीं। हर विषय बताए कि studies किस पर सहमत हैं, कहाँ अलग हैं, और अंत में gap।'],
- objectives:['One aim. Three to five objectives, each a thing you will measure, compare or examine, each with a matching analysis. "To know" and "to understand" are not measurable.','एक aim। तीन से पाँच objectives, हर एक कुछ ऐसा जिसे आप मापेंगे, तुलना करेंगे या जाँचेंगे, और हर एक का अपना analysis। "To know" और "to understand" मापे नहीं जा सकते।'],
+ objectives:['Open with one or two sentences that say what you will find out. One aim. Three to five objectives, each a thing you will measure, compare or examine, each with a matching analysis. "To know" and "to understand" are not measurable.','शुरुआत एक-दो वाक्यों से करें कि आप क्या पता लगाएँगे। एक aim। तीन से पाँच objectives, हर एक कुछ ऐसा जिसे आप मापेंगे, तुलना करेंगे या जाँचेंगे, और हर एक का अपना analysis। "To know" और "to understand" मापे नहीं जा सकते।'],
  hypotheses:['One per objective that tests something. Names the variables. Write "exploratory study, no hypotheses" if none.','हर उस objective के लिए एक जो कुछ जाँचता है। Variables के नाम हों। न हों तो लिखें "exploratory study, no hypotheses"।'],
  method:['Design, setting and duration, population, inclusion and exclusion, sample size with its working, tools, procedure, analysis. Say why this design fits here; cite a source instead of copying textbook definitions.','Design, जगह और अवधि, population, inclusion और exclusion, sample size और उसकी गणना, tools, procedure, analysis। बताएँ कि यह design यहाँ क्यों ठीक है; textbook की परिभाषा न लिखें, स्रोत दें।'],
  sample:['Who, from where, how chosen, how many and how that number was reached, plus the allowance for drop-outs.','कौन, कहाँ से, कैसे चुने, कितने, वह संख्या कैसे निकली, और drop-out के लिए कितने ज़्यादा।'],
@@ -26990,6 +27012,10 @@ const SYN_NOTE={
  analysis:['Name each test and the variable it applies to. "Appropriate tests will be used" is sent back.','हर test का नाम और वह किस variable पर लगेगा। "Appropriate tests will be used" लिखने पर synopsis लौट आती है।'],
  ethics:['Consent in a language the participant reads, the right to withdraw, confidentiality, data storage, and the committee status.','Participant जो भाषा पढ़ता है उसमें consent, बीच में छोड़ने का अधिकार, गोपनीयता, data कहाँ रहेगा, और committee की स्थिति।'],
  outcomes:['What you expect to find out and who can use it. Limitations: what the study will not cover, not only "lack of time".','आप क्या पता लगाने की उम्मीद करते हैं और कौन उसका उपयोग कर सकता है। सीमाएँ: study क्या नहीं देखेगी, सिर्फ़ "समय की कमी" नहीं।'],
+ workplan:['Split the work into packages of a few months each: the task, the method, the expected result, and what you will do if it does not work. Write it as "I will …".','काम को कुछ-कुछ महीनों के हिस्सों (work packages) में बाँटें: काम, तरीका, अपेक्षित नतीजा, और न चले तो आप क्या करेंगे। "मैं … करूँगा/करूँगी" के रूप में लिखें।'],
+ preparation:['The courses, skills and approvals you already have for this work, such as ethics approval or training on a tool.','इस काम के लिए आपके पास पहले से कौन से courses, skills और approvals हैं, जैसे ethics approval या किसी tool की training।'],
+ resources:['What your guide and others will give: supervision, equipment, access to participants, letters of support, other funding.','आपके guide और दूसरे क्या देंगे: supervision, उपकरण, participants तक पहुँच, support letters, दूसरी funding।'],
+ progress:['Work already done for this project, its results, and what went wrong and what you learned from it.','इस project के लिए पहले से किया गया काम, उसके नतीजे, और क्या गलत हुआ और उससे क्या सीखा।'],
  timeline:['Months for each stage: review, tools, ethics approval, data collection, analysis, writing.','हर stage के महीने: review, tools, ethics approval, data collection, analysis, लेखन।'],
  references:['One style throughout. Every citation in the text is in the list, and every entry in the list is cited.','पूरे में एक ही style। Text का हर citation सूची में हो, और सूची की हर entry text में cited हो।']};
 function synwL(en,hi){return studyHi()?hi:en}
@@ -27093,6 +27119,7 @@ function synBuildFmt(){const hi=studyHi(),o=studyGet(),d=o.idea||{},f=synFront(o
   const body={intro:B.intro,rationale:B.rationale,review:B.review,objectives:B.objectives,hypotheses:B.hypotheses,ethics:B.ethics,chapters:B.chapters,timeline:B.timeline,references:B.references,
     method:'<h3>Research design</h3>'+B.design+'<h3>Population, sample and sampling</h3>'+B.sample+'<h3>Variables and tools</h3>'+B.tools+'<h3>Procedure</h3>'+B.procedure+'<h3>Statistical analysis</h3>'+B.analysis,
     sample:B.sample,tools:B.tools,procedure:B.procedure,analysis:B.analysis,design:B.design};
+  body.workplan=body.method;
   const h=[B.cover];let k=0;
   fmt.secs.forEach(s=>{if(s.id==='title')return;k++;const note=SYN_NOTE[s.id];
     h.push('<h2>'+k+'. '+escHTML(s.name)+'</h2>'+(body[s.id]||P(ph(note?note[0]:s.name))))});
@@ -27126,7 +27153,7 @@ function synwRender(){const box=document.getElementById('synBody');if(!box||!SYN
   let h='<div class="synw-tabs" role="tablist">'+tabs.map(t=>'<button type="button" role="tab" aria-selected="'+(SYNW.tab===t[0])+'" class="'+(SYNW.tab===t[0]?'on':'')+'" onclick="synwTab(\''+jsq(t[0])+'\')">'+e(t[1])+'</button>').join('')+'</div>';
   h+='<p class="desc synw-fmt">'+e(L('Format: ','Format: '))+'<b>'+e(fmt.name)+'</b>'+(fmt.pack.verified?'':' <span style="color:#b45309">('+e(L('not checked by Appuscholar','Appuscholar ने नहीं जाँचा'))+')</span>')+'</p>';
   if(SYNW.tab==='format'){const packs=packsAll().filter(p=>(p.synopsis||[]).length);
-    h+='<p class="desc">'+e(L('A synopsis is the plan of your study that the university approves before you start. You write every section; this pane keeps the format, counts words and checks what committees send back.','Synopsis आपकी study की योजना है जिसे university शुरू करने से पहले मंज़ूर करती है। हर section आप लिखते हैं; यह pane format रखता है, शब्द गिनता है और वह जाँचता है जिस पर committee synopsis लौटाती है।'))+'</p>'+
+    h+='<p class="desc">'+e(L('A synopsis (outside India, a research proposal) is the plan of your study that the university approves before you start. You write every section; this pane keeps the format, counts words and checks what committees send back.','Synopsis (भारत के बाहर research proposal) आपकी study की योजना है जिसे university शुरू करने से पहले मंज़ूर करती है। हर section आप लिखते हैं; यह pane format रखता है, शब्द गिनता है और वह जाँचता है जिस पर committee synopsis लौटाती है।'))+'</p>'+
      '<label class="desc" for="synwPack"><b>'+e(L('Your university\'s format','आपकी university का format'))+'</b></label><select id="synwPack" onchange="synwPackChoose(this.value)"><option value="">'+e(L('Indian common core (psychology, social sciences)','भारतीय साझा ढाँचा (psychology, social sciences)'))+'</option>'+packs.filter(p=>p.id!=='in-psych-synopsis').map(p=>'<option value="'+e(p.id)+'"'+(o.pack===p.id?' selected':'')+'>'+e(p.name)+'</option>').join('')+'</select>'+
      '<p class="desc" style="margin:6px 0">'+e(L('Not listed? Make a pack from your university\'s format: one section per line, and "Introduction | 500" to set a word limit. A teacher can make it once and share the file with the class.','सूची में नहीं? अपनी university के format से pack बनाएँ: हर पंक्ति में एक section, और शब्द-सीमा के लिए "Introduction | 500"। Teacher एक बार बनाकर file पूरी class को दे सकते हैं।'))+' <button type="button" class="btn btn-ghost btn-sm" onclick="packOpen()">📦 '+e(L('Rule packs','Rule packs'))+'</button></p>'+
      '<ol class="synw-list">'+fmt.secs.map(s=>'<li>'+e(s.name)+(s.max?' <span class="desc">· '+(s.own?'':'~')+s.max+' '+e(L('words','शब्द'))+'</span>':'')+'</li>').join('')+'</ol>'+
