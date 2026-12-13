@@ -1,6 +1,6 @@
 """Version 133: on a phone the page goes quiet once loaded (the bottom bar used to rebuild 16 times a second,
 which made taps unreliable on iPhones), and the consent screen has finger-sized tick boxes and buttons.
-Runs as a first-time student from the kit, without the harness's test code."""
+Runs as a first-time student, without the harness's test code. (Version 154: the kit link no longer skips the sign-in, so the consent screen is opened by hand.)"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 import harness
@@ -15,7 +15,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(**dev, service_workers='block')
     harness.prepare(ctx)
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-    pg.goto(ROOT + 'index.html?kit=1'); pg.wait_for_timeout(3000)
+    pg.goto(ROOT + 'index.html'); pg.wait_for_timeout(2500)
+    pg.evaluate("try{document.getElementById('loginDlg').close()}catch(e){};termsOpen(false)"); pg.wait_for_timeout(500)
     pg.evaluate("window.__mut=0;new MutationObserver(m=>window.__mut+=m.length).observe(document.body,{subtree:true,childList:true})")
     pg.wait_for_timeout(3000)
     n = pg.evaluate("__mut")

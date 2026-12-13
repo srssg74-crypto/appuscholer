@@ -1,0 +1,37 @@
+name: Firestore rules tests
+
+# Runs the rules in backend-tests/firestore.rules against the Firestore emulator whenever that folder changes.
+on:
+  pull_request:
+    paths: ['backend-tests/**', '.github/workflows/rules.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend-tests
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Use the Java 21 that ships on the runner
+        run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - run: npm install --no-audit --no-fund
+      - name: Run the rules tests
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.txt
+          grep -q "^# fail 0" test-output.txt
+      - if: always()
+        run: |
+          echo "::notice title=Rules test totals::$(grep -E '^# (tests|pass|fail|skipped)' test-output.txt | tr '\n' ' ')"
+          grep -E '^ *not ok' test-output.txt | while read -r l; do echo "::error title=Failed test::$l"; done
