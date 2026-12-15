@@ -34,7 +34,7 @@ function safeProfile(s) { return s ? { ...s, accessExpired: s.accessExpiresAt?.t
 function sessionState(user, profile) {
   if (!user) return { state: 'signedOut', profile: null };
   if (!user.emailVerified) return { state: 'unverified', profile: null };
-  if (!profile) return { state: 'needsInvite', profile: null };
+  if (!profile) return { state: 'needsInvite', profile: null, email: user.email || '' };
   if (profile.status === 'deleting') return { state: 'deletionPending', profile: null };
   if (profile.status === 'suspended' || !profile.accessExpiresAt || profile.accessExpiresAt.toMillis() <= Date.now()) return { state: 'blocked', profile: safeProfile(profile) };
   return { state: 'ready', profile: safeProfile(profile) };
