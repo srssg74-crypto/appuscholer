@@ -26,7 +26,7 @@ with sync_playwright() as p:
     a('goal','answer'); a('focus','yes'); a('team','two'); a('time','gt6')
     ok(sg()['type']=='sys' and 'PRISMA 2020' in T() and 'Systematic review' in T(),'focused question, two screeners, time: systematic review, PRISMA 2020')
     a('team','solo')
-    ok(any('two people to screen' in x for x in sg()['notes']),'screening alone: note about PRISMA asking for two screeners')
+    ok(any('Two screeners are advised, not required' in x for x in sg()['notes']),'screening alone: note about PRISMA asking to report the screeners')
     a('focus','notyet')
     ok(sg()['type']=='scop' and any('sharpen the question' in x for x in sg()['notes']),'question not yet focused: scoping review, with the A3 note')
     a('focus','yes'); a('time','lt2')

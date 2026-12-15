@@ -1965,7 +1965,7 @@ body.calm-ph #fbNudge{bottom:78px}
       </label>
       <div id="qualTree"></div>
       <div class="row" style="margin-top:8px"><button class="btn btn-ghost" style="flex:1" onclick="qualAddCode(null)" data-i18n="qual_add_top_btn">+ New top-level code</button></div>
-      <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="qualExportMarkdown()" data-i18n="qual_export_btn">⬇ Export all coded passages (Markdown)</button><button class="btn btn-ghost" style="flex:1" onclick="qualExportCsv()" data-i18n="x_qcsv">⬇ Export for Excel (CSV)</button></div>
+      <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="ptdIdsOpen()">🔒 Identifying words and pseudonyms</button><button class="btn btn-ghost" style="flex:1" onclick="qualExportMarkdown()" data-i18n="qual_export_btn">⬇ Export all coded passages (Markdown)</button><button class="btn btn-ghost" style="flex:1" onclick="qualExportCsv()" data-i18n="x_qcsv">⬇ Export for Excel (CSV)</button></div>
       <p class="desc" id="qualEmptyNote" style="margin-top:8px" data-i18n="qual_empty_note">No codes yet — add one above, then select text in your document and tap it to tag that passage.</p>
     </div></section>
 
@@ -4296,7 +4296,7 @@ function subAuto(id,o){const d=o.idea||{},g=o.gap||{},ds=o.design||{},v=ds.vars|
     case'D3':return logsDone('D3',o);
     case'F3':return logsDone('F3',o);
     case'A2':return wProblemOk(o);
-    case'B5':return wThemesOk(o);
+    case'B5':return wThemesOk(o)&&wSynthOk(o);
     case'B7':return wFrameOk(o);
     case'C5':return wTransOk(o);
     case'D6':return wInterpOk(o)&&!wCausalFlags(o).length;
@@ -4626,11 +4626,11 @@ function wExtraHTML(id,o){const hi=studyHi(),L=(en,h)=>hi?h:en,w=wGet(o),box=(ok
   if(id==='A2'){const t=(w.A2||{}).text||'',n=wCiteCount(t),q=String((o.idea||{}).topic||'').trim();
     return(q&&!String(t).trim()?'<div class="sub-box" style="border-color:#b45309"><b>⚠️ '+L('You have a research question but no problem statement yet','आपके पास research question है, पर अभी problem statement नहीं')+'</b><p style="margin:6px 0 0">'+L('A question should grow from a problem in the literature, not only from interest in a topic.','सवाल literature में मिली समस्या से निकलना चाहिए, सिर्फ़ विषय में रुचि से नहीं।')+'</p></div>':'')+
      box(wProblemOk(o),L('Problem statement','समस्या का कथन'),'<p class="desc" style="margin:4px 0">'+L('1–2 paragraphs. Who is affected, where, what is known (with sources) and what is not. At least two citations such as (Sharma, 2021) or [3].','1–2 paragraph। किस पर असर, कहाँ, क्या पता है (स्रोत के साथ) और क्या नहीं। कम से कम दो citations, जैसे (Sharma, 2021) या [3]।')+'</p><textarea rows="7" onchange="wPatch(\'A2\',\'text\',this.value);wRedraw()">'+escHTML(t)+'</textarea><p class="desc" style="margin:4px 0">'+L('Citations found: ','मिले citations: ')+n+' · '+L('Characters: ','अक्षर: ')+String(t).trim().length+'</p>'+(String(t).trim()?'<button type="button" class="btn btn-ghost btn-sm" onclick="wProblemInsert()">📄 '+L('Insert into my document','मेरे document में डालें')+'</button>':''))}
-  if(id==='B5'){const g=wThemes(o),k=Object.keys(g),notes=(w.B5||{}).notes||{};
-    if(!k.length)return box(false,L('Theme map','Themes का नक्शा'),'<p style="margin:6px 0 0">'+L('Write a theme for each paper in the B3 matrix (Theme column). The map builds itself from there.','B3 की matrix में हर paper का theme लिखें (Theme वाला खाना)। नक्शा वहीं से अपने-आप बनेगा।')+' <a href="#" onclick="SUB_CUR.id=\'B3\';subRender();return false">B3 →</a></p>');
+  if(id==='B5'){const g=wThemes(o),k=Object.keys(g),notes=(w.B5||{}).notes||{},sy=wSynthCard(o,L,hi,box);
+    if(!k.length)return box(false,L('Theme map','Themes का नक्शा'),'<p style="margin:6px 0 0">'+L('Write a theme for each paper in the B3 matrix (Theme column). The map builds itself from there.','B3 की matrix में हर paper का theme लिखें (Theme वाला खाना)। नक्शा वहीं से अपने-आप बनेगा।')+' <a href="#" onclick="SUB_CUR.id=\'B3\';subRender();return false">B3 →</a></p>')+sy;
     return box(wThemesOk(o),L('Theme map','Themes का नक्शा'),k.map(th=>{const one=g[th].length<2;return'<div style="border-top:1px solid var(--line,#ddd);margin-top:8px;padding-top:6px"><b>'+escHTML(th)+'</b> <span class="desc">('+g[th].length+' '+(g[th].length===1?'paper':'papers')+')</span><ul style="margin:4px 0 4px 18px">'+g[th].map(r=>'<li>'+escHTML(r.paper||'')+(r.finding?': '+escHTML(r.finding):'')+wB5Chips(r)+'</li>').join('')+'</ul>'+wB5Tally(g[th])+
       (one?'<label style="display:block;font-size:13px;color:#b45309"><input type="checkbox"'+(notes['one:'+th]?' checked':'')+' onchange="wB5Note(\'one:'+jsq(th)+'\',this.checked)"> '+L('This theme rests on one study, and I will say so','यह theme एक ही study पर टिका है, और मैं यह लिखूँगा/लिखूँगी')+'</label>':'')+
-      '<label class="desc">'+L('Where the studies agree, where they conflict, and why (20+ characters)','Studies कहाँ सहमत हैं, कहाँ टकराती हैं, और क्यों (20+ अक्षर)')+'</label><textarea rows="2" onchange="wB5Note(\''+jsq(th)+'\',this.value)">'+escHTML(notes[th]||'')+'</textarea></div>'}).join(''))}
+      '<label class="desc">'+L('Where the studies agree, where they conflict, and why (20+ characters)','Studies कहाँ सहमत हैं, कहाँ टकराती हैं, और क्यों (20+ अक्षर)')+'</label><textarea rows="2" onchange="wB5Note(\''+jsq(th)+'\',this.value)">'+escHTML(notes[th]||'')+'</textarea></div>'}).join(''))+sy}
   if(id==='B7'){const f=w.B7||{},cons=(f.cons&&f.cons.length?f.cons:[{name:''},{name:''}]),vars=((o.design||{}).vars||[]).filter(v=>v.name);
     const vopt=sel=>'<option value=""></option>'+vars.map(v=>'<option'+(v.name===sel?' selected':'')+'>'+escHTML(v.name)+'</option>').join('');
     return box(wFrameOk(o),L('Framework','ढाँचा'),'<label class="desc" style="display:block;margin-top:4px">'+L('Theory or model','Theory या model')+'</label><input type="text" value="'+escAttr(f.theory||'')+'" onchange="wPatch(\'B7\',\'theory\',this.value)" placeholder="'+escAttr(L('e.g. Transactional model of stress','जैसे: Transactional model of stress'))+'">'+
@@ -4651,6 +4651,23 @@ function wExtraHTML(id,o){const hi=studyHi(),L=(en,h)=>hi?h:en,w=wGet(o),box=(ok
     return box(wInterpOk(o)&&!fl.length,L('Interpretation','अर्थ'),b)}
   if(id==='E8'){const done=!!w.aiu;return box(done,L('AI-use statement','AI उपयोग का कथन'),'<p style="margin:6px 0 0">'+L('Appuscholar keeps a private log of AI help (date, tool, kind of help, never your text). Build the statement from it, edit it, and insert it where your university or journal asks.','Appuscholar AI की मदद का निजी log रखता है (तारीख, tool, किस तरह की मदद; आपका text कभी नहीं)। उसी से कथन बनाएँ, बदलें, और जहाँ university या journal कहे वहाँ डालें।')+'</p>'+(done?'<p class="desc" style="margin:4px 0">'+L('Inserted on ','डाला गया: ')+new Date(w.aiu).toLocaleDateString()+'</p>':'')+'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="document.getElementById(\'subDlg\').close();aiuOpen()">🤖 '+L('Open the AI-use statement','AI उपयोग का कथन खोलें')+'</button>')}
   return''}
+/* Version 155: PRISMA 2020 items 13a-13f, 14, 15 and the matching result lines 20b-22. The student writes each one; code only
+   checks that it is filled. A review that does not use a step writes "not applicable" and why. */
+const SY_FIELDS=[['s13a','13a','How studies are grouped for each synthesis (which studies go together, against which criteria)','हर synthesis के लिए studies कैसे बाँटी गईं (कौन सी studies साथ, किस आधार पर)'],
+ ['s13b','13b','How the data are prepared (missing summary statistics, conversions)','Data कैसे तैयार किया गया (छूटे आँकड़े, बदलाव)'],
+ ['s13c','13c','Tables and figures used to show the results','नतीजे दिखाने के tables और figures'],
+ ['s13d','13d','Synthesis method, model, how heterogeneity is judged, software','Synthesis की विधि, model, heterogeneity कैसे आँकी, software'],
+ ['s13e','13e','Subgroup analysis or meta-regression, and why','Subgroup analysis या meta-regression, और क्यों'],
+ ['s13f','13f','Sensitivity analysis: what you test to see if the result holds','Sensitivity analysis: क्या बदलकर देखेंगे कि नतीजा टिकता है'],
+ ['s14','14','How reporting bias is assessed (missing results)','Reporting bias कैसे आँका जाएगा (छूटे नतीजे)'],
+ ['s15','15','How certainty of the evidence is judged (for example GRADE)','Evidence की certainty कैसे आँकी जाएगी (जैसे GRADE)']];
+function wSynthOk(o){const b=(wGet(o).B5||{}),t=(wGet(o).B1||{}).type;if(t!=='sys'&&t!=='meta')return true;return SY_FIELDS.every(x=>String(b[x[0]]||'').trim().length>=3)}
+function wSynthCard(o,L,hi,box){const t=(wGet(o).B1||{}).type;if(t!=='sys'&&t!=='meta')return'';const b=wGet(o).B5||{};
+  const inp=(k,lab)=>'<label class="desc" style="display:block;margin-top:6px">'+lab+'</label><textarea rows="2" onchange="wPatch(\'B5\',\''+k+'\',this.value);wRedraw()">'+escHTML(b[k]||'')+'</textarea>';
+  let h='<p class="desc" style="margin:4px 0">'+L('Write each in your own words. If a step does not apply, write "not applicable" and the reason. Pooling is not built in the app; use software such as R or RevMan and record the method here.','हर एक अपने शब्दों में लिखें। कोई कदम लागू न हो तो "लागू नहीं" और कारण लिखें। Pooling ऐप में नहीं है; R या RevMan जैसे software में करें और विधि यहाँ लिखें।')+'</p>'+SY_FIELDS.map(x=>inp(x[0],x[1]+'. '+L(x[2],x[3]))).join('');
+  const res=[['s20','20b',b.s13d,L('Results of the synthesis: summary estimate, its precision, and the heterogeneity (20b to 20d)','Synthesis के नतीजे: कुल अनुमान, उसकी precision और heterogeneity (20b से 20d)')],['s21','21',b.s14,L('Results of the reporting-bias assessment','Reporting-bias आकलन के नतीजे')],['s22','22',b.s15,L('Certainty of the evidence for each outcome','हर outcome के लिए evidence की certainty')]].filter(x=>String(x[2]||'').trim().length>=3);
+  if(res.length)h+='<p style="margin:10px 0 2px"><b>'+L('Result lines','नतीजों की पंक्तियाँ')+'</b> <span class="desc">'+L('(open once the method above is written)','(ऊपर की विधि लिखते ही खुलती हैं)')+'</span></p>'+res.map(x=>inp(x[0],x[1]+'. '+x[3])).join('');
+  return box(wSynthOk(o),L('Synthesis methods and certainty (PRISMA 13 to 15)','Synthesis की विधियाँ और certainty (PRISMA 13 से 15)'),h)}
 function wB5Note(k,v){const o=studyGet();o.write=o.write||{};const b=o.write.B5=o.write.B5||{};b.notes=b.notes||{};b.notes[k]=v;studySet(o);subRenderSide()}
 function wB7Con(i,k,v){const o=studyGet();o.write=o.write||{};const f=o.write.B7=o.write.B7||{};f.cons=(f.cons&&f.cons.length?f.cons:[{name:''},{name:''}]).slice();while(f.cons.length<=i)f.cons.push({name:''});f.cons[i]=Object.assign({},f.cons[i],{[k]:v});studySet(o);wRedraw()}
 function wC5Step(k,v){const o=studyGet();o.write=o.write||{};const c=o.write.C5=o.write.C5||{};c.steps=Object.assign({},c.steps||{},{[k]:v});studySet(o);subRenderSide()}
@@ -4878,7 +4895,7 @@ function b1FlowIssues(o){const n=(wGet(o).B1||{}).n||{},v=k=>(n[k]===''||n[k]==n
   if(v('repInc')!=null&&v('inc')!=null&&v('repInc')<v('inc'))out.push(L('Reports of included studies cannot be fewer than the studies','शामिल studies के reports, studies से कम नहीं हो सकते'));
   return out}
 function b1Ok(o){const b=wGet(o).B1||{};if(!b.type||String(b.why||'').trim().length<30)return false;if(!b1Formal(o))return true;
-  return String(b.crit||'').trim().length>=30&&!!String(b.db||'').trim()&&!!b.reg&&(b.reg==='none'||!!String(b.regId||'').trim())&&!b1FlowIssues(o).length}
+  return String(b.crit||'').trim().length>=30&&!!String(b.db||'').trim()&&!!b.reg&&(b.reg==='none'||!!String(b.regId||'').trim())&&!b1FlowIssues(o).length&&(b.type==='scop'||(!!String(b.rvS||'').trim()&&!!String(b.rvE||'').trim()&&!!String(b.rvR||'').trim()&&String(b.outc||'').trim().length>=10))}
 function wNest(part,group,k,v){const o=studyGet();o.write=o.write||{};const p=o.write[part]=o.write[part]||{};p[group]=Object.assign({},p[group]||{},{[k]:v});studySet(o);subRenderSide()}
 function wPick(part,k,v){wPatch(part,k,v);wRedraw()}
 function wNestRedraw(part,group,k,v){wNest(part,group,k,v);wRedraw()}
@@ -4951,6 +4968,10 @@ const F2_LISTS={
   ['1','Title identifies a systematic review','Title में systematic review लिखा'],['2','Abstract (PRISMA 2020 for Abstracts)','Abstract (PRISMA 2020 for Abstracts)'],['3','Rationale','कारण'],['4','Objectives or questions','उद्देश्य या सवाल'],['5','Eligibility criteria','पात्रता के मानदंड'],['6','Information sources and last search date','जानकारी के स्रोत और आख़िरी search की तारीख'],['7','Full search strategy','पूरी search strategy'],['8','Selection process','चयन की प्रक्रिया'],['9','Data collection process','Data इकट्ठा करने की प्रक्रिया'],['10','Data items','Data items'],['11','Risk of bias assessment','Risk of bias की जाँच'],['12','Effect measures','Effect के माप'],['13','Synthesis methods','Synthesis के तरीके'],['14','Reporting bias assessment','Reporting bias की जाँच'],['15','Certainty assessment','निश्चितता की जाँच'],
   ['16','Study selection with flow diagram','Flow diagram के साथ study चयन'],['17','Study characteristics','Studies की विशेषताएँ'],['18','Risk of bias in studies','Studies में risk of bias'],['19','Results of individual studies','अलग-अलग studies के नतीजे'],['20','Results of syntheses','Synthesis के नतीजे'],['21','Reporting biases','Reporting biases'],['22','Certainty of evidence','सबूत की निश्चितता'],['23','Discussion','चर्चा'],['24','Registration and protocol','Registration और protocol'],['25','Support and funding','सहायता और funding'],['26','Competing interests','Competing interests'],['27','Availability of data, code and materials','Data, code और materials की उपलब्धता']]}};
 function f2Suggest(o){const b=(wGet(o).B1||{}).type,t=(o.design||{}).type;if(b==='sys'||b==='meta')return'prisma';if(t==='experiment')return'consort';if(t==='qualitative')return'coreq';if(['survey','correlational','cohort','case-control','two-group','multi-group','longitudinal'].includes(t))return'strobe';return''}
+/* Version 155: the 42 lines of PRISMA 2020 under their 27 numbers, and a line where the app already holds the answer. */
+const F2_SUB={'10':['10a Outcomes sought and their definitions','10b Other data collected, and assumptions about missing information'],'13':['13a Grouping for each synthesis','13b Data preparation','13c Tables and figures','13d Method, model, heterogeneity, software','13e Subgroups or meta-regression','13f Sensitivity analyses'],'16':['16a Flow diagram','16b Excluded studies with reasons'],'20':['20a Results of each synthesis','20b Summary estimate and precision','20c Heterogeneity','20d Sensitivity results'],'23':['23a Interpretation','23b Limits of the evidence','23c Limits of the review process','23d Implications for practice, policy and research'],'24':['24a Registration','24b Where the protocol can be found','24c Changes to the protocol']};
+function f2Auto(o,num){const b=wGet(o).B1||{},c=wGet(o).B5||{},f=x=>String(x||'').trim().length>=3,ok={'5':f(b.crit),'6':f(b.db),'8':f(b.rvS),'9':f(b.rvE),'10':f(b.outc),'11':f(b.rvR),'13':SY_FIELDS.slice(0,6).every(x=>f(c[x[0]])),'14':f(c.s14),'15':f(c.s15),'24':!!b.reg};
+  const where={'5':'B1','6':'B1','8':'B1','9':'B1','10':'B1','11':'B1','13':'B5','14':'B5','15':'B5','24':'B1'};return ok[num]?where[num]:''}
 function f2Ok(o){const f=wGet(o).F2||{};if(f.list==='other')return !!(String(f.otherName||'').trim()&&f.otherDone);const L=F2_LISTS[f.list];if(!L)return false;const it=f.items||{};
   return L.items.every(x=>{const r=it[f.list+':'+x[0]]||{};return r.st==='na'||(r.st==='yes'&&!!String(r.where||'').trim())})}
 function f2Doc(){const o=studyGet(),f=wGet(o).F2||{},L=F2_LISTS[f.list];if(!L)return;const hi=studyHi(),it=f.items||{},st={yes:hi?'हाँ':'Reported',na:hi?'लागू नहीं':'Not applicable',no:hi?'नहीं':'Missing'};
@@ -5598,6 +5619,10 @@ function wExtra3HTML(id,o){
       lab(L('Where the protocol is registered','Protocol कहाँ registered है'))+sel(B1_REG.filter(x=>!(b.type==='scop'&&x[0]==='prospero')),b.reg,"wPick('B1','reg',this.value)")+
       (b.reg&&b.reg!=='none'?lab(L('Registration number or link','Registration number या link'))+'<input type="text" value="'+escAttr(b.regId||'')+'" onchange="wPatch(\'B1\',\'regId\',this.value)">':'')+
       (b.type==='scop'?'<p class="desc" style="margin:4px 0 0">'+L('PROSPERO does not take scoping reviews; OSF does.','PROSPERO scoping review नहीं लेता; OSF लेता है।')+'</p>':'')+
+      (b.type==='sys'||b.type==='meta'?'<p style="margin:10px 0 2px"><b>'+L('Who does what (PRISMA items 8, 9, 10, 11)','कौन क्या करेगा (PRISMA items 8, 9, 10, 11)')+'</b></p>'+
+        [['rvS',L('Screening: how many people, and did they work independently?','छँटाई: कितने लोग, और क्या स्वतंत्र रूप से?'),'2 people, independently'],['rvE',L('Data extraction: how many people, independent or checked, any contact with authors?','Data निकालना: कितने लोग, स्वतंत्र या जाँचा हुआ, लेखकों से संपर्क?'),'1 person, checked by a second'],['rvR',L('Risk-of-bias assessment: how many people, which tool?','Risk-of-bias आकलन: कितने लोग, कौन सा tool?'),'2 people, RoB 2'],['auto',L('Automation tools used (write none if none)','Automation के tools (न हों तो none लिखें)'),'none']].map(x=>lab(x[1])+'<input type="text" value="'+escAttr(b[x[0]]||'')+'" placeholder="'+escAttr(x[2])+'" onchange="wPatch(\'B1\',\''+x[0]+'\',this.value);wRedraw()">').join('')+
+        lab(L('Outcomes you look for, with their definitions and time points (10a)','किन outcomes को ढूँढेंगे, परिभाषा और समय-बिंदु सहित (10a)'))+'<textarea rows="3" onchange="wPatch(\'B1\',\'outc\',this.value);wRedraw()">'+escHTML(b.outc||'')+'</textarea>'+
+        lab(L('Other data you collect from each study, and what you assume when information is missing (10b)','हर study से और क्या data लेंगे, और जानकारी न हो तो क्या मानेंगे (10b)'))+'<textarea rows="3" onchange="wPatch(\'B1\',\'vars\',this.value)">'+escHTML(b.vars||'')+'</textarea>':'')+
       '<p style="margin:10px 0 2px"><b>'+L('PRISMA flow numbers','PRISMA flow की संख्याएँ')+'</b> <span class="desc">'+L('(fill as you screen)','(छाँटते-छाँटते भरें)')+'</span></p>'+
       (()=>{const f=x=>'<div class="row" style="gap:6px;align-items:center;margin:2px 0"><input type="number" min="0" style="width:90px" value="'+escAttr(n[x[0]]==null?'':n[x[0]])+'" onchange="wNestRedraw(\'B1\',\'n\',\''+x[0]+'\',this.value)"> <span style="font-size:14px">'+escHTML(hi?x[2]:x[1])+(x[4]?'':' <span class="desc">'+L('(if any)','(हो तो)')+'</span>')+'</span></div>',g=(k,t)=>'<p class="desc" style="margin:6px 0 0;font-weight:600">'+t+'</p>'+B1_FLOW.filter(x=>x[3]===k).map(f).join('');
         return g('i',L('Identification','पहचान'))+g('s',L('Screening','छँटाई'))+g('n',L('Included','शामिल'))+'<details'+(n.oId!=null&&n.oId!==''?' open':'')+' style="margin-top:4px"><summary class="desc">'+L('Studies found by other methods (websites, organisations, reference lists)','दूसरे तरीकों से मिली studies (websites, संस्थाएँ, reference lists)')+'</summary>'+B1_FLOW.filter(x=>x[3]==='o').map(f).join('')+'</details>'})()+warn(b1FlowIssues(o))+
@@ -5628,7 +5653,7 @@ function wExtra3HTML(id,o){
     if(f.list==='other')h+=lab(L('Name of the checklist','Checklist का नाम'))+'<input type="text" value="'+escAttr(f.otherName||'')+'" onchange="wPatch(\'F2\',\'otherName\',this.value)">'+'<label style="display:block;margin:6px 0;font-size:14px"><input type="checkbox"'+(f.otherDone?' checked':'')+' onchange="wPatch(\'F2\',\'otherDone\',this.checked)"> '+L('Filled in and kept with the paper','भरकर paper के साथ रखी')+'</label>';
     if(Ls){const cnt={yes:0,na:0,no:0};Ls.items.forEach(x=>{const s=(it[f.list+':'+x[0]]||{}).st;if(cnt[s]!=null)cnt[s]++});
       h+='<p class="desc" style="margin:6px 0">'+escHTML(Ls.src)+'. '+(hi?'रिपोर्ट: ':'Reported: ')+cnt.yes+', '+(hi?'लागू नहीं: ':'not applicable: ')+cnt.na+', '+(hi?'नहीं: ':'missing: ')+cnt.no+' / '+Ls.items.length+'</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px"><thead><tr><th style="text-align:left;padding:4px">#</th><th style="text-align:left;padding:4px">'+L('Item','Item')+'</th><th style="text-align:left;padding:4px">'+L('Status','स्थिति')+'</th><th style="text-align:left;padding:4px">'+L('Where (page or section)','कहाँ (page या section)')+'</th></tr></thead><tbody>'+
-       Ls.items.map(x=>{const r=it[f.list+':'+x[0]]||{},bad=r.st==='no'||(r.st==='yes'&&!String(r.where||'').trim());return'<tr'+(bad?' style="background:rgba(180,83,9,.08)"':'')+'><td style="padding:3px;white-space:nowrap">'+escHTML(x[0])+'</td><td style="padding:3px">'+escHTML(hi?x[2]:x[1])+'</td><td style="padding:3px"><select onchange="f2Item(\''+f.list+':'+x[0]+'\',\'st\',this.value)"><option value=""></option>'+[['yes',L('Reported','हाँ')],['na',L('Not applicable','लागू नहीं')],['no',L('Missing','नहीं')]].map(y=>'<option value="'+y[0]+'"'+(r.st===y[0]?' selected':'')+'>'+escHTML(y[1])+'</option>').join('')+'</select></td><td style="padding:3px"><input type="text" value="'+escAttr(r.where||'')+'" onchange="f2Item(\''+f.list+':'+x[0]+'\',\'where\',this.value)"></td></tr>'}).join('')+'</tbody></table></div>'+
+       Ls.items.map(x=>{const r=it[f.list+':'+x[0]]||{},bad=r.st==='no'||(r.st==='yes'&&!String(r.where||'').trim());return'<tr'+(bad?' style="background:rgba(180,83,9,.08)"':'')+'><td style="padding:3px;white-space:nowrap">'+escHTML(x[0])+'</td><td style="padding:3px">'+escHTML(hi?x[2]:x[1])+(f.list==='prisma'&&F2_SUB[x[0]]?'<div class="desc" style="font-size:12px">'+F2_SUB[x[0]].map(escHTML).join('<br>')+'</div>':'')+(f.list==='prisma'&&f2Auto(o,String(x[0]))?'<div style="font-size:12px;color:#15803d">✓ '+L('Answered in ','उत्तर यहाँ है: ')+f2Auto(o,String(x[0]))+'</div>':'')+'</td><td style="padding:3px"><select onchange="f2Item(\''+f.list+':'+x[0]+'\',\'st\',this.value)"><option value=""></option>'+[['yes',L('Reported','हाँ')],['na',L('Not applicable','लागू नहीं')],['no',L('Missing','नहीं')]].map(y=>'<option value="'+y[0]+'"'+(r.st===y[0]?' selected':'')+'>'+escHTML(y[1])+'</option>').join('')+'</select></td><td style="padding:3px"><input type="text" value="'+escAttr(r.where||'')+'" onchange="f2Item(\''+f.list+':'+x[0]+'\',\'where\',this.value)"></td></tr>'}).join('')+'</tbody></table></div>'+
        '<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn btn-ghost btn-sm" onclick="f2Doc()">📄 '+L('Make the checklist as a document','Checklist का document बनाएँ')+'</button></div>'+
        '<p class="desc" style="margin:6px 0 0">'+L('Done when every item is reported (with where) or not applicable.','हर item "हाँ" (कहाँ सहित) या "लागू नहीं" हो, तब पूरा।')+'</p>'}
     return box(f2Ok(o),L('Reporting checklist','Reporting checklist'),h)}
@@ -6582,13 +6607,13 @@ function shareOpen(){const hi=studyHi();let d=document.getElementById('shareDlg'
   d.querySelectorAll('img[data-i]').forEach(im=>im.onclick=async()=>{const j=await pzShrink(im.src,2000,false);if(!j)return;const b=await (await fetch(j)).blob();shareBlob(b,'graph-'+(+im.dataset.i+1)+'.jpg','image/jpeg')});
   if(!d.open)d.showModal()}
 function shareClose(){const d=document.getElementById('shareDlg');if(d)d.close()}
-async function shareDocx(){const hi=studyHi();const docs=docsGet(),cur=docs.find(x=>x.id===docCurrentId());const title=(cur&&cur.title)||'paper';const safe=title.replace(/[^\w\- ]+/g,'').trim()||'paper';
+async function shareDocx(){if(!ptdIdCheck())return;const hi=studyHi();const docs=docsGet(),cur=docs.find(x=>x.id===docCurrentId());const title=(cur&&cur.title)||'paper';const safe=title.replace(/[^\w\- ]+/g,'').trim()||'paper';
   try{const holder=document.createElement('div');holder.innerHTML=getEditorHTML().replace(/​/g,'');const blob=await dxBuild(holder,title);
     await shareBlob(blob,safe+'.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document')}catch(e){showToast(hi?'Word file नहीं बनी। Download Word वाला button आज़माएँ।':'Could not make the Word file. Try the Download Word button.')}}
 /* Version 140: the print copy is made by removing attributes from parsed elements, never by editing the HTML text with a
    pattern (a pattern can cut a stored string in a way that turns text into live markup). */
 function printableEditorHTML(){const d=inertDiv(safeStoredHTML(getEditorHTML().replace(/\u200b/g,'')));d.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));return d.innerHTML}
-function sharePdf(){const hi=studyHi(),w=window.open('','_blank');if(!w){showToast(hi?'Popup रुका हुआ है। इस site के लिए popup चालू करें।':'Pop-up blocked. Allow pop-ups for this site.');return}
+function sharePdf(){if(!ptdIdCheck())return;const hi=studyHi(),w=window.open('','_blank');if(!w){showToast(hi?'Popup रुका हुआ है। इस site के लिए popup चालू करें।':'Pop-up blocked. Allow pop-ups for this site.');return}
   const docs=docsGet(),cur=docs.find(x=>x.id===docCurrentId());const title=(cur&&cur.title)||'Paper';
   w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escHTML(title)+'</title><style>@page{size:A4;margin:22mm 20mm 20mm}body{font-family:"Times New Roman",Georgia,serif;font-size:12pt;line-height:1.6;color:#111}img{max-width:100%}h1{font-size:17pt}h2{font-size:14pt}h3{font-size:12pt}.draft-ph{background:#fff4c2}.foot{position:fixed;bottom:6mm;right:0;font:9pt Arial;color:#999}</style></head><body>'+printableEditorHTML()+'<div class="foot">Draft · Appuscholar</div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');w.document.close()}
 /* Idea inbox: a sudden idea or question, saved to the open project in one step. */
@@ -8429,6 +8454,10 @@ function backupCleanDocs(json){
 function backupStamp(ms){return new Date(ms).toISOString().slice(0,10)}
 async function backupExport(){
   if(POPOUT)return;
+  /* Version 155: participant data in a plain file can be read by anyone who gets the file. Offer the locked backup first. */
+  try{const n=ptdDocs().length;if(n){const hi=ptdHi();
+    if(confirm(hi?'आपके backup में '+n+' participant-data document हैं। साधारण file कोई भी खोलकर पढ़ सकता है। Password वाला locked backup बनाएँ? (सुझाया गया)':'Your backup holds '+n+' participant-data document'+(n===1?'':'s')+'. A plain file can be read by anyone who gets it. Make a password-locked backup instead? (advised)')){return backupExportLocked()}
+    if(!confirm(hi?'फिर भी participant data के साथ साधारण backup बनाएँ?':'Make a plain backup with the participant data anyway?'))return}}catch(e){}
   const data=backupCollect(true);
   const bundle={app:'appuscholar',v:1,exported:new Date().toISOString(),data,idb:await bkIdbCollect()};
   const blob=new Blob([JSON.stringify(bundle)],{type:'application/json'});
@@ -11569,6 +11598,7 @@ async function dxBuild(root,title,opts){
     .concat(media.map(m=>({name:'word/media/'+m.name,data:m.bytes}))));
 }
 async function downloadDoc(){
+  if(!ptdIdCheck())return;
   const docs=docsGet(),cur=docs.find(d=>d.id===docCurrentId());
   const title=(cur&&cur.title)||'appuscholar-document';
   const safe=title.replace(/[^\w\- ]+/g,'').trim()||'appuscholar-document';
@@ -12236,13 +12266,53 @@ function qualFindPassages(codeId){
   });
   return out;
 }
+/* ============ Version 155: participant data room, quotes and identifying words ============
+   1. A list of identifying words (names, village, college, caste words) kept on this device. Before a paper leaves the
+      app as Word or PDF, code lists any of those words still in it.
+   2. A pseudonym for each participant-data document. A coded passage is copied out as a quote only with that pseudonym.
+   3. A plain backup that holds participant data asks first and offers the password-locked backup instead.
+   The student writes every sentence around a quote. Nothing here is sent anywhere. */
+function ptdIdsGet(){try{return String(LS.get(pkey('appu_ptd_ids'))||'').split(/\n/).map(x=>x.trim()).filter(Boolean)}catch(e){return[]}}
+function ptdPseudGet(){try{return JSON.parse(LS.get(pkey('appu_ptd_pseud'))||'{}')||{}}catch(e){return{}}}
+function ptdIdFind(text){const hits=[],t=String(text||'').toLowerCase().normalize('NFC');
+  ptdIdsGet().forEach(w=>{const k=w.toLowerCase().normalize('NFC');if(!k)return;
+    const re=new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^\\p{L}\\p{M}\\p{N}])','u');
+    if(re.test(t)&&!hits.includes(w))hits.push(w)});return hits}
+/* true when the paper may leave the app */
+function ptdIdCheck(){
+  try{if(ptdIsOn())return true;const hits=ptdIdFind(editor.innerText||'');if(!hits.length)return true;
+    const hi=ptdHi();
+    return confirm(hi?'आपकी "पहचान वाले शब्द" सूची के ये शब्द इस document में अभी हैं: '+hits.slice(0,12).join(', ')+'। फिर भी भेजें या download करें?':'These words from your identifying-words list are still in this document: '+hits.slice(0,12).join(', ')+'. Send or download it anyway?')
+  }catch(e){return true}}
+function ptdIdsOpen(){const hi=ptdHi();let d=document.getElementById('ptdIdsDlg');
+  if(!d){d=document.createElement('dialog');d.id='ptdIdsDlg';d.style.cssText='max-width:520px;width:94vw;padding:18px 20px;border-radius:14px';document.body.appendChild(d)}
+  const docs=ptdDocs(),ps=ptdPseudGet();
+  d.innerHTML='<h2 style="margin:0 0 6px;font-size:20px">'+(hi?'पहचान वाले शब्द और pseudonym':'Identifying words and pseudonyms')+'</h2>'+
+   '<p class="desc">'+(hi?'यह सूची इसी device पर रहती है। इसमें नाम, गाँव, college, जाति से जुड़े शब्द लिखें, हर पंक्ति में एक। Word या PDF बनाने से पहले ऐप देखेगा कि इनमें से कोई शब्द अब भी document में है या नहीं।':'This list stays on this device. Write names, villages, colleges and caste words, one per line. Before a Word file or PDF is made, the app checks whether any of them is still in the document.')+'</p>'+
+   '<textarea id="ptdIdsTxt" rows="6" style="width:100%">'+escHTML(ptdIdsGet().join('\n'))+'</textarea>'+
+   '<p style="margin:10px 0 2px"><b>'+(hi?'हर participant document का pseudonym':'Pseudonym for each participant-data document')+'</b></p>'+
+   (docs.length?docs.map((x,i)=>'<label class="desc" style="display:block;margin-top:4px">'+escHTML(x.title||'Untitled')+'</label><input type="text" maxlength="40" data-pd="'+escAttr(x.id)+'" value="'+escAttr(ps[x.id]||'')+'">').join(''):'<p class="desc">'+(hi?'अभी कोई document participant data चिह्नित नहीं है।':'No document is marked as participant data yet.')+'</p>')+
+   '<div class="row" style="gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'ptdIdsDlg\').close()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-purple" onclick="ptdIdsSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
+  if(!d.open)d.showModal()}
+function ptdIdsSave(){const d=document.getElementById('ptdIdsDlg');if(!d)return;
+  const words=(document.getElementById('ptdIdsTxt').value||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+  const ps={};d.querySelectorAll('input[data-pd]').forEach(i=>{const v=i.value.trim();if(v)ps[i.dataset.pd]=v});
+  LS.set(pkey('appu_ptd_ids'),words.join('\n'));LS.set(pkey('appu_ptd_pseud'),JSON.stringify(ps));d.close();showToast(ptdHi()?'सहेजा गया ✓':'Saved ✓')}
+let QUAL_LAST=[];
+async function ptdCopyQuote(i){const hi=ptdHi(),p=QUAL_LAST[i];if(!p)return;
+  const doc=ptdDocs().find(x=>(x.title||'Untitled')===p.doc),ps=ptdPseudGet(),nm=doc?ps[doc.id]:'';
+  if(!nm){showToast(hi?'पहले इस document का pseudonym लिखें':'Write a pseudonym for this document first');ptdIdsOpen();return}
+  const hits=ptdIdFind(p.text);
+  if(hits.length&&!confirm(hi?'इस quote में पहचान वाले शब्द हैं: '+hits.join(', ')+'। फिर भी copy करें?':'This quote holds identifying words: '+hits.join(', ')+'. Copy it anyway?'))return;
+  const txt='“'+p.text+'” ('+nm+')';
+  try{await navigator.clipboard.writeText(txt);showToast(hi?'Quote copy हुआ। इसके आसपास का वाक्य आप खुद लिखें।':'Quote copied. Write the sentence around it yourself.')}catch(e){showToast(hi?'Browser ने copy नहीं करने दिया':'The browser did not allow copying')}}
 function qualOpenPassages(codeId){
   const codes=qualCodesGet(),c=codes.find(x=>x.id===codeId);if(!c)return;
-  const passages=qualFindPassages(codeId);
+  const passages=qualFindPassages(codeId);QUAL_LAST=passages;
   document.getElementById('qualPassagesH2').textContent='🏷 '+c.name;
   const list=document.getElementById('qualPassagesList');
-  list.innerHTML=passages.length?passages.map(p=>
-    '<div class="qual-passage"><div class="qual-passage-doc">'+escHTML(p.doc)+'</div>“'+escHTML(p.text)+'”</div>'
+  list.innerHTML=passages.length?passages.map((p,i)=>
+    '<div class="qual-passage"><div class="qual-passage-doc">'+escHTML(p.doc)+'</div>“'+escHTML(p.text)+'”'+(ptdDocs().some(x=>(x.title||'Untitled')===p.doc)?' <button type="button" class="btn btn-ghost btn-sm" onclick="ptdCopyQuote('+i+')">'+(ptdHi()?'Quote के रूप में copy':'Copy as quote')+'</button>':'')+'</div>'
   ).join(''):'<p class="desc">No passages tagged with this code yet.</p>';
   document.getElementById('qualPassagesDlg').showModal();
 }
@@ -20065,9 +20135,10 @@ const BP_STD=[
   {id:'back.refs',t:['References','संदर्भ सूची'],m:'front',s:['E8'],syn:1,g:['Every cited source and only those, in the chosen style. The app builds this.','हर cited स्रोत और सिर्फ़ वही, चुनी गई style में। App इसे बनाता है।']},
   {id:'back.ai',t:['AI-use statement','AI उपयोग का कथन'],m:'front',s:['E8'],g:['Which AI tools were used, for what, and how the output was checked.','कौन-से AI tools किस काम में लिए, और उनका output कैसे जाँचा।']},
   {id:'back.registration',t:['Registration and protocol','Registration और protocol'],m:'front',a:['trial','review'],s:['C8'],g:['Registry, number and date, and where the protocol and analysis plan can be read.','Registry, number और तारीख, और protocol और analysis plan कहाँ पढ़ा जा सकता है।']},
-  {id:'back.funding',t:['Funding and conflicts of interest','Funding और हितों का टकराव'],m:'front',s:['F2'],g:["Every funder and the funder's role; any competing interest, or a statement that there is none.",'हर funder और उसकी भूमिका; कोई competing interest, या यह कथन कि कोई नहीं।']},
+  {id:'back.funding',t:['Funding and support','Funding और सहायता'],m:'front',s:['F2'],g:["Every funder and sponsor, and the role each had in the review (or a statement that there was none).",'हर funder और sponsor, और review में उनकी भूमिका (या कथन कि कोई नहीं थी)।']},
+  {id:'back.compete',t:['Competing interests','हितों का टकराव'],m:'front',s:['F2'],g:["Any competing interest of any author, or a statement that there is none.",'किसी भी लेखक का कोई competing interest, या कथन कि कोई नहीं।']},
   {id:'back.involve',t:['Public and participant involvement','जनता और participants की भागीदारी'],m:'front',a:['int'],s:['C1'],g:['Whether patients, participants or the public helped shape the study, and how.','क्या मरीज़, participants या जनता ने study बनाने में मदद की, और कैसे।']},
-  {id:'back.data',t:['Data, code and materials','Data, code और सामग्री'],m:'front',s:['F6','F7'],g:['Where the anonymised data, code and materials can be found, or why they cannot be shared.','Anonymised data, code और सामग्री कहाँ मिलेगी, या क्यों साझा नहीं हो सकती।']},
+  {id:'back.data',t:['Data, code and materials','Data, code और सामग्री'],m:'front',s:['F6','F7'],g:['List what is shared and where: data collection forms, the extraction sheet, the analysed data, the analysis code, the search strings. For anything not shared, say why.','क्या साझा है और कहाँ, उसकी सूची: data collection forms, extraction sheet, analysed data, analysis code, search strings। जो साझा नहीं, उसका कारण।']},
   {id:'back.appendix',t:['Appendices','परिशिष्ट'],m:'front',k:[
    {id:'app.tools',t:['Questionnaire and tools','प्रश्नावली और tools'],m:'front',s:['C6'],g:['The questionnaire as given, or the items you may legally reproduce.','प्रश्नावली जैसी दी गई, या वे items जिन्हें छापने की अनुमति है।']},
    {id:'app.consent',t:['Information sheet and consent form','सूचना-पत्र और सहमति-पत्र'],m:'front',s:['C10'],g:['Blank copies, in each language used.','ख़ाली प्रतियाँ, हर उपयोग की गई भाषा में।']},
@@ -20090,7 +20161,7 @@ const BP_COVER={
  consort:{'1a':['front.title'],'1b':['front.abstract'],'2':['back.registration'],'3':['back.registration'],'4':['back.data'],'5a':['back.funding'],'5b':['back.funding'],'6':['intro.background','intro.rationale'],'7':['intro.objectives'],'8':['back.involve'],'9':['method.design'],'10':['method.changes'],'11':['method.setting'],'12a':['method.population'],'12b':['method.population'],'13':['method.intervention'],'14':['method.outcomes'],'15':['method.outcomes'],'16a':['method.size'],'16b':['method.analysis'],'17a':['method.random'],'17b':['method.random'],'18':['method.random'],'19':['method.random'],'20a':['method.random'],'20b':['method.random'],'21a':['method.analysis'],'21b':['method.analysis','results.main'],'21c':['method.analysis'],'21d':['method.analysis'],'22a':['results.flow'],'22b':['results.flow'],'23a':['method.setting','results.flow'],'23b':['results.flow'],'24a':['results.delivery'],'24b':['results.delivery'],'25':['results.desc'],'26':['results.main'],'27':['results.harms'],'28':['results.other'],'29':['disc.interpret','disc.practice'],'30':['disc.limits','disc.general']},
  coreq:{'1':['method.reflex'],'2':['method.reflex'],'3':['method.reflex'],'4':['method.reflex'],'5':['method.reflex'],'6':['method.reflex'],'7':['method.reflex'],'8':['method.reflex'],'9':['method.approach'],'10':['method.sampling'],'11':['method.sampling'],'12':['method.qsample'],'13':['results.flow'],'14':['method.setting'],'15':['method.procedure'],'16':['results.desc'],'17':['method.guide'],'18':['method.guide'],'19':['method.procedure'],'20':['method.procedure'],'21':['method.procedure'],'22':['method.qsample'],'23':['method.qanalysis'],'24':['method.qanalysis'],'25':['method.qanalysis','app.codebook'],'26':['method.qanalysis'],'27':['method.qanalysis'],'28':['method.qanalysis'],'29':['results.themes'],'30':['results.themes'],'31':['results.themes'],'32':['results.themes']},
  srqr:{'1':['front.title'],'2':['front.abstract'],'3':['intro.problem'],'4':['intro.questions','intro.objectives'],'5':['method.approach'],'6':['method.reflex'],'7':['method.setting'],'8':['method.sampling','method.qsample'],'9':['method.ethics'],'10':['method.procedure'],'11':['method.guide','method.procedure'],'12':['results.desc'],'13':['method.qanalysis'],'14':['method.qanalysis'],'15':['method.qanalysis'],'16':['results.themes','disc.interpret'],'17':['results.themes'],'18':['disc.compare','disc.practice','disc.general'],'19':['disc.limits'],'20':['back.funding'],'21':['back.funding']},
- prisma:{'1':['front.title'],'2':['front.abstract'],'3':['intro.rationale'],'4':['intro.objectives'],'5':['lit.elig'],'6':['lit.sources'],'7':['lit.sources','app.search'],'8':['lit.select'],'9':['lit.select'],'10':['lit.select'],'11':['lit.robm'],'12':['lit.synthm'],'13':['lit.synthm'],'14':['lit.certm'],'15':['lit.certm'],'16':['lit.flow'],'17':['lit.studies'],'18':['lit.quality'],'19':['lit.studies'],'20':['lit.results'],'21':['lit.results'],'22':['lit.results'],'23':['disc.interpret','disc.limits','disc.practice'],'24':['lit.reg'],'25':['back.funding'],'26':['back.funding'],'27':['back.data']},
+ prisma:{'1':['front.title'],'2':['front.abstract'],'3':['intro.rationale'],'4':['intro.objectives'],'5':['lit.elig'],'6':['lit.sources'],'7':['lit.sources','app.search'],'8':['lit.select'],'9':['lit.select'],'10':['lit.select'],'11':['lit.robm'],'12':['lit.synthm'],'13':['lit.synthm'],'14':['lit.certm'],'15':['lit.certm'],'16':['lit.flow'],'17':['lit.studies'],'18':['lit.quality'],'19':['lit.studies'],'20':['lit.results'],'21':['lit.results'],'22':['lit.results'],'23':['disc.interpret','disc.limits','disc.practice'],'24':['lit.reg'],'25':['back.funding'],'26':['back.compete'],'27':['back.data']},
  ugc:{rac:'process',racsem:'process',presub:'process',plagsw:['front.plag'],undert:['front.plag','front.decl','front.cert'],inflib:'process'},
  f4:{decl:['front.decl'],cert:['front.cert'],plag:['front.plag'],eth:['app.ethics'],forms:'process'}};
 /* Which design tags a checklist needs its home nodes to apply to. */

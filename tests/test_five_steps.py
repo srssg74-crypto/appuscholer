@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # B1 systematic needs protocol and consistent flow
     J("wPick('B1','type','sys')")
     ok(J("subState('B1').s")=='ns','B1 systematic needs a protocol')
-    J("wPatch('B1','crit','Adults 18+, any sleep measure, any anxiety scale, English or Hindi.');wPatch('B1','db','PubMed, PsycINFO');wPick('B1','reg','prospero');wPatch('B1','regId','CRD42026000000')")
+    J("wPatch('B1','crit','Adults 18+, any sleep measure, any anxiety scale, English or Hindi.');wPatch('B1','db','PubMed, PsycINFO');wPick('B1','reg','prospero');wPatch('B1','regId','CRD42026000000');wPatch('B1','rvS','2 people, independently');wPatch('B1','rvE','1 person, checked');wPatch('B1','rvR','2 people, RoB 2');wPatch('B1','outc','Anxiety score at 4 weeks')")
     ok(J("subState('B1').s")=='dn','B1 systematic done with criteria, databases, registration')
     for k,v in [('id',500),('dup',100),('scr',390)]: J("wNestRedraw('B1','n','%s','%s')"%(k,v))
     ok(J("b1FlowIssues(studyGet()).length")==1 and J("subState('B1').s")=='ns','PRISMA numbers that do not add up are flagged')
