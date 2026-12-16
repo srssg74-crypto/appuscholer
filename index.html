@@ -636,6 +636,8 @@ body.at-home main>.split-row,body.at-home main>.dock-tabs,body.at-home main>.too
 .pmap-why{font-size:12.5px;margin:8px 0 0;color:var(--ink)}
 @media (max-width:560px){.pmap-bands{grid-template-columns:1fr;gap:8px}.pmap-band+.pmap-band::before{left:22px;top:-8px;width:0;height:8px;border-top:0;border-left:2px solid var(--line)}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+@media (min-width:761px) and (max-width:1320px){#docPane .docbar{flex-wrap:wrap!important}}
 </style>
 <script src="firebase-config.js"></script>
 <style>#tourOv{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none}#tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,10,30,.55);outline:3px solid #a78bfa;transition:all .25s}#tourCard{position:fixed;pointer-events:auto;background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;padding:14px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:15px;line-height:1.6;transition:top .25s,left .25s}#tourCard .tour-bar{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted,#666)}.why-line{font-size:12.5px;color:var(--muted,#555);margin:4px 0 2px;line-height:1.5}.why-line a{font-size:12px}.why-line details summary{cursor:pointer;color:var(--purple-600,#6d28d9)}</style>
@@ -3156,6 +3158,12 @@ body.calm-ph #fbNudge{bottom:78px}
   </label>
   <label style="font-size:13.5px;display:flex;gap:8px;align-items:center;margin-bottom:10px;cursor:pointer">
     <input type="checkbox" id="regMulti" style="width:17px;height:17px;accent-color:#6d28d9"> Runs at more than one site or institution
+  </label>
+  <label style="font-size:13.5px;display:flex;gap:8px;align-items:center;margin-bottom:8px;cursor:pointer">
+    <input type="checkbox" id="regPower" style="width:17px;height:17px;accent-color:#6d28d9"> I teach, treat, supervise or employ some of the participants
+  </label>
+  <label style="font-size:13.5px;display:flex;gap:8px;align-items:center;margin-bottom:10px;cursor:pointer">
+    <input type="checkbox" id="regSens" style="width:17px;height:17px;accent-color:#6d28d9"> Asks about distress, self-harm, abuse, substance use or other sensitive experiences
   </label>
   <div class="row"><button class="btn btn-purple" style="flex:1" onclick="regCompute()">Check pathway</button></div>
   <div id="regResult" style="margin-top:14px"></div>
@@ -11820,6 +11828,7 @@ function regRender(){
   if(s.pop)document.getElementById('regPop').value=s.pop;
   document.getElementById('regBio').checked=!!s.bio;
   document.getElementById('regMulti').checked=!!s.multi;
+  document.getElementById('regPower').checked=!!s.power;document.getElementById('regSens').checked=!!s.sens;
   if(s.done)regCompute(); else document.getElementById('regResult').innerHTML='';
 }
 function regCompute(){
@@ -11827,6 +11836,7 @@ function regCompute(){
   const pop=document.getElementById('regPop').value;
   const bio=document.getElementById('regBio').checked;
   const multi=document.getElementById('regMulti').checked;
+  const power=document.getElementById('regPower').checked,sens=document.getElementById('regSens').checked;
   const lines=['ICMR National Ethical Guidelines for Biomedical and Health Research Involving Human Participants (2017) — the baseline guideline for every study on this list.'];
   let dcgi=false,ctriMandatory=true,ctriNote='';
   if(type==='drug'){
@@ -11851,6 +11861,8 @@ function regCompute(){
     lines.push('Vulnerable population ('+popLabel+') — expect your EC to require extra safeguards: a legally acceptable representative\'s consent where the person cannot consent, an independent advocate or impartial witness, or additional institutional sign-off on top of the standard package. Build in extra review time.');
   }
   if(bio)lines.push("Biological samples — add a separate biospecimen consent clause; for genetic material, check whether ICMR's biobanking guidance or a material-transfer agreement applies.");
+  if(power)lines.push(getLang()==='hi'?'आप कुछ प्रतिभागियों को पढ़ाते, उनका इलाज करते, उनकी निगरानी करते या उन्हें नौकरी देते हैं: ICMR (2017, खंड 6.9) छात्रों, कर्मचारियों और अधीनस्थों को ऐसे लोग मानता है जो मना करने में आज़ाद महसूस न करें। Protocol में लिखिए कि दबाव कैसे टाला जाएगा (उदाहरण: consent कोई दूसरा व्यक्ति ले, नाम आप तक न पहुँचें, मना करने या बीच में छोड़ने का कोई असर अंक, इलाज या नौकरी पर न हो), और अपनी इस भूमिका को reflexive journal में दर्ज कीजिए।':'You teach, treat, supervise or employ some participants: ICMR (2017, section 6.9) treats students, employees and subordinates as people who may not feel free to refuse. Say in the protocol how pressure is avoided (for example someone else takes consent, names do not reach you, and refusing or withdrawing has no effect on marks, treatment or work), and record this role in your reflexive journal.');
+  if(sens)lines.push(getLang()==='hi'?'संवेदनशील विषय: पहले से लिखिए कि अगर कोई प्रतिभागी परेशान हो जाए या खुद को नुक़सान पहुँचाने की बात करे तो आप क्या करेंगे, किसे बुलाएँगे, और कौन सी helpline देंगे (उदाहरण: Tele-MANAS, 14416)। Consent form में साफ़ लिखिए कि गोपनीयता कहाँ ख़त्म होती है: ICMR (2017, 2.3.2 और Box 9.1) के अनुसार प्रतिभागी को बताना ज़रूरी है कि कुछ हालात में गोपनीयता नहीं रखी जा सकेगी, जैसे आत्महत्या का गंभीर ख़तरा। यह योजना अपने guide के साथ बनाइए।':'Sensitive topic: write down beforehand what you will do if a participant becomes distressed or speaks of harming themselves, who you will contact, and which helpline you will give (for example Tele-MANAS, 14416). Say in the consent form where confidentiality ends: ICMR (2017, 2.3.2 and Box 9.1) asks that participants are told when confidentiality may not be kept, such as a serious risk of suicide. Make this plan with your guide.');
   if(multi)lines.push("Multi-site — each site normally needs its own EC approval, or a lead/central EC with the other sites' written concurrence. Confirm which model your sites use before you register.");
   lines.push((dcgi?'DCGI approval: likely required. Apply through CDSCO\'s SUGAM portal once your protocol and EC approval are in hand.':'DCGI approval: not triggered by this design.'));
   lines.push('CTRI registration: '+(dcgi?'mandatory by law':ctriMandatory?'required by the ICMR guidelines':'not mandatory')+'. '+ctriNote);
@@ -11858,7 +11870,7 @@ function regCompute(){
   document.getElementById('regResult').innerHTML='<div class="desc" style="background:var(--soft);border-radius:10px;padding:10px 12px"><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">'
     +lines.map(l=>'<li>'+escHTML(l)+'</li>').join('')+'</ul></div>'
     +"<p class=\"warn\" style=\"margin-top:8px\">📐 This is a starting checklist built from general ICMR/CDSCO guidance, not a ruling on your specific study. Confirm the final requirement with your own institution's Ethics Committee.</p>";
-  designSet('reg',{type,pop,bio,multi,done:true,savedAt:Date.now()});
+  designSet('reg',{type,pop,bio,multi,power,sens,done:true,savedAt:Date.now()});
   designRenderDash();
   showToast('Pathway checked ✓');
 }
@@ -15733,7 +15745,8 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
     if(keys.length&&wc>=25&&!keys.some(k=>lo.indexOf(k)>=0))add('A6',b.el,S[0]);
   });
   // A10 and A11 on the introduction
-  if(intro&&intro.ps.length>=2){const ps=intro.ps,last=ps[ps.length-1];
+  window._argIntro=null;
+  if(intro&&intro.ps.length>=2){const ps=intro.ps,last=ps[ps.length-1];{const t0=ps.map(p=>p.t).join('\n');window._argIntro={c:t0.search(ARG_CITE),g:t0.search(ARG_GAP),a:t0.search(ARG_AIM),end:ARG_AIM.test(last.t)}}
     if(!ARG_AIM.test(last.t))add('A10',last.el,argSents(last.t).slice(-1)[0]);
     const txt=ps.map(p=>p.t).join('\n'),ci=txt.search(ARG_CITE),gi=txt.search(ARG_GAP),ai=txt.search(ARG_AIM),miss=[];
     if(ci<0)miss.push(argL('no source for what is known','जो पता है उसका कोई स्रोत नहीं'));
@@ -15744,10 +15757,19 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
   R.sort((a,b)=>(a.kind===b.kind?0:a.kind==='E'?-1:1));return R}
 let ARG_LAST=[];
 function argOpen(){argRun();document.getElementById('argDlg').showModal()}
+/* Version 157: the introduction's moves as a path map (what is known, what is not yet known, the aim). */
+function argIntroMap(){const m=window._argIntro;if(!m)return'';const has=[m.c>=0,m.g>=0,m.a>=0],order=has.every(Boolean)&&m.c<m.g&&m.g<m.a;
+  const first=has.indexOf(false),st=i=>has[i]?'done':(i===first?'now':'next');
+  const lab=[[pmL('What is known','जो पता है'),pmL('Claims about the field, each with a source','क्षेत्र के बारे में बातें, हर एक स्रोत के साथ')],[pmL('What is not yet known','जो अभी पता नहीं'),pmL('The gap: what earlier studies leave open','कमी: पहले की studies क्या खुला छोड़ती हैं')],[pmL('Your aim','आपका aim'),pmL('What this study sets out to do, at the end','यह study क्या करेगी, अंत में')]];
+  const why=first>=0?[pmL('An examiner needs to see the field first, with sources, before a gap can mean anything.','Examiner को पहले स्रोतों के साथ क्षेत्र दिखना चाहिए, तभी कमी का कोई मतलब बनता है।'),pmL('Without a gap the reader cannot see why the study is needed. Say what earlier studies leave open.','कमी के बिना पाठक नहीं देख पाता कि यह study क्यों ज़रूरी है। बताइए पहले की studies क्या खुला छोड़ती हैं।'),pmL('The introduction should end on what this study will do, so the reader arrives at the aim already expecting it.','Introduction का अंत इस पर हो कि यह study क्या करेगी, ताकि पाठक aim तक पहुँचे तो उसकी उम्मीद पहले से हो।')][first]
+    :(order&&m.end?pmL('All three moves are there, in order, and the introduction ends on the aim. Examiners form a first view in the opening chapters, so polish this part last.','तीनों हिस्से हैं, सही क्रम में, और introduction aim पर ख़त्म होती है। Examiners शुरुआती अध्यायों में ही राय बना लेते हैं, इसलिए इस हिस्से को सबसे अंत में फिर से सँवारिए।')
+    :pmL('All three moves are there, but not in the order known, not yet known, aim. A reader follows the argument more easily in that order.','तीनों हिस्से हैं, पर इस क्रम में नहीं: जो पता है, जो पता नहीं, aim। इस क्रम में पाठक तर्क आसानी से पकड़ता है।'));
+  return pmapHTML(lab.map((l,i)=>({label:l[0],state:st(i),steps:[{text:l[1],state:st(i)}]})),why,pmL('Your introduction: the three moves','आपकी introduction: तीन हिस्से'))}
 function argRun(){const out=document.getElementById('argOut');if(!out)return;let R=[];try{R=argCheck()}catch(e){R=[]}ARG_LAST=R;const E=escHTML;
   const nE=R.filter(r=>r.kind==='E').length,nL=R.length-nE;
   if(!getEditorText().trim()){out.innerHTML='<p class="desc">'+E(argL('Write or open a document first.','पहले कोई document लिखें या खोलें।'))+'</p>';return}
-  let h='<p class="desc" id="argSum">'+E(R.length?argL(nE+' to fix, '+nL+' to look at. Each one points to a sentence; the fix is yours to write.','ठीक करने को '+nE+', देखने को '+nL+'। हर एक किसी वाक्य की ओर इशारा करता है; सुधार आप ही लिखेंगे।'):argL('Nothing found by these checks. They cannot judge whether the argument is good; read it once as a sceptical examiner would.','इन जाँचों में कुछ नहीं मिला। ये नहीं बता सकतीं कि तर्क अच्छा है या नहीं; इसे एक बार शंकालु examiner की तरह पढ़िए।'))+'</p>';
+  let h=argIntroMap();
+  h+='<p class="desc" id="argSum">'+E(R.length?argL(nE+' to fix, '+nL+' to look at. Each one points to a sentence; the fix is yours to write.','ठीक करने को '+nE+', देखने को '+nL+'। हर एक किसी वाक्य की ओर इशारा करता है; सुधार आप ही लिखेंगे।'):argL('Nothing found by these checks. They cannot judge whether the argument is good; read it once as a sceptical examiner would.','इन जाँचों में कुछ नहीं मिला। ये नहीं बता सकतीं कि तर्क अच्छा है या नहीं; इसे एक बार शंकालु examiner की तरह पढ़िए।'))+'</p>';
   R.forEach((r,i)=>{h+='<div class="arg-f" data-id="'+r.id+'"><div><span class="arg-k arg-'+r.kind+'">'+E(r.kind==='E'?argL('Fix','ठीक करें'):argL('Look at this','इसे देखें'))+'</span> <b>'+E(r.name)+'</b></div>'
     +(r.q?'<div class="arg-q">"'+E(r.q)+'"</div>':'')+'<div>'+E(r.msg)+'</div>'+(r.det?'<div class="desc">'+E(r.det)+'</div>':'')
     +'<div class="row"><button class="btn btn-ghost" onclick="argShow('+i+')">'+E(argL('Show in my text','मेरे text में दिखाएँ'))+'</button></div></div>'});
@@ -21367,8 +21389,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=156;
-const APP_BUILD='2026.12.16a';
+const APP_VERSION=157;
+const APP_BUILD='2026.12.16b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
