@@ -122,13 +122,14 @@ service cloud.firestore {
         allow delete: if isAdmin() || (isOwner(uid) && !exists(userPath(uid))) || (isOwner(uid) && exists(userPath(uid)) && getAfter(userPath(uid)).data.status == 'deleting' && !existsAfter(redemptionPath(code, uid)));
       }
     }
-    /* Problem reports and beta feedback ("Send to the Appuscholar team"). Rebuilt in Version 154 from the five
-       fields backend.js sends; compare with the live rules in the Firebase console before publishing. */
+    /* Problem reports and beta feedback ("Send to the Appuscholar team"). Matches the live rules, compared
+       with Dr Sharma's paste from the console on 16 Dec 2026: access must also not have expired. */
     match /reports/{rid} {
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && exists(userPath(request.auth.uid))
         && get(userPath(request.auth.uid)).data.status == 'active'
+        && get(userPath(request.auth.uid)).data.accessExpiresAt > request.time
         && exactKeys(request.resource.data, ['uid','text','facts','appVersion','at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.text is string
