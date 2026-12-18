@@ -1638,6 +1638,43 @@ body.calm-ph #fbNudge{bottom:78px}
 .tp-mail{margin-top:6px}.tp-mail summary{cursor:pointer;color:#2E5B8A}
 @media (max-width:760px){.tp-sec>summary{min-height:44px;display:flex;align-items:center}.tp-x{min-width:44px;min-height:44px}}
 </style>
+<style id="v158">
+/* Version 158: phone pass (Dr Sharma's iPhone screenshots, 16 Dec 2026) */
+.ph-ring{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--muted,#6b7280);box-sizing:border-box;vertical-align:-2px;position:relative;margin-right:2px}
+.ph-ring.r1{border-color:#b45309;background:linear-gradient(90deg,#b45309 50%,transparent 50%)}
+.ph-ring.r2{border-color:var(--accent-ink,#4c1d95);background:var(--accent-ink,#4c1d95)}
+.ph-ring.r2::after{content:'';position:absolute;left:3px;top:0;width:3px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ph-ring.r3{border-color:#b91c1c}.ph-ring.r4{border-color:#6b7280;border-style:dashed}
+.s1-a .dc-ch{display:inline-block;margin-right:10px}
+.ph-card-t td::before{content:attr(data-l)}
+@supports (height:100dvh){dialog[open]{max-height:calc(100dvh - 16px)}.sub-dlg,.sub-dlg[open]{height:100dvh;max-height:100dvh}}
+dialog[open]{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body:has(dialog[open]) .ph-nav{display:none!important}
+body.ph-home #stageBar{display:none!important}
+.sub-head>.sub-close{position:sticky;right:0;margin-left:auto;background:var(--card);box-shadow:-10px 0 10px -4px var(--card);z-index:2}
+@media(max-width:760px){
+  .sub-wrap{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .sub-wrap>*{flex:none}
+  .sub-body,.s1-body{display:block!important;min-height:0}
+  .sub-main{overflow:visible!important}
+  .sub-list{max-height:none!important}
+  .s1-dec{border-left:0;margin-left:0}
+  .sp-pair{flex-direction:column}
+  .sp-pair>div{flex:1 1 auto!important;width:100%}
+}
+@media(max-width:640px){
+  .ph-card-t{display:block;width:100%;min-width:0!important}
+  .ph-card-t thead{display:none}
+  .ph-card-t tbody{display:block}
+  .ph-card-t tr{display:block;position:relative;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--card,#fff)}
+  .ph-card-t td{display:block;padding:3px 0;border:0;text-align:left}
+  .ph-card-t td::before{display:block;font-size:12px;color:var(--muted,#6b7280);margin-bottom:1px}
+  .ph-card-t td:empty{display:none}
+  .ph-card-t td:last-child:has(button:only-child){position:absolute;right:6px;top:6px;padding:0}
+  .ph-card-t td:first-child{padding-right:44px}
+  .ph-card-t input,.ph-card-t select,.ph-card-t textarea{width:100%!important;max-width:none!important;box-sizing:border-box}
+}
+</style>
 </head>
 <body>
 <script>(function(){try{var f=localStorage.getItem("appu_home_force")==="1",wd=navigator.webdriver&&!f;if(!wd&&localStorage.getItem("appu_home")!=="off"){document.body.classList.add("at-home");window._apHomeLock=1}}catch(e){}})();</script>
@@ -4313,7 +4350,8 @@ const SUBSTAGES=[
  ['F5','review',["Viva or defence","Viva या defence"],["Practise likely questions on your own design, results and limitations.","अपने design, नतीजों और कमियों पर संभावित सवालों का अभ्यास करें।"],["None","कोई नहीं"],"App rule",'@vivaOpen()'],
  ['F6','review',["Share the work","काम साझा करें"],["Make slides and a poster, and share a picture or PDF without the raw data.","Slides और poster बनाएँ, और बिना कच्चे data के तस्वीर या PDF साझा करें।"],["No participant data in shared files.","साझा files में participants का data नहीं।"],"App rule",'slides'],
  ['F7','review',["Close and archive","समापन और संग्रह"],["Record how long data is kept and where, what is deleted and when, the closure report to the ethics committee, and whether a null result goes to the archive.","लिखें कि data कितने समय और कहाँ रखा जाएगा, क्या कब मिटेगा, ethics committee को समापन रिपोर्ट, और क्या null result संग्रह में जाएगा।"],["The retention period comes from the consent form or committee, not a default.","Data रखने की अवधि consent या committee से आए, किसी default से नहीं।"],"Ethics committee conditions; DPDP Rules 2025",null]];
-const SUB_ICON={ns:'⬜',ip:'🟡',bl:'⛔',ar:'⏳',dn:'✅',na:'➖',ap:'🏛'};
+const SUB_ICON={ns:'<span class="ph-ring" aria-hidden="true"></span>',ip:'<span class="ph-ring r1" aria-hidden="true"></span>',bl:'<span class="ph-ring r3" aria-hidden="true"></span>',ar:'<span class="ph-ring r1" aria-hidden="true"></span>',dn:'<span class="ph-ring r2" aria-hidden="true"></span>',na:'<span class="ph-ring r4" aria-hidden="true"></span>',ap:'<span class="ph-ring r2" aria-hidden="true"></span>'};
+const SUB_ICON_TXT={ns:'○',ip:'◐',bl:'⊘',ar:'◐',dn:'●',na:'–',ap:'●'};
 function subL(a){return studyHi()?a[1]:a[0]}
 function subStatusLabel(k){const x=SUB_STATUS.find(y=>y[0]===k);return x?(studyHi()?x[2]:x[1]):k}
 function subPosterSaved(){try{const p=getActiveProjectId()||'';return !!LS.get('appu_poster_'+(p||'scratch'))||!!LS.get('appu_poster_'+p)}catch(e){return false}}
@@ -4363,17 +4401,28 @@ function subSet(id,patch){const o=studyGet();o.sub=o.sub||{};o.sub[id]=Object.as
 function subStageBtn(stage){if(!SUB_STAGE_LETTER[stage])return'';const c=subCount(stage),hi=studyHi();
   return'<button type="button" class="back-btn" id="subBtn" onclick="subOpen(\''+jsq(stage)+'\')" title="'+(hi?'इस stage के छोटे कदम, कैसे भरें, और status':'The steps inside this stage, how to fill them, and their status')+'">🧭 '+(hi?'इस stage के कदम':'Steps in this stage')+' '+c.done+'/'+c.total+'</button>'}
 let SUB_CUR={stage:'idea',id:''};
+/* Version 158: phone pass helpers. Wide tables become cards (data-l carries the column name), codes such as B2 give way to
+   the step's plain name, and the current stage scrolls into view. Nothing here changes what is saved. */
+function phCards(root){try{(root||document).querySelectorAll('table').forEach(t=>{if(t.classList.contains('ph-card-t')||t.closest('.ph-skip'))return;const ths=[...t.querySelectorAll('thead th')];if(ths.length<4)return;
+  t.classList.add('ph-card-t');const names=ths.map(h=>h.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-l'))td.setAttribute('data-l',names[i]||'')}))})}catch(e){}}
+function phCardsRows(root){try{(root||document).querySelectorAll('table.ph-card-t').forEach(t=>{const names=[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim());t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(!td.hasAttribute('data-l'))td.setAttribute('data-l',names[i]||'')}))})}catch(e){}}
+function stepName(id){try{const x=SUBSTAGES.find(y=>y[0]===id);return x?subL(x[2]):id}catch(e){return id}}
+function phPlain(root){try{if(!root)return;const ids=new Set(SUBSTAGES.map(x=>x[0]));const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){const p=n.parentNode;if(!p||/^(TEXTAREA|SCRIPT|STYLE|OPTION|CODE|INPUT)$/.test(p.nodeName)||p.closest('textarea'))return NodeFilter.FILTER_REJECT;return/\b[A-F][0-9]{1,2}\b/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});const todo=[];while(w.nextNode())todo.push(w.currentNode);
+  todo.forEach(n=>{const v=n.nodeValue.replace(/\b([A-F][0-9]{1,2})\s*·\s*/g,(m,id)=>ids.has(id)?'':m).replace(/\b([A-F][0-9]{1,2})\b/g,(m,id)=>ids.has(id)?stepName(id):m);if(v!==n.nodeValue)n.nodeValue=v})}catch(e){}}
+let PH_OBS=null;
+function phWatch(d){try{if(!d||d._phw)return;d._phw=1;let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{phCards(d);phPlain(d.querySelector('.sub-main')||d);phPlain(d.querySelector('.s1-top'));phPlain(d.querySelector('.sub-dockbar'))},40)}).observe(d,{childList:true,subtree:true})}catch(e){}}
+function subCenterTab(){try{const d=document.getElementById('subDlg');if(!d)return;const h=d.querySelector('.sub-head'),t=h&&h.querySelector('.sub-tab.on');if(h&&t)h.scrollLeft=Math.max(0,t.offsetLeft-(h.clientWidth-t.offsetWidth)/2)}catch(e){}}
 function subOpen(stage,id){stage=stage||'idea';const list=SUBSTAGES.filter(x=>x[1]===stage);
   SUB_CUR={stage:stage,id:id||(list.find(x=>!['dn','na','ap'].includes(subState(x[0]).s))||list[0])[0]};
   let d=document.getElementById('subDlg');
   if(!d){d=document.createElement('dialog');d.id='subDlg';d.className='sub-dlg';document.body.appendChild(d);
     const st=document.createElement('style');st.textContent='.sub-dlg,.sub-dlg[open]{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--card,#fff)}.sub-dlg::backdrop{background:rgba(0,0,0,.35)}.sub-wrap{display:flex;flex-direction:column;height:100%}.sub-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line,#ddd)}.sub-tab{border:1px solid var(--line,#ddd);background:none;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:inherit}.sub-tab.on{background:var(--purple-500,#6d28d9);color:#fff;border-color:transparent}.sub-body{display:grid;grid-template-columns:300px 1fr;flex:1;min-height:0}.sub-list{overflow:auto;border-right:1px solid var(--line,#ddd);padding:8px}.sub-item{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer;color:inherit}.sub-item.on{background:var(--purple-50,#f1ebff)}.sub-main{overflow:auto;padding:16px 20px}.sub-main textarea,.sub-main input[type=text],.sub-main input[type=email],.sub-main input[type=date],.sub-main select{width:100%;box-sizing:border-box}.sub-box{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin:10px 0}@media(max-width:760px){.sub-body{grid-template-columns:1fr}.sub-list{border-right:0;border-bottom:1px solid var(--line,#ddd);max-height:34vh}}';document.head.appendChild(st)}
-  subBackPill(false);subRender();if(!d.open)d.showModal()}
+  phWatch(d);subBackPill(false);subRender();if(!d.open)d.showModal();subCenterTab();setTimeout(subCenterTab,120)}
 function subRender(){const d=document.getElementById('subDlg');if(!d||!d.open&&!d.innerHTML&&!SUB_CUR.stage)return;if(!d)return;const hi=studyHi(),o=studyGet(),stage=SUB_CUR.stage;
   if(SUB_DOCK_ON){d.innerHTML=subTaskbarHTML(o);return}
   const tabs=STAGES.map(s=>{const c=subCount(s,o);return'<button type="button" class="sub-tab'+(s===stage?' on':'')+'" onclick="subOpen(\''+jsq(s)+'\')"><span class="sub-tn">'+(STAGES.indexOf(s)+1)+'</span>'+escHTML(stageLabel(s))+' <span class="sub-tc">'+c.done+'/'+c.total+'</span></button>'}).join('');
-  const list=SUBSTAGES.filter(x=>x[1]===stage).map(x=>{const st=subState(x[0],o);return'<button type="button" class="sub-item'+(x[0]===SUB_CUR.id?' on':'')+'" onclick="SUB_CUR.id=\''+x[0]+'\';subRender()">'+SUB_ICON[st.s]+' <b>'+x[0]+'</b> '+escHTML(subL(x[2]))+'</button>'}).join('');
-  d.innerHTML='<div class="sub-wrap"><div class="sub-dockbar"><b>'+escHTML(SUB_CUR.id+' · '+((SUBSTAGES.find(y=>y[0]===SUB_CUR.id)||[0,0,['','']])[2][hi?1:0]))+'</b><button type="button" class="btn btn-ghost btn-sm" onclick="subUndock()">↔ '+(hi?'सभी steps':'All steps')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close()">✕</button></div><div class="sub-head"><b style="margin-right:6px">🧭 '+(hi?'Research के कदम':'Research steps')+'</b>'+tabs+'<span style="flex:1"></span><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close()">✕ '+(hi?'बंद करें':'Close')+'</button></div>'+s1HeaderHTML()+'<div class="sub-body s1-body"><div class="sub-list">'+list+'</div><div class="sub-main" id="subMain">'+subDetailHTML(SUB_CUR.id,o)+'</div></div></div>'}
+  const list=SUBSTAGES.filter(x=>x[1]===stage).map(x=>{const st=subState(x[0],o);return'<button type="button" class="sub-item'+(x[0]===SUB_CUR.id?' on':'')+'" onclick="SUB_CUR.id=\''+x[0]+'\';subRender()">'+SUB_ICON[st.s]+' '+escHTML(subL(x[2]))+'</button>'}).join('');
+  d.innerHTML='<div class="sub-wrap"><div class="sub-dockbar"><b>'+escHTML(((SUBSTAGES.find(y=>y[0]===SUB_CUR.id)||[0,0,['','']])[2][hi?1:0]))+'</b><button type="button" class="btn btn-ghost btn-sm" onclick="subUndock()">↔ '+(hi?'सभी steps':'All steps')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close()">✕</button></div><div class="sub-head"><b style="margin-right:6px">'+(hi?'Research के कदम':'Research steps')+'</b>'+tabs+'<button type="button" class="btn btn-ghost btn-sm sub-close" onclick="document.getElementById(\'subDlg\').close()">✕ '+(hi?'बंद करें':'Close')+'</button></div>'+s1HeaderHTML()+'<div class="sub-body s1-body"><div class="sub-list">'+list+'</div><div class="sub-main" id="subMain">'+subDetailHTML(SUB_CUR.id,o)+'</div></div></div>';requestAnimationFrame(subCenterTab)}
 /* When each step's source was last checked against the original (register v6, TST-018). Review every 12 months. */
 const SUB_SRC_CHECKED={_:'2026-10-27',F2:'2026-10-31',B1:'2026-10-31',B4:'2026-10-31',C7:'2026-10-31',D1:'2026-10-31'};
 function subSrcAge(id,now){const d=SUB_SRC_CHECKED[id]||SUB_SRC_CHECKED._,hi=studyHi(),t=new Date(d+'T00:00:00'),age=((now||Date.now())-t.getTime())/864e5,f=t.toLocaleDateString(hi?'hi-IN':'en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -4394,7 +4443,7 @@ function subTaskbarHTML(o){const hi=studyHi(),L=(en,x)=>hi?x:en,id=SUB_CUR.id,x=
   const chips=isLs?(done||!is.length?'<span class="tb-chip ok">✓ '+L('Done','पूरा')+'</span>':is.slice(0,2).map(t=>'<span class="tb-chip no">'+escHTML(t.length>44?t.slice(0,42)+'…':t)+'</span>').join('')+(is.length>2?'<span class="tb-chip">+'+(is.length-2)+' '+L('more','और')+'</span>':'')):(done?'<span class="tb-chip ok">✓ '+L('Done','पूरा')+'</span>':'');
   const mark=!isLs&&!done?'<button type="button" class="btn btn-purple btn-sm" onclick="subStatusPick(\''+jsq(id)+'\',\'dn\')">'+L('Mark done','पूरा हुआ')+'</button>':'';
   const flow=STAGE_FLOW[SUB_CUR.stage]?'<div class="tb-flow" id="tbFlow">'+tbFlowHTML(o)+'</div>':'';
-  return'<div class="sub-taskbar"><div id="tbHow" class="tb-how" hidden><b>'+escHTML(id+' · '+subL(x[2]))+'</b><p>'+escHTML(subL(x[3]))+'</p></div>'+flow+'<div class="tb-row"><div class="tb-title"><span class="tb-k">'+L('Your step','आपका step')+'</span><b>'+escHTML(id+' · '+subL(x[2]))+'</b></div><div class="tb-chips" id="tbChips">'+chips+'</div><div class="tb-act"><button type="button" class="btn btn-ghost btn-sm" onclick="var h=document.getElementById(\'tbHow\');h.hidden=!h.hidden">ⓘ '+L('How to fill','कैसे भरें')+'</button>'+mark+'<button type="button" class="btn btn-ghost btn-sm" onclick="subUndock()">↔ '+L('All steps','सभी steps')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close()" aria-label="Close">✕</button></div></div></div>'}
+  return'<div class="sub-taskbar"><div id="tbHow" class="tb-how" hidden><b>'+escHTML(subL(x[2]))+'</b><p>'+escHTML(subL(x[3]))+'</p></div>'+flow+'<div class="tb-row"><div class="tb-title"><span class="tb-k">'+L('Your step','आपका step')+'</span><b>'+escHTML(subL(x[2]))+'</b></div><div class="tb-chips" id="tbChips">'+chips+'</div><div class="tb-act"><button type="button" class="btn btn-ghost btn-sm" onclick="var h=document.getElementById(\'tbHow\');h.hidden=!h.hidden">ⓘ '+L('How to fill','कैसे भरें')+'</button>'+mark+'<button type="button" class="btn btn-ghost btn-sm" onclick="subUndock()">↔ '+L('All steps','सभी steps')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById(\'subDlg\').close()" aria-label="Close">✕</button></div></div></div>'}
 let SUB_DOCK_ON=false;
 function subWorkRemove(){const w=document.getElementById('subWork');if(w)w.remove()}
 function subWorkAdd(){subWorkRemove();if(!SUB_DOCK_ON||!LS_IDS.includes(SUB_CUR.id))return;const host=document.querySelector('main .tool-main');if(!host)return;const hi=studyHi(),w=document.createElement('div');w.id='subWork';
@@ -4417,7 +4466,7 @@ function subDetailHTML(id,o){const hi=studyHi(),x=SUBSTAGES.find(y=>y[0]===id);i
   try{h+=subExtraHTML(id,o)}catch(e){}
   if(x[6]){const dock=x[6].charAt(0)!=='@',act=dock?"showTool('"+x[6]+"')":x[6].slice(1),lab=subToolLabel(x[6],id);h+='<div class="row" style="margin:6px 0"><button type="button" class="btn btn-purple" onclick="'+(dock?'subDock(\''+x[6]+'\')':"document.getElementById('subDlg').close();"+escAttr(act))+'">'+escHTML(hi?lab[1]:lab[0])+' →</button></div>'}
   h+='<div class="sub-box"><b>'+(hi?'Status':'Status')+'</b>'+(st.auto?'<p class="desc" style="margin:4px 0">'+(hi?'App को आपकी study में यह भरा मिला, इसलिए "पूरा" दिखा रहा है। आप बदल सकते हैं।':'The app found this filled in your study, so it shows Done. You can change it.')+'</p>':'')+
-   '<select id="subSel" onchange="subStatusPick(\''+jsq(id)+'\',this.value)">'+SUB_STATUS.filter(s=>s[0]!=='ap').map(s=>'<option value="'+s[0]+'"'+(s[0]===st.s?' selected':'')+'>'+SUB_ICON[s[0]]+' '+(hi?s[2]:s[1])+'</option>').join('')+'</select>'+
+   '<select id="subSel" onchange="subStatusPick(\''+jsq(id)+'\',this.value)">'+SUB_STATUS.filter(s=>s[0]!=='ap').map(s=>'<option value="'+s[0]+'"'+(s[0]===st.s?' selected':'')+'>'+SUB_ICON_TXT[s[0]]+' '+(hi?s[2]:s[1])+'</option>').join('')+'</select>'+
    '<div id="subWhyBox" style="margin-top:8px;'+(st.s==='na'?'':'display:none')+'"><label class="desc">'+(hi?'यह कदम लागू क्यों नहीं? (ज़रूरी, supervisor देख सकेंगे)':'Why does this step not apply? (required; your supervisor can see it)')+'</label><textarea id="subWhy" rows="2" onchange="subSet(\''+jsq(id)+'\',{why:this.value})">'+escHTML(rec.why||'')+'</textarea></div>'+
    '<label class="desc" style="display:block;margin-top:8px"><b>'+(hi?'मेरी research डायरी: करना है / जाँचना है':'My research diary: To do / To check')+'</b></label><textarea id="subNote" rows="2" placeholder="'+escAttr(hi?'जैसे: दूसरी hypothesis के बारे में supervisor से पूछना है':'e.g. Ask my supervisor about the second hypothesis')+'" onchange="subSet(\''+jsq(id)+'\',{note:this.value})">'+escHTML(rec.note||'')+'</textarea></div>';
   return h}
@@ -4566,7 +4615,7 @@ function logAdd(key){const o=studyGet(),rows=logRows(o,key).slice(),def=logDef(k
 function logDel(key,i){const rows=logRows(studyGet(),key).slice();rows.splice(i,1);logSaveRows(key,rows);logRefresh()}
 function logCell(key,i,col,v){const rows=logRows(studyGet(),key).slice();if(!rows[i])return;rows[i]=Object.assign({},rows[i],{[col]:v});logSaveRows(key,rows);subRenderSide();if((key==='recruit'&&/^(appr|agreed|done|left)$/.test(col))||key==='themes')try{wRedraw()}catch(e){}}
 function subRenderSide(){const d=document.getElementById('subDlg');if(!d||!d.open)return;const o=studyGet(),stage=SUB_CUR.stage;
-  d.querySelectorAll('.sub-item').forEach(b=>{const m=/SUB_CUR\.id='([A-F]\d+)'/.exec(b.getAttribute('onclick')||'');if(!m)return;const x=SUBSTAGES.find(y=>y[0]===m[1]);if(x)b.innerHTML=SUB_ICON[subState(x[0],o).s]+' <b>'+x[0]+'</b> '+escHTML(subL(x[2]))});
+  d.querySelectorAll('.sub-item').forEach(b=>{const m=/SUB_CUR\.id='([A-F]\d+)'/.exec(b.getAttribute('onclick')||'');if(!m)return;const x=SUBSTAGES.find(y=>y[0]===m[1]);if(x)b.innerHTML=SUB_ICON[subState(x[0],o).s]+' '+escHTML(subL(x[2]))});
   d.querySelectorAll('.sub-tab').forEach((b,i)=>{const s=STAGES[i];if(!s)return;const c=subCount(s,o);b.textContent=SUB_STAGE_LETTER[s]+' · '+stageLabel(s)+' '+c.done+'/'+c.total})}
 function logDef(key){for(const id in SUB_LOGS)for(const d of SUB_LOGS[id])if(d.key===key)return d;return null}
 function logFromLibrary(key){const o=studyGet(),rows=logRows(o,key).slice(),have=new Set(rows.map(r=>r.cid).filter(Boolean));let n=0;
@@ -5475,9 +5524,9 @@ function sfNodeHTML(sid,g,i,o,onclickFn){const hi=studyHi(),L=(en,x)=>hi?x:en,cu
 function sfGo(id){SUB_CUR.id=id;subRender();if(SUB_DOCK_ON)subWorkAdd()}
 function s1HeaderHTML(){const sid=SUB_CUR.stage,F=STAGE_FLOW[sid];if(!F)return'';const hi=studyHi(),L=(en,x)=>hi?x:en,o=studyGet(),cur=SUB_CUR.id,dec=((wGet(o).A4)||{}).dec,c=a4Counts(o);
   const nodes=F.g.map((g,i)=>{const n=sfNodeHTML(sid,g,i,o);const here=g[1].includes(cur);return'<button type="button" class="s1-node'+n.cls+'" onclick="sfGo(\''+jsq((here?cur:n.first))+'\')"'+(here?' aria-current="step"':'')+'><span class="s1-c">'+n.c+'</span><span class="s1-l">'+escHTML(n.l)+'</span><span class="s1-a">'+escHTML(n.a)+'</span></button>'}).join('');
-  let decNode='';if(F.dec){const ready=c.left===0&&!dec,decLbl=dec?({go:L('Go ahead','आगे बढ़ें'),revise:L('Revise','बदलें'),new:L('New topic','नया विषय'),stop:L('Stop','रुकें')})[dec]:(ready?L('Choose below','नीचे चुनें'):L('Opens after step 4','Step 4 के बाद'));
-    decNode='<div class="s1-dec'+(dec?' set':ready?' ready':'')+'"><span class="s1-c s1-dc">'+L('Decision','फ़ैसला')+'</span><span class="s1-l">'+escHTML(decLbl)+'</span><span class="s1-a">'+L('Go · Revise · New topic · Stop','आगे · बदलें · नया विषय · रुकें')+'</span></div>'}
-  const grp=F.g.find(g=>g[1].includes(cur)),subRow=grp&&grp[1].length>1?'<div class="s1-sub" id="s1Sub">'+grp[1].map(id=>{const x=SUBSTAGES.find(y=>y[0]===id),st=subState(id,o).s;return'<button type="button" class="s1-sp'+(id===cur?' on':'')+'" onclick="sfGo(\''+jsq(id)+'\')">'+SUB_ICON[st]+' <b>'+id+'</b> '+escHTML(subL(x[2]))+'</button>'}).join('')+'</div>':'';
+  let decNode='';if(F.dec){const ready=c.left===0&&!dec,decLbl=dec?({go:L('Go ahead','आगे बढ़ें'),revise:L('Revise','बदलें'),new:L('New topic','नया विषय'),stop:L('Stop','रुकें')})[dec]:(ready?L('Choose below','नीचे चुनें'):L('After step 4','Step 4 के बाद'));
+    decNode='<div class="s1-dec'+(dec?' set':ready?' ready':'')+'"><span class="s1-c s1-dc">'+L('Decision','फ़ैसला')+'</span><span class="s1-l">'+escHTML(decLbl)+'</span><span class="s1-a">'+[L('Go','आगे'),L('Revise','बदलें'),L('New topic','नया विषय'),L('Stop','रुकें')].map(x=>'<span class="dc-ch">'+x+'</span>').join('')+'</span></div>'}
+  const grp=F.g.find(g=>g[1].includes(cur)),subRow=grp&&grp[1].length>1?'<div class="s1-sub" id="s1Sub">'+grp[1].map(id=>{const x=SUBSTAGES.find(y=>y[0]===id),st=subState(id,o).s;return'<button type="button" class="s1-sp'+(id===cur?' on':'')+'" onclick="sfGo(\''+jsq(id)+'\')">'+SUB_ICON[st]+' '+escHTML(subL(x[2]))+'</button>'}).join('')+'</div>':'';
   const total=F.g.reduce((a,g)=>a+g[1].length,0);
   return'<div class="s1-top"><div class="s1-intro"><div class="s1-k">'+F.n[hi?1:0]+'</div><h1>'+F.t[hi?1:0]+'</h1><p>'+F.p[hi?1:0]+'</p><p class="s1-why"><b>'+L('Why it comes here: ','यह यहाँ क्यों: ')+'</b>'+F.w[hi?1:0]+'</p><div class="s1-meta">'+(F.time?'<span>⏱ '+F.time[hi?1:0]+'</span>':'')+'<span>'+total+' '+L('steps','steps')+(F.dec?L(' and one decision',' और एक फ़ैसला'):'')+'</span></div></div>'+
    '<div class="s1-vid"><span class="s1-pl">▶</span><b>'+L('How this stage works','यह stage कैसे चलता है')+'</b><small>'+L('video coming soon','video जल्द आ रहा है')+'</small></div></div>'+
@@ -5900,15 +5949,15 @@ function spSampOpts(ds,hi){const key=ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.s
 function spOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{},d0=o.idea||{};let d=document.getElementById('spDlg');
   if(!d){d=document.createElement('dialog');d.id='spDlg';d.style.padding='18px 20px';d.style.borderRadius='14px';d.style.border='1px solid var(--border,#ddd)';d.style.maxWidth='860px';d.style.width='96vw';document.body.appendChild(d)}
   const vars=(ds.vars&&ds.vars.length)?ds.vars:[{name:'',role:'outcome',type:'score',scale:''},{name:'',role:'predictor',type:'score',scale:''}];
-  const opt=(arr,v)=>arr.map(x=>'<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+escHTML(hi?x[2]:x[1])+'</option>').join('');
-  let scales=[['','—','—'],['own','My own questions','मेरे अपने सवाल'],['instr','Instrument or lab test (BP machine, analyser, weighing scale)','Instrument या lab test (BP machine, analyser, weighing scale)']];try{scales=scales.concat(SCALES.map(s=>[s.id,s.short+' – '+s.name,s.short+' – '+s.name]))}catch(e){}
+  const opt=(arr,v)=>arr.map(x=>'<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+escHTML(arr===STUDY_DESIGNS?spDesignName(x,hi):(hi?x[2]:x[1]))+'</option>').join('');
+  let scales=[['',hi?'चुनिए…':'Choose…',hi?'चुनिए…':'Choose…'],['own','My own questions','मेरे अपने सवाल'],['instr','Instrument or lab test (BP machine, analyser, weighing scale)','Instrument या lab test (BP machine, analyser, weighing scale)']];try{scales=scales.concat(SCALES.map(s=>[s.id,s.short+' – '+s.name,s.short+' – '+s.name]))}catch(e){}
   d.innerHTML='<h2 style="margin:0 0 6px">📐 '+(hi?'मेरी study की योजना: design, variables, hypotheses':'My study plan: design, variables, hypotheses')+'</h2>'+
    '<p class="desc">'+(hi?'यहाँ एक बार भरिए। Protocol, questionnaire, सही test और Methods section, सब यहीं से भरेंगे।':'Fill this once. The protocol, the questionnaire, the test chooser and the Methods section all fill from here.')+'</p>'+
    (d0.topic?'<p style="margin:4px 0"><b>'+(hi?'सवाल: ':'Question: ')+'</b>'+escHTML(d0.topic)+'</p>':'')+
-   '<label><b>'+(hi?'Study design':'Study design')+'</b></label><select id="spType" style="width:100%"><option value="">—</option>'+opt(STUDY_DESIGNS,ds.type)+'</select>'+
-   '<div class="row" style="gap:8px;margin-top:8px"><div style="flex:2"><label><b>'+(hi?'Participants और जगह':'Participants and setting')+'</b></label><input id="spPop" style="width:100%" value="'+escAttr(ds.pop||'')+'" placeholder="'+escAttr(hi?'जैसे: जयपुर के दो colleges के first-year BA, BSc, BCom students':'e.g. first-year BA, BSc, BCom students at two colleges in Jaipur')+'"></div>'+
+   '<label><b>'+(hi?'Study design':'Study design')+'</b></label><select id="spType" style="width:100%"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+opt(STUDY_DESIGNS,ds.type)+'</select><p class="desc" id="spTypeDesc" style="margin:4px 0 0"></p>'+
+   '<div class="row sp-pair" style="gap:8px;margin-top:8px"><div style="flex:2"><label><b>'+(hi?'Participants और जगह':'Participants and setting')+'</b></label><input id="spPop" style="width:100%" value="'+escAttr(ds.pop||'')+'" placeholder="'+escAttr(hi?'जैसे: जयपुर के दो colleges के first-year BA, BSc, BCom students':'e.g. first-year BA, BSc, BCom students at two colleges in Jaipur')+'"></div>'+
    '<div style="flex:1"><label><b>Sample size</b></label><input id="spN" type="number" min="1" style="width:100%" value="'+escAttr(ds.n||'')+'"><button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="try{pwOpen()}catch(e){}">'+(hi?'🎯 Power से निकालें':'🎯 Work it out (power)')+'</button></div></div>'+ssBasisHTML(ds)+
-   '<label style="margin-top:8px;display:block" for="spSampKey"><b>'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</b></label><select id="spSampKey" style="width:100%" onchange="spSampKeyChange()"><option value="">'+(hi?'— चुनिए —':'— choose —')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" style="width:100%;margin-top:6px" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
+   '<label style="margin-top:8px;display:block" for="spSampKey"><b>'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</b></label><select id="spSampKey" style="width:100%" onchange="spSampKeyChange()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" style="width:100%;margin-top:6px" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
    '<p style="margin:12px 0 4px"><b>'+(hi?'Variables (जो आप मापेंगे)':'Variables (what you will measure)')+'</b></p>'+
    '<table style="width:100%;border-collapse:collapse;font-size:13px" id="spVars"><thead><tr><th style="text-align:left">'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
    vars.map(v=>spRowHTML(v,opt,scales)).join('')+'</tbody></table>'+
@@ -5916,9 +5965,12 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{},d0=o.idea||{};
    '<div id="spPrev"></div>'+
    '<label style="margin-top:12px;display:block"><b>Hypotheses</b> <span class="desc">'+(hi?'(हर पंक्ति में एक)':'(one per line)')+'</span></label><textarea id="spHyp" rows="3" style="width:100%" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+
    '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'spDlg\').close()">'+(hi?'रद्द करें':'Cancel')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
-  d._opt=opt;d._scales=scales;if(!d.open)d.showModal();spSampKeyChange();d.oninput=d.onchange=()=>{spRevToggle();clearTimeout(d._pt);d._pt=setTimeout(spPreview,250)};spRevToggle();spPreview()}
+  d._opt=opt;d._scales=scales;if(!d.open)d.showModal();spSampKeyChange();phWatch(d);spTypeDesc();d.oninput=d.onchange=()=>{spTypeDesc();spRevToggle();clearTimeout(d._pt);d._pt=setTimeout(spPreview,250)};spRevToggle();spPreview()}
 /* Version 142: a review has no participants, sample size or variables. When "review" is chosen, those
    fields step aside and the plan can be saved with the review question and hypotheses alone. */
+/* Version 158: the picker lists only the design's name; its one-line description shows under the field. */
+function spDesignName(x,hi){const t=String(hi?x[2]:x[1]);const m=t.split(/:| \(/)[0].trim();return m||t}
+function spTypeDesc(){const e=document.getElementById('spTypeDesc'),t=document.getElementById('spType');if(!e||!t)return;const x=STUDY_DESIGNS.find(y=>y[0]===t.value);e.textContent=x?(studyHi()?x[2]:x[1]):''}
 function spRevToggle(){const d=document.getElementById('spDlg');if(!d)return;const t=document.getElementById('spType'),rev=t&&t.value==='review',hi=studyHi();
   ['spN','spPop','spSampling'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const box=id==='spN'?e.parentNode:id==='spSampling'?e:e.parentNode.parentNode;if(id==='spSampling'){e.style.display=rev?'none':'';const sk=e.previousElementSibling;if(sk){sk.style.display=rev?'none':'';const lb=sk.previousElementSibling;if(lb)lb.style.display=rev?'none':''}}else if(box)box.style.display=rev?'none':''});
   const tb=document.getElementById('spVars');if(tb){tb.style.display=rev?'none':'';const lb=tb.previousElementSibling;if(lb)lb.style.display=rev?'none':'';const ad=tb.nextElementSibling;if(ad&&ad.tagName==='BUTTON')ad.style.display=rev?'none':''}
@@ -5933,7 +5985,7 @@ function spRowHTML(v,opt,scales){const hi=studyHi();return'<tr><td><input class=
 /* Hb, blood pressure, weight and the like are read off an instrument or a lab report, so the plan marks them that way. */
 const SP_INSTR_RE=/\b(h(a)?emoglobin|hb|bp|blood pressure|systolic|diastolic|pulse|heart rate|weight|height|bmi|waist|glucose|sugar|hba1c|ferritin|tsh|t3|t4|cholesterol|creatinine|cortisol|antibody|igg|igm|titre|titer|temperature|spo2|oxygen|platelet|wbc|rbc|vitamin|serum|plasma|urine|eeg|ecg|reaction time|grip)\b/i;
 function spGuessInstr(inp){const tr=inp.closest('tr');if(!tr)return;const sc=tr.querySelector('.spScale');if(!sc||sc.value)return;if(SP_INSTR_RE.test(inp.value)){sc.value='instr';const ty=tr.querySelector('.spTypeV');if(ty&&ty.value==='category'&&!/\b(anaemi|anemi|low|high|positive|negative)/i.test(inp.value))ty.value='score'}}
-function spAddRow(){const d=document.getElementById('spDlg');const tb=document.querySelector('#spVars tbody');if(!d||!tb)return;tb.insertAdjacentHTML('beforeend',spRowHTML({role:'covariate',type:'category'},d._opt,d._scales))}
+function spAddRow(){const d=document.getElementById('spDlg');const tb=document.querySelector('#spVars tbody');if(!d||!tb)return;tb.insertAdjacentHTML('beforeend',spRowHTML({role:'covariate',type:'category'},d._opt,d._scales));phCardsRows(d)}
 function spSave(){const hi=studyHi(),o0=studyGet();const vars=[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,scale:tr.querySelector('.spScale').value,levels:tr.querySelector('.spLevels').value.trim()})).filter(v=>v.name);
   const ds={type:document.getElementById('spType').value,pop:document.getElementById('spPop').value.trim(),n:document.getElementById('spN').value.trim(),sampling:spSampVal(),sampKey:(document.getElementById('spSampKey').value||''),sampDetail:document.getElementById('spSampling').value.trim(),vars:vars,hyp:document.getElementById('spHyp').value.trim()};try{ds.ss=ssReadBasis(o0.design)}catch(e){}
   try{const od=o0.design||{};if(od.flowPrev)ds.flowPrev=od.flowPrev;if(od.type&&ds.type&&od.type!==ds.type&&!od.flowPrev){const pc=dgDesignCells(o0);if(pc)ds.flowPrev={type:od.type,cells:pc}}}catch(e){}
@@ -21389,8 +21441,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=157;
-const APP_BUILD='2026.12.16b';
+const APP_VERSION=158;
+const APP_BUILD='2026.12.18a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -26578,7 +26630,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e
 /* ---- "Stays on this device" chip and the one-time AI notice ---- */
 function devProv(){try{return (PROVIDERS[getProv()]||{}).short||(PROVIDERS[getProv()]||{}).name||getProv()}catch(e){return 'the AI service'}}
 function devChip(){const br=document.querySelector('header .brand');if(!br)return;let c=document.getElementById('devChip');
- if(!c){c=document.createElement('button');c.type='button';c.id='devChip';c.className='dev-chip';c.onclick=devOpen;br.insertAdjacentElement('afterend',c)}
+ if(!c){c=document.createElement('button');c.type='button';c.id='devChip';c.className='dev-chip';c.onclick=function(){if(window.innerWidth<760&&!c._tw){c._tw=1;setTimeout(()=>{c._tw=0},3500);showToast(studyHi()?'आपका काम इसी फ़ोन पर रहता है। ब्योरे के लिए दोबारा छुएँ।':'Your work stays on this phone. Tap again for details.');return}devOpen()};br.insertAdjacentElement('afterend',c)}
  c.innerHTML=rlIco('lock',14)+'<span>'+escHTML(rlT('chip'))+'</span>';c.title=rlT('chip')+'. '+rlT('dev_h');c.setAttribute('aria-label',rlT('chip'))}
 function devOpen(){let d=document.getElementById('devDlg');if(!d){d=document.createElement('dialog');d.id='devDlg';document.body.appendChild(d)}
  const p=escHTML(devProv());
@@ -26796,7 +26848,7 @@ function calmPhGo(v){if(v==='home'){apHomeShow()}else{if(apHomeIs())apHomeHide()
   if(v==='ai'){try{dockShow('ai')}catch(e){}}else{try{dockShow('tools')}catch(e){}}}
   calmPhApply();try{window.scrollTo(0,0)}catch(e){}}
 function calmPhApply(){const ph=window.innerWidth<760&&!document.body.classList.contains('popout');
-  const b=document.body;b.classList.toggle('calm-ph',ph);
+  const b=document.body;b.classList.toggle('calm-ph',ph);b.classList.toggle('ph-home',ph&&apHomeIs());
   ['stage','write','ai'].forEach(v=>b.classList.toggle('ph-v-'+v,ph&&!apHomeIs()&&calmPhView===v));
   let nav=document.getElementById('phNav');
   if(!ph){if(nav)nav.hidden=true;return}
