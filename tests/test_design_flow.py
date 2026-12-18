@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('You changed the design' in t,'change note appears')
     ok('Measure before' in t and 'Intervention or event' in t,'gone boxes listed')
     ok('Compare on' in t or 'Hostel' in t,'new boxes listed')
-    ok('C1' in t.split('read differently')[1][:80] if 'read differently' in t else False,'steps with changed notes named')
+    ok('Approach and design' in t.split('read differently')[1][:120] if 'read differently' in t else False,'steps with changed notes named')
     J("dgDesignDismiss()"); pg.wait_for_timeout(300)
     ok('You changed the design' not in c1(),'note clears')
     J("LS.set('appu_lang','hi');applyLang()"); pg.wait_for_timeout(300)
