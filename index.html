@@ -1667,7 +1667,7 @@ body.ph-home #stageBar{display:none!important}
   .ph-card-t thead{display:none}
   .ph-card-t tbody{display:block}
   .ph-card-t tr{display:block;position:relative;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--card,#fff)}
-  .ph-card-t td{display:block;padding:3px 0;border:0;text-align:left}
+  .ph-card-t td{display:block;padding:3px 0;border:0;text-align:left;width:auto!important;box-sizing:border-box}
   .ph-card-t td::before{display:block;font-size:12px;color:var(--muted,#6b7280);margin-bottom:1px}
   .ph-card-t td:empty{display:none}
   .ph-card-t td:last-child:has(button:only-child){position:absolute;right:6px;top:6px;padding:0}
@@ -4560,7 +4560,7 @@ function ssComplete(ds){ds=ds||{};if(!ds.n)return false;const ss=ds.ss||{};
   if(ss.basis==='power')return !!(ss.n&&String(ss.effSrc||'').trim().length>=10&&(+ds.n===+ss.n||+ds.n===+ss.recruit));
   return !!(ss.basis&&String(ss.why||'').trim().length>=20)}
 function ssBasisHTML(ds){const hi=studyHi(),ss=(ds&&ds.ss)||{};
-  return'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;margin-top:8px"><label><b>'+(hi?'Sample size कैसे तय हुआ?':'How was the sample size decided?')+'</b></label><select id="spSsBasis" style="width:100%" onchange="ssBasisNote()"><option value="">—</option>'+SS_BASIS.map(b=>'<option value="'+b[0]+'"'+(b[0]===ss.basis?' selected':'')+'>'+escHTML(hi?b[2]:b[1])+'</option>').join('')+'</select>'+
+  return'<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;margin-top:8px"><label><b>'+(hi?'Sample size कैसे तय हुआ?':'How was the sample size decided?')+'</b></label><select id="spSsBasis" style="width:100%" onchange="ssBasisNote()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+SS_BASIS.map(b=>'<option value="'+b[0]+'"'+(b[0]===ss.basis?' selected':'')+'>'+escHTML(hi?b[2]:b[1])+'</option>').join('')+'</select>'+
    '<div id="spSsPower" class="desc" style="margin-top:4px">'+ssPowerSummary(ss)+'</div>'+
    '<label class="desc" style="display:block;margin-top:4px">'+(hi?'कारण (pilot, qualitative या तय संख्या के लिए ज़रूरी, 20+ अक्षर)':'Reason (needed for pilot, qualitative or fixed numbers, 20+ characters)')+'</label><textarea id="spSsWhy" rows="2" style="width:100%">'+escHTML(ss.why||'')+'</textarea></div>'}
 function ssPowerSummary(ss){const hi=studyHi();if(!ss||ss.basis!=='power'||!ss.n)return hi?'Power analysis चुनें तो calculator चलाकर "मेरी योजना में डालें" दबाएँ।':'For a power analysis, run the calculator and press "Use in my study plan".';
@@ -5954,7 +5954,7 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{},d0=o.idea||{};
   d.innerHTML='<h2 style="margin:0 0 6px">📐 '+(hi?'मेरी study की योजना: design, variables, hypotheses':'My study plan: design, variables, hypotheses')+'</h2>'+
    '<p class="desc">'+(hi?'यहाँ एक बार भरिए। Protocol, questionnaire, सही test और Methods section, सब यहीं से भरेंगे।':'Fill this once. The protocol, the questionnaire, the test chooser and the Methods section all fill from here.')+'</p>'+
    (d0.topic?'<p style="margin:4px 0"><b>'+(hi?'सवाल: ':'Question: ')+'</b>'+escHTML(d0.topic)+'</p>':'')+
-   '<label><b>'+(hi?'Study design':'Study design')+'</b></label><select id="spType" style="width:100%"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+opt(STUDY_DESIGNS,ds.type)+'</select><p class="desc" id="spTypeDesc" style="margin:4px 0 0"></p>'+
+   '<label><b>'+(hi?'Study design':'Study design')+'</b></label><select id="spType" style="width:100%"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+STUDY_DESIGNS.map(x=>'<option value="'+x[0]+'"'+(x[0]===ds.type?' selected':'')+'>'+escHTML(sdSplit(hi?x[2]:x[1])[0])+'</option>').join('')+'</select><p class="desc" id="spTypeDesc" style="margin:4px 0 0"></p>'+
    '<div class="row sp-pair" style="gap:8px;margin-top:8px"><div style="flex:2"><label><b>'+(hi?'Participants और जगह':'Participants and setting')+'</b></label><input id="spPop" style="width:100%" value="'+escAttr(ds.pop||'')+'" placeholder="'+escAttr(hi?'जैसे: जयपुर के दो colleges के first-year BA, BSc, BCom students':'e.g. first-year BA, BSc, BCom students at two colleges in Jaipur')+'"></div>'+
    '<div style="flex:1"><label><b>Sample size</b></label><input id="spN" type="number" min="1" style="width:100%" value="'+escAttr(ds.n||'')+'"><button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="try{pwOpen()}catch(e){}">'+(hi?'🎯 Power से निकालें':'🎯 Work it out (power)')+'</button></div></div>'+ssBasisHTML(ds)+
    '<label style="margin-top:8px;display:block" for="spSampKey"><b>'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</b></label><select id="spSampKey" style="width:100%" onchange="spSampKeyChange()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" style="width:100%;margin-top:6px" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
@@ -5970,7 +5970,9 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{},d0=o.idea||{};
    fields step aside and the plan can be saved with the review question and hypotheses alone. */
 /* Version 158: the picker lists only the design's name; its one-line description shows under the field. */
 function spDesignName(x,hi){const t=String(hi?x[2]:x[1]);const m=t.split(/:| \(/)[0].trim();return m||t}
-function spTypeDesc(){const e=document.getElementById('spTypeDesc'),t=document.getElementById('spType');if(!e||!t)return;const x=STUDY_DESIGNS.find(y=>y[0]===t.value);e.textContent=x?(studyHi()?x[2]:x[1]):''}
+function spTypeDesc(){const e=document.getElementById('spTypeDesc'),t=document.getElementById('spType');if(!e||!t)return;const x=STUDY_DESIGNS.find(y=>y[0]===t.value),d=x?sdSplit(studyHi()?x[2]:x[1])[1]:'';e.textContent=d?d.charAt(0).toUpperCase()+d.slice(1):''}
+/* "Cross-sectional survey: one time point…" shows as "Cross-sectional survey" in the list; the rest appears under the field once chosen. */
+function sdSplit(t){const m=/^([^:(]+?)\s*(?::\s*(.+)|\((.+)\))$/.exec(t||'');return m?[m[1],m[2]||m[3]]:[t,'']}
 function spRevToggle(){const d=document.getElementById('spDlg');if(!d)return;const t=document.getElementById('spType'),rev=t&&t.value==='review',hi=studyHi();
   ['spN','spPop','spSampling'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const box=id==='spN'?e.parentNode:id==='spSampling'?e:e.parentNode.parentNode;if(id==='spSampling'){e.style.display=rev?'none':'';const sk=e.previousElementSibling;if(sk){sk.style.display=rev?'none':'';const lb=sk.previousElementSibling;if(lb)lb.style.display=rev?'none':''}}else if(box)box.style.display=rev?'none':''});
   const tb=document.getElementById('spVars');if(tb){tb.style.display=rev?'none':'';const lb=tb.previousElementSibling;if(lb)lb.style.display=rev?'none':'';const ad=tb.nextElementSibling;if(ad&&ad.tagName==='BUTTON')ad.style.display=rev?'none':''}

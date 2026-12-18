@@ -1,5 +1,5 @@
 """Version 158: phone pass at 390 x 844 (Dr Sharma's iPhone screenshots, 16 Dec 2026)."""
-import sys
+import sys, re
 from playwright.sync_api import sync_playwright
 fails=0
 def ok(c,m):
@@ -37,5 +37,15 @@ with sync_playwright() as p:
     ok(pg.evaluate("()=>!document.querySelector('#subDlg .s1-dec .s1-a').textContent.includes('·')"),'decision choices have no dots')
     ok(pg.evaluate("()=>document.querySelectorAll('#subDlg .ph-ring').length>0&&!/[⬜🟡✅]/.test(document.getElementById('subDlg').innerText)"),'status shown as rings, not grey squares')
     pg.evaluate("()=>document.getElementById('subDlg').close()")
+    # added when the two Version 158 branches were combined (18 Dec)
+    pg.evaluate("()=>subOpen('lit','B6')");pg.wait_for_timeout(400)
+    t6=pg.inner_text('#subDlg .sub-main')
+    ok(not re.search(r'\bB1\b',t6),'B6: "B1" in running text reads as the step name')
+    pg.evaluate("()=>document.getElementById('subDlg').close()")
+    pg.evaluate("()=>spOpen()");pg.wait_for_timeout(300)
+    ok(pg.evaluate("()=>document.getElementById('spSsBasis').options[0].text==='Choose…'"),'sample-size reason list says Choose…')
+    ok(pg.evaluate("()=>{const t=document.getElementById('spType');t.value='case-control';t.dispatchEvent(new Event('change',{bubbles:true}));return /looking back/.test(document.getElementById('spTypeDesc').textContent)&&!/Case-control/.test(document.getElementById('spTypeDesc').textContent)}"),'description under the field is the explanation only')
+    ok(pg.evaluate("()=>document.querySelector('#spVars .spName').getBoundingClientRect().width/document.getElementById('spDlg').clientWidth>0.6"),'variable name box uses the card width')
+    pg.evaluate("()=>document.getElementById('spDlg').close()")
     ok(not errs,'no page errors '+str(errs));b.close()
 print('failures:',fails);sys.exit(1 if fails else 0)

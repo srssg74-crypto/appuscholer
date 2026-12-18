@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ok(J("subState('B2').s")=='ns','B2 not done at start')
     J("logAdd('search')"); J("logCell('search',0,'db','PubMed');logCell('search',0,'q','sleep AND exam anxiety AND India');logCell('search',0,'hits','37')")
     ok(J("subState('B2').s")=='dn' and J("logRows(studyGet(),'search').length")==1,'one logged search completes B2')
-    ok(J("document.querySelector('.sub-item.on').textContent").startswith('✅'),'list icon updates without a full redraw')
+    ok(J("!!document.querySelector('.sub-item.on .ph-ring.r2')"),'list icon updates without a full redraw')
     J("SUB_CUR.id='B6';subRender()")
     ok('No search logged yet' not in J("document.getElementById('subMain').innerText"),'B6 warning gone after the search')
     # matrix from the library
