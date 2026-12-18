@@ -15,7 +15,7 @@ with sync_playwright() as p:
     def page(stage,id):
         J("subOpen('%s','%s')"%(stage,id)); pg.wait_for_timeout(450)
         return J("document.getElementById('subMain')?document.getElementById('subMain').innerText:document.body.innerText")
-    ok('Choose your study design in C1' in page('design','C3'),'no design chosen: points to C1')
+    ok('Choose your study design first' in page('design','C3'),'no design chosen: points to C1')
     def setd(k): J("(()=>{const o=studyGet();o.design=o.design||{};o.design.type='%s';studySet(o)})()"%k)
     setd('qualitative')
     t=page('design','C3'); ok('Light' in t and 'saturation' in t,'qualitative: C3 is Light, saturation')
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     t=page('review','F2'); ok('CONSORT 2025' in t,'experiment: CONSORT 2025')
     t=page('design','C9'); ok('harm and withdrawal' in t,'experiment: C9 asks for a harm and withdrawal plan')
     setd('cohort'); t=page('collect','D3'); ok('attrition' in t,'cohort: D3 keeps the attrition record')
-    setd('review'); t=page('design','C2'); ok('Already done in your review steps' in t and 'B3' in t,'review: C2 counts as done through B3')
+    setd('review'); t=page('design','C2'); ok('Already done in your review steps' in t and 'B3' not in t and 'sits in' in t,'review: C2 counts as done through B3')
     ok(J("subState('C2').s")=='dn' and J("subState('D4').s")=='dn' and J("subState('C3').s")=='na' and J("subState('D5').s")=='na','review: states are done or not applicable')
     t=page('design','C3'); ok('Not needed for a review' in t,'review: C3 not needed')
     J("subSet('C2',{s:'ip'})"); ok(J("subState('C2').s")=='ip','a state set by hand wins')
