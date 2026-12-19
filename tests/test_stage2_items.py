@@ -15,7 +15,7 @@ with sync_playwright() as p:
     def page(id):
         J("subOpen('lit','%s')"%id); pg.wait_for_timeout(500)
         return J("document.getElementById('subMain')?document.getElementById('subMain').innerText:document.body.innerText")
-    ok('Choose your review type in B1' in page('B6'),'no type chosen: B6 points to B1')
+    ok('Choose your review type first' in page('B6'),'no type chosen: B6 points to B1')
     J("wPatch('B1','type','scop')")
     t=page('B6'); ok('For your review type' in t and 'Required' in t,'scoping review: B6 shows its row')
     t=page('B3'); ok('Round 1' in t and 'Round 2' in t,'B3 shows all of its rows')

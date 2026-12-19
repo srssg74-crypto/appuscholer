@@ -86,6 +86,7 @@ test('29a. Active verified student sending a report succeeds',async()=>{await se
 test('29b. A signed-in user with no users doc sending a report fails',async()=>{await assertFails(setDoc(doc(context('newuser').firestore(),'reports/r1'),reportData('newuser')));});
 test('29c. Unverified email sending a report fails',async()=>{await seedUser();await assertFails(setDoc(doc(context('student1',{email_verified:false}).firestore(),'reports/r1'),reportData('student1')));});
 test('29d. Suspended student sending a report fails',async()=>{await seedUser('student1','ABCDEFGHJK',{status:'suspended'});await assertFails(setDoc(doc(context('student1').firestore(),'reports/r1'),reportData('student1')));});
+test('29d2. Student whose access has expired sending a report fails',async()=>{await seedUser('student1','ABCDEFGHJK',{accessExpiresAt:new Date(Date.now()-86400000)});await assertFails(setDoc(doc(context('student1').firestore(),'reports/r1'),reportData('student1')));});
 test('29e. Report with an extra field fails',async()=>{await seedUser();await assertFails(setDoc(doc(context('student1').firestore(),'reports/r1'),reportData('student1',{extra:'x'})));});
 test('29f. Report written under another uid fails',async()=>{await seedUser();await assertFails(setDoc(doc(context('student1').firestore(),'reports/r1'),reportData('student2')));});
 test('29g. Report text over 4000 characters fails',async()=>{await seedUser();await assertFails(setDoc(doc(context('student1').firestore(),'reports/r1'),reportData('student1',{text:'x'.repeat(4001)})));});
