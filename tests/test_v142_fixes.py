@@ -32,7 +32,7 @@ with sync_playwright() as p:
 
     # F21: review plan and outline
     r = pg.evaluate("""(()=>{const o=studyGet();o.idea={topic:'What is known about sleep and test anxiety in students?'};o.write={B1:{type:'sys',crit:'Students; sleep; test anxiety; any design; English',reg:'none'}};o.design={};studySet(o);
-      spOpen();document.getElementById('spType').value='review';spRevToggle();const hidden=document.getElementById('spVars').style.display==='none';
+      spOpen();document.getElementById('spType').value='review';spRevToggle();const hidden=document.getElementById('spSecVars').style.display==='none'&&document.getElementById('spSecWho').style.display==='none';
       spSave();const t=(studyGet().design||{}).type;editor.innerHTML='';draftBuild();
       const hs=[...editor.querySelectorAll('h2,h3')].map(h=>h.textContent);return{hidden,t,hs,built:!!(studyGet().draft||{}).built,txt:editor.innerText}})()""")
     ok(r['hidden'] and r['t'] == 'review', 'review plan hides participant fields and saves without an outcome variable')
