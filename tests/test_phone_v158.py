@@ -18,7 +18,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("()=>{const t=document.getElementById('spType');t.value='cohort';t.dispatchEvent(new Event('change',{bubbles:true}));return document.getElementById('spTypeDesc').textContent.length>20}"),'chosen design shows its description')
     pg.wait_for_timeout(300)
     ok(pg.evaluate(OVER,pg.query_selector('#spDlg'))==[],'study plan: nothing wider than the screen')
-    ok(pg.evaluate("()=>document.getElementById('spVars').classList.contains('ph-card-t')&&getComputedStyle(document.querySelector('#spVars thead')).display==='none'"),'variables are cards on a phone')
+    ok(pg.evaluate("()=>getComputedStyle(document.querySelector('#spVars thead')).display==='none'"),'variables are cards on a phone')
     ok(pg.evaluate("()=>{const a=document.getElementById('spPop').getBoundingClientRect(),b=document.getElementById('spN').getBoundingClientRect();return b.top>a.bottom-2}"),'participants and sample size stacked')
     ok(pg.evaluate("()=>getComputedStyle(document.getElementById('phNav')||document.body).display==='none'||!document.getElementById('phNav')"),'bottom bar hidden while a dialog is open')
     pg.evaluate("()=>document.getElementById('spDlg').close()")

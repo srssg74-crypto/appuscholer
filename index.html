@@ -1646,7 +1646,6 @@ body.calm-ph #fbNudge{bottom:78px}
 .ph-ring.r2::after{content:'';position:absolute;left:3px;top:0;width:3px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ph-ring.r3{border-color:#b91c1c}.ph-ring.r4{border-color:#6b7280;border-style:dashed}
 .s1-a .dc-ch{display:inline-block;margin-right:10px}
-.ph-card-t td::before{content:attr(data-l)}
 @supports (height:100dvh){dialog[open]{max-height:calc(100dvh - 16px)}.sub-dlg,.sub-dlg[open]{height:100dvh;max-height:100dvh}}
 dialog[open]{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 body:has(dialog[open]) .ph-nav{display:none!important}
@@ -1668,11 +1667,73 @@ body.ph-home #stageBar{display:none!important}
   .ph-card-t tbody{display:block}
   .ph-card-t tr{display:block;position:relative;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--card,#fff)}
   .ph-card-t td{display:block;padding:3px 0;border:0;text-align:left;width:auto!important;box-sizing:border-box}
-  .ph-card-t td::before{display:block;font-size:12px;color:var(--muted,#6b7280);margin-bottom:1px}
+  .ph-card-t td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted,#6b7280);margin-bottom:1px}
   .ph-card-t td:empty{display:none}
   .ph-card-t td:last-child:has(button:only-child){position:absolute;right:6px;top:6px;padding:0}
   .ph-card-t td:first-child{padding-right:44px}
   .ph-card-t input,.ph-card-t select,.ph-card-t textarea{width:100%!important;max-width:none!important;box-sizing:border-box}
+}
+</style>
+<style id="v159">
+/* Version 159: the study plan dialog */
+#spDlg{padding:0;width:min(880px,96vw);max-width:none;border:1px solid var(--line,#e2ded6);border-radius:16px;background:var(--card,#fff);color:var(--ink,#1f2937)}
+#spDlg[open]{display:flex;flex-direction:column;max-height:calc(100vh - 24px);overflow:hidden}
+@supports (height:100dvh){#spDlg[open]{max-height:calc(100dvh - 24px)}}
+#spDlg .spd-head{flex:none;display:flex;align-items:flex-start;gap:16px;padding:20px 24px 14px;border-bottom:1px solid var(--line,#e2ded6)}
+#spDlg .spd-head>div{flex:1;min-width:0}
+#spDlg .spd-head h2{margin:0;font-size:22px;line-height:1.25;letter-spacing:0}
+#spDlg .spd-sub{margin:6px 0 0;color:var(--muted,#6b7280);font-size:14px;line-height:1.5;max-width:62ch}
+#spDlg .spd-x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line,#e2ded6);background:transparent;color:var(--ink,#1f2937);font-size:18px;cursor:pointer}
+#spDlg .spd-x:hover{background:var(--soft,#f3f1ec)}
+#spDlg .spd-body{flex:1;overflow-y:auto;padding:8px 24px 20px;-webkit-overflow-scrolling:touch}
+#spDlg .spd-foot{flex:none;display:flex;align-items:center;gap:10px;padding:12px 24px;border-top:1px solid var(--line,#e2ded6);background:var(--card,#fff)}
+#spDlg .spd-note{flex:1;color:var(--muted,#6b7280);font-size:13px}
+#spDlg .spd-sec{border:1px solid var(--line,#e2ded6);border-radius:12px;padding:16px 18px 18px;margin-top:14px}
+#spDlg .spd-sec h3{display:flex;align-items:center;gap:10px;margin:0;font-size:16px}
+#spDlg .spd-n{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft,#eef2f7);color:var(--accent-ink,#2E5B8A);font-size:13px;font-weight:700}
+#spDlg .spd-hint{margin:6px 0 0;color:var(--muted,#6b7280);font-size:13.5px;line-height:1.5}
+#spDlg .spd-l{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+#spDlg .spd-sec>h3+.spd-l,#spDlg .spd-sec>h3+.spd-hint+.spd-l{margin-top:10px}
+#spDlg input:not([type=checkbox]):not([type=radio]),#spDlg select,#spDlg textarea{display:block;width:100%;max-width:none;box-sizing:border-box;min-height:44px;padding:9px 12px;border:1px solid var(--line,#d6d3cc);border-radius:8px;font:inherit;font-size:15px;background:var(--card,#fff);color:inherit;margin:0}
+#spDlg textarea{min-height:88px;resize:vertical}
+#spDlg .spd-gap{margin-top:8px}
+#spDlg .spd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+#spDlg .spd-row .btn{min-height:44px;white-space:nowrap}
+#spDlg .spd-q{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--soft,#f3f1ec);font-size:15px;line-height:1.5}
+#spDlg .spd-q span{display:block;font-size:12.5px;font-weight:600;color:var(--muted,#6b7280);margin-bottom:2px}
+#spDlg .spd-draft{margin:14px 0 0;padding:10px 14px;border-radius:10px;border:1px solid #e9d8a6;background:#fdf8ea;font-size:14px}
+#spDlg .spd-link{border:0;background:none;padding:0;color:var(--accent-ink,#2E5B8A);text-decoration:underline;cursor:pointer;font:inherit}
+#spDlg .spd-warn{margin:10px 0 0;padding:10px 12px;border-left:3px solid #b45309;background:#fdf6ec;border-radius:0 8px 8px 0;font-size:14px;line-height:1.5}
+#spDlg #spSecWho>div[style*="border"]{border-radius:10px!important;padding:12px 14px!important;margin-top:14px!important;background:var(--soft,#faf9f6)}
+#spDlg #spSecWho>div[style*="border"] label{font-weight:600;font-size:14px;margin-bottom:6px;display:block}
+#spDlg #spVars{display:block;width:100%;border:0;margin-top:4px}
+#spDlg #spVars thead{display:none}
+#spDlg #spVars tbody{display:block}
+#spDlg #spVars tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;position:relative;border:1px solid var(--line,#e2ded6);border-radius:10px;padding:14px 16px;margin:10px 0;background:var(--soft,#faf9f6)}
+#spDlg #spVars td{display:block;min-width:0;padding:0;border:0;width:auto}
+#spDlg #spVars td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;color:var(--muted,#6b7280);margin-bottom:5px}
+#spDlg #spVars td:last-child::before{content:none}
+#spDlg #spVars td:first-child{grid-column:1/-1;padding-right:48px}
+#spDlg #spVars td:nth-child(5){grid-column:1/-1;display:none}
+#spDlg #spVars tr.sp-cat td:nth-child(5){display:block}
+#spDlg #spVars td:last-child{position:absolute;top:10px;right:10px}
+#spDlg .spd-rm{width:36px;height:36px;border-radius:8px;border:1px solid var(--line,#e2ded6);background:var(--card,#fff);cursor:pointer;color:var(--muted,#6b7280)}
+#spDlg .spd-rm:hover{color:#b91c1c;border-color:#b91c1c}
+#spDlg #spAddBtn{margin-top:2px}
+#spDlg #spPrev>p{margin:18px 0 6px}
+@media (max-width:640px){
+ #spDlg{width:100vw;border-radius:14px 14px 0 0}
+ #spDlg .spd-head{padding:16px 16px 12px}
+ #spDlg .spd-head h2{font-size:19px}
+ #spDlg .spd-body{padding:4px 16px 16px}
+ #spDlg .spd-foot{padding:10px 16px;flex-wrap:wrap}
+ #spDlg .spd-note{flex-basis:100%}
+ #spDlg .spd-foot .btn{flex:1;min-height:44px}
+ #spDlg .spd-sub{font-size:13px}
+ #spDlg .spd-sec{padding:14px}
+ #spDlg #spVars tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px}
+ #spDlg #spVars td:nth-child(4){grid-column:1/-1}
+ #spDlg .spd-row{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -5946,26 +6007,58 @@ function spSampVal(){const k=(document.getElementById('spSampKey')||{}).value||'
 function spSampKeyChange(){const k=document.getElementById('spSampKey').value,i=document.getElementById('spSampling'),hi=studyHi();if(!i)return;i.placeholder=k&&k!=='other'?(hi?'ब्योरा (वैकल्पिक), जैसे: हर college से':'Details (optional), e.g. from each college'):(hi?'अपने शब्दों में लिखिए':'Write it in your own words')}
 function spSampOpts(ds,hi){const key=ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?ds.sampKey:(String(ds.sampling||'').trim()?'other':'');
   return'<optgroup label="'+(hi?'Probability (हर व्यक्ति के चुने जाने की जानी हुई संभावना)':'Probability (every person has a known chance)')+'">'+SP_SAMPLING.filter(x=>x[3]==='prob').map(x=>'<option value="'+x[0]+'"'+(x[0]===key?' selected':'')+'>'+escHTML(hi?x[2]:x[1])+'</option>').join('')+'</optgroup><optgroup label="'+(hi?'Non-probability':'Non-probability')+'">'+SP_SAMPLING.filter(x=>x[3]==='non').map(x=>'<option value="'+x[0]+'"'+(x[0]===key?' selected':'')+'>'+escHTML(hi?x[2]:x[1])+'</option>').join('')+'</optgroup><option value="other"'+(key==='other'?' selected':'')+'>'+(hi?'कुछ और, मैं लिखूँगा/लिखूँगी':'Other, I will write it')+'</option>'}
-function spOpen(){const hi=studyHi(),o=studyGet(),ds=o.design||{},d0=o.idea||{};let d=document.getElementById('spDlg');
-  if(!d){d=document.createElement('dialog');d.id='spDlg';d.style.padding='18px 20px';d.style.borderRadius='14px';d.style.border='1px solid var(--border,#ddd)';d.style.maxWidth='860px';d.style.width='96vw';document.body.appendChild(d)}
+/* Version 159: the study plan, redesigned after Dr Sharma's laptop screenshots (20 Dec): a header with a
+   close button, four numbered sections, fields of one size, each variable as a card, a footer that stays in
+   view, and a draft kept on every change so closing a half-filled plan loses nothing. */
+function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{},dr=o.designDraft||null;let d=document.getElementById('spDlg');
+  if(!d){d=document.createElement('dialog');d.id='spDlg';d.className='spd';d.setAttribute('aria-labelledby','spTitle');document.body.appendChild(d)}
+  const ds=dr?Object.assign({},ds0,{type:dr.type,pop:dr.pop,n:dr.n,hyp:dr.hyp,sampKey:dr.sampKey,sampDetail:dr.sampDetail,sampling:dr.sampDetail,vars:dr.vars,ss:Object.assign({},ds0.ss||{},{basis:dr.ssBasis,why:dr.ssWhy})}):ds0;
   const vars=(ds.vars&&ds.vars.length)?ds.vars:[{name:'',role:'outcome',type:'score',scale:''},{name:'',role:'predictor',type:'score',scale:''}];
   const opt=(arr,v)=>arr.map(x=>'<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+escHTML(arr===STUDY_DESIGNS?spDesignName(x,hi):(hi?x[2]:x[1]))+'</option>').join('');
   let scales=[['',hi?'चुनिए…':'Choose…',hi?'चुनिए…':'Choose…'],['own','My own questions','मेरे अपने सवाल'],['instr','Instrument or lab test (BP machine, analyser, weighing scale)','Instrument या lab test (BP machine, analyser, weighing scale)']];try{scales=scales.concat(SCALES.map(s=>[s.id,s.short+' – '+s.name,s.short+' – '+s.name]))}catch(e){}
-  d.innerHTML='<h2 style="margin:0 0 6px">📐 '+(hi?'मेरी study की योजना: design, variables, hypotheses':'My study plan: design, variables, hypotheses')+'</h2>'+
-   '<p class="desc">'+(hi?'यहाँ एक बार भरिए। Protocol, questionnaire, सही test और Methods section, सब यहीं से भरेंगे।':'Fill this once. The protocol, the questionnaire, the test chooser and the Methods section all fill from here.')+'</p>'+
-   (d0.topic?'<p style="margin:4px 0"><b>'+(hi?'सवाल: ':'Question: ')+'</b>'+escHTML(d0.topic)+'</p>':'')+
-   '<label><b>'+(hi?'Study design':'Study design')+'</b></label><select id="spType" style="width:100%"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+STUDY_DESIGNS.map(x=>'<option value="'+x[0]+'"'+(x[0]===ds.type?' selected':'')+'>'+escHTML(sdSplit(hi?x[2]:x[1])[0])+'</option>').join('')+'</select><p class="desc" id="spTypeDesc" style="margin:4px 0 0"></p>'+
-   '<div class="row sp-pair" style="gap:8px;margin-top:8px"><div style="flex:2"><label><b>'+(hi?'Participants और जगह':'Participants and setting')+'</b></label><input id="spPop" style="width:100%" value="'+escAttr(ds.pop||'')+'" placeholder="'+escAttr(hi?'जैसे: जयपुर के दो colleges के first-year BA, BSc, BCom students':'e.g. first-year BA, BSc, BCom students at two colleges in Jaipur')+'"></div>'+
-   '<div style="flex:1"><label><b>Sample size</b></label><input id="spN" type="number" min="1" style="width:100%" value="'+escAttr(ds.n||'')+'"><button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="try{pwOpen()}catch(e){}">'+(hi?'🎯 Power से निकालें':'🎯 Work it out (power)')+'</button></div></div>'+ssBasisHTML(ds)+
-   '<label style="margin-top:8px;display:block" for="spSampKey"><b>'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</b></label><select id="spSampKey" style="width:100%" onchange="spSampKeyChange()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" style="width:100%;margin-top:6px" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
-   '<p style="margin:12px 0 4px"><b>'+(hi?'Variables (जो आप मापेंगे)':'Variables (what you will measure)')+'</b></p>'+
-   '<table style="width:100%;border-collapse:collapse;font-size:13px" id="spVars"><thead><tr><th style="text-align:left">'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
-   vars.map(v=>spRowHTML(v,opt,scales)).join('')+'</tbody></table>'+
-   '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="spAddRow()">+ '+(hi?'एक variable और':'Add a variable')+'</button>'+
-   '<div id="spPrev"></div>'+
-   '<label style="margin-top:12px;display:block"><b>Hypotheses</b> <span class="desc">'+(hi?'(हर पंक्ति में एक)':'(one per line)')+'</span></label><textarea id="spHyp" rows="3" style="width:100%" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+
-   '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'spDlg\').close()">'+(hi?'रद्द करें':'Cancel')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
-  d._opt=opt;d._scales=scales;if(!d.open)d.showModal();spSampKeyChange();phWatch(d);spTypeDesc();d.oninput=d.onchange=()=>{spTypeDesc();spRevToggle();clearTimeout(d._pt);d._pt=setTimeout(spPreview,250)};spRevToggle();spPreview()}
+  const sec=(id,n,t,sub,body)=>'<section class="spd-sec" id="'+id+'"><h3><span class="spd-n">'+n+'</span>'+t+'</h3>'+(sub?'<p class="spd-hint">'+sub+'</p>':'')+body+'</section>';
+  d.innerHTML='<div class="spd-head"><div><h2 id="spTitle">'+(hi?'मेरी study की योजना':'My study plan')+'</h2><p class="spd-sub">'+(hi?'Design, variables और hypotheses। एक बार भरिए: protocol, questionnaire, test चुनने का साधन और Methods section यहीं से भरेंगे।':'Design, variables and hypotheses. Fill this once: the protocol, the questionnaire, the test chooser and the Methods section all fill from here.')+'</p></div><button type="button" class="spd-x" aria-label="'+(hi?'बंद करें':'Close')+'" title="'+(hi?'बंद करें (बदलाव draft में रहेंगे)':'Close (changes stay as a draft)')+'" onclick="spClose()">✕</button></div>'+
+   '<div class="spd-body">'+
+   (dr?'<p class="spd-draft" id="spDraftBack">'+(hi?'आपके बिना सहेजे बदलाव वापस आ गए हैं। ':'Your unsaved changes are back. ')+'<button type="button" class="spd-link" onclick="spDraftDiscard()">'+(hi?'उन्हें हटाएँ':'Discard them')+'</button></p>':'')+
+   (d0.topic?'<p class="spd-q"><span>'+(hi?'आपका सवाल':'Your question')+'</span>'+escHTML(d0.topic)+'</p>':'')+
+   sec('spSecDesign',1,hi?'Study design':'Study design','','<label class="spd-l" for="spType">'+(hi?'आप किस तरह पता करेंगे?':'How will you find out?')+'</label><select id="spType"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+STUDY_DESIGNS.map(x=>'<option value="'+x[0]+'"'+(x[0]===ds.type?' selected':'')+'>'+escHTML(sdSplit(hi?x[2]:x[1])[0])+'</option>').join('')+'</select><p class="spd-hint" id="spTypeDesc"></p>')+
+   sec('spSecWho',2,hi?'कौन और कितने':'Who and how many','',
+     '<label class="spd-l" for="spPop">'+(hi?'Participants और जगह':'Participants and setting')+'</label><input id="spPop" value="'+escAttr(ds.pop||'')+'" placeholder="'+escAttr(hi?'जैसे: जयपुर के दो colleges के first-year BA, BSc, BCom students':'e.g. first-year BA, BSc, BCom students at two colleges in Jaipur')+'">'+
+     '<label class="spd-l" for="spN">'+(hi?'Sample size':'Sample size')+'</label><div class="spd-row"><input id="spN" type="number" min="1" inputmode="numeric" value="'+escAttr(ds.n||'')+'"><button type="button" class="btn btn-ghost" onclick="try{pwOpen()}catch(e){}">'+(hi?'Power से निकालें':'Work it out (power)')+'</button></div>'+
+     ssBasisHTML(ds)+
+     '<label class="spd-l" for="spSampKey">'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</label><select id="spSampKey" onchange="spSampKeyChange()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" class="spd-gap" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
+     '<div id="spWarn" role="status"></div>')+
+   sec('spSecVars',3,hi?'Variables (जो आप मापेंगे)':'Variables (what you will measure)',hi?'हर चीज़ जो आप मापेंगे, उसका एक card।':'One card for each thing you will measure.',
+     '<table id="spVars" class="ph-skip"><thead><tr><th>'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
+     vars.map(v=>spRowHTML(v,opt,scales)).join('')+'</tbody></table>'+
+     '<button type="button" class="btn btn-ghost" id="spAddBtn" onclick="spAddRow()">+ '+(hi?'एक variable और':'Add a variable')+'</button>')+
+   sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>')+
+   '<div id="spPrev"></div></div>'+
+   '<div class="spd-foot"><span class="spd-note" id="spDraftNote">'+(hi?'बदलाव सहेजने तक draft में रहते हैं।':'Changes stay as a draft until you save.')+'</span><button type="button" class="btn btn-ghost" onclick="spClose()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
+  d._opt=opt;d._scales=scales;if(!d.open)d.showModal();spSampKeyChange();spTypeDesc();spCatAll();
+  d.oninput=d.onchange=e=>{spTypeDesc();spRevToggle();spWarn();if(e&&e.target&&e.target.classList.contains('spTypeV'))spCat(e.target.closest('tr'));clearTimeout(d._pt);d._pt=setTimeout(spPreview,250);clearTimeout(d._dt);d._dt=setTimeout(spDraftSave,400)};
+  d.oncancel=()=>{spDraftSave()};spRevToggle();spWarn();spPreview()}
+function spClose(){spDraftSave();const d=document.getElementById('spDlg');if(d&&d.open)d.close()}
+function spSnap(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+  return{type:g('spType'),pop:g('spPop'),n:g('spN'),ssBasis:g('spSsBasis'),ssWhy:g('spSsWhy'),sampKey:g('spSampKey'),sampDetail:g('spSampling'),hyp:g('spHyp'),
+    vars:[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,scale:tr.querySelector('.spScale').value,levels:tr.querySelector('.spLevels').value.trim()})),at:Date.now()}}
+/* A draft is kept only when something differs from the saved plan, so an untouched plan leaves no draft. */
+function spDraftSave(){try{const d=document.getElementById('spDlg');if(!d||!document.getElementById('spType'))return;const sn=spSnap(),o=studyGet(),ds=o.design||{},ss=ds.ss||{};
+  const same=sn.type===(ds.type||'')&&sn.pop===(ds.pop||'')&&String(sn.n)===String(ds.n||'')&&sn.hyp===(ds.hyp||'')&&sn.ssBasis===(ss.basis||'')&&sn.ssWhy===(ss.why||'')&&sn.sampKey===(ds.sampKey||'')&&JSON.stringify(sn.vars.filter(v=>v.name))===JSON.stringify((ds.vars||[]).filter(v=>v.name).map(v=>({name:v.name,role:v.role,type:v.type,scale:v.scale||'',levels:v.levels||''})));
+  if(same){if(o.designDraft)studyPatch('designDraft',null);return}
+  studyPatch('designDraft',sn);const n=document.getElementById('spDraftNote');if(n)n.textContent=studyHi()?'Draft रखा गया ✓ (सहेजें दबाने तक)':'Draft kept ✓ (until you press Save)'}catch(e){}}
+function spDraftDiscard(){studyPatch('designDraft',null);spOpen()}
+/* Categories matter only for a variable of the category type; the field shows when it is needed or already filled. */
+function spCat(tr){if(!tr)return;const t=tr.querySelector('.spTypeV'),l=tr.querySelector('.spLevels');tr.classList.toggle('sp-cat',!!(t&&t.value==='category')||!!(l&&l.value.trim()))}
+function spCatAll(){document.querySelectorAll('#spVars tbody tr').forEach(spCat)}
+/* Reminders, never blocks: a sample of one, or a reason for the sample size that belongs to another kind of study. */
+function spWarn(){const el=document.getElementById('spWarn');if(!el)return;const hi=studyHi(),g=id=>{const e=document.getElementById(id);return e?e.value:''};const ty=g('spType'),n=parseInt(g('spN'),10),b=g('spSsBasis'),w=[];
+  const qual=ty==='qualitative',rev=ty==='review';
+  if(!rev&&!isNaN(n)&&n<2)w.push(hi?'एक व्यक्ति से कोई संबंध या अंतर नहीं दिखता। संख्या फिर से देखिए।':'One participant cannot show a relationship or a difference. Check the number.');
+  if(!rev&&!qual&&!isNaN(n)&&n>=2&&n<10&&b!=='pilot')w.push(hi?n+' लोग बहुत कम हैं; ऐसे sample पर statistical test लगभग कुछ नहीं दिखा पाएगा। Power से संख्या निकालें, या लिखें कि यह pilot है।':n+' people is very few; a statistical test on a sample this small will show almost nothing. Work the number out with power, or say this is a pilot.');
+  if(b==='qual'&&ty&&!qual&&ty!=='mixed')w.push(hi?'यह कारण qualitative study के लिए है, पर आपका design '+spDesignName(STUDY_DESIGNS.find(x=>x[0]===ty)||['','',''],hi)+' है। Survey या experiment के लिए power analysis या तय संख्या (कारण के साथ) चुनें।':'This reason is for qualitative studies, but your design is '+spDesignName(STUDY_DESIGNS.find(x=>x[0]===ty)||['','',''],hi)+'. For a survey or an experiment, choose power analysis, or a fixed number with its reason.');
+  if(b==='power'&&qual)w.push(hi?'Qualitative study में power analysis नहीं होता। लिखें कि इतने participants क्यों काफ़ी हैं।':'Qualitative studies do not use power analysis. Write why this many participants is enough.');
+  el.innerHTML=w.map(x=>'<p class="spd-warn">'+escHTML(x)+'</p>').join('')}
 /* Version 142: a review has no participants, sample size or variables. When "review" is chosen, those
    fields step aside and the plan can be saved with the review question and hypotheses alone. */
 /* Version 158: the picker lists only the design's name; its one-line description shows under the field. */
@@ -5974,26 +6067,25 @@ function spTypeDesc(){const e=document.getElementById('spTypeDesc'),t=document.g
 /* "Cross-sectional survey: one time point…" shows as "Cross-sectional survey" in the list; the rest appears under the field once chosen. */
 function sdSplit(t){const m=/^([^:(]+?)\s*(?::\s*(.+)|\((.+)\))$/.exec(t||'');return m?[m[1],m[2]||m[3]]:[t,'']}
 function spRevToggle(){const d=document.getElementById('spDlg');if(!d)return;const t=document.getElementById('spType'),rev=t&&t.value==='review',hi=studyHi();
-  ['spN','spPop','spSampling'].forEach(id=>{const e=document.getElementById(id);if(!e)return;const box=id==='spN'?e.parentNode:id==='spSampling'?e:e.parentNode.parentNode;if(id==='spSampling'){e.style.display=rev?'none':'';const sk=e.previousElementSibling;if(sk){sk.style.display=rev?'none':'';const lb=sk.previousElementSibling;if(lb)lb.style.display=rev?'none':''}}else if(box)box.style.display=rev?'none':''});
-  const tb=document.getElementById('spVars');if(tb){tb.style.display=rev?'none':'';const lb=tb.previousElementSibling;if(lb)lb.style.display=rev?'none':'';const ad=tb.nextElementSibling;if(ad&&ad.tagName==='BUTTON')ad.style.display=rev?'none':''}
-  let n=document.getElementById('spRevNote');if(rev&&!n){n=document.createElement('p');n.id='spRevNote';n.className='desc';n.style.margin='10px 0';t.insertAdjacentElement('afterend',n)}
-  if(n){n.style.display=rev?'':'none';n.textContent=hi?'Review में participants, sample size या variables नहीं होते। Review का प्रकार Stage 2 (B1) में चुनें; पात्रता के नियम, search और screening वहीं से outline में आएँगे।':'A review has no participants, sample size or variables, so those fields are hidden. Choose the review type in Stage 2 (B1); the eligibility rules, search log and screening counts go into the outline from there.'}}
+  ['spSecWho','spSecVars'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=rev?'none':''});
+  let n=document.getElementById('spRevNote');if(rev&&!n){n=document.createElement('p');n.id='spRevNote';n.className='spd-hint';t.insertAdjacentElement('afterend',n)}
+  if(n){n.style.display=rev?'':'none';n.textContent=hi?'Review में participants, sample size या variables नहीं होते। Review का प्रकार Stage 2 में "Review का प्रकार चुनें" में चुनें; पात्रता के नियम, search और screening वहीं से outline में आएँगे।':'A review has no participants, sample size or variables, so those sections are hidden. Choose the review type in Stage 2 ("Choose the review type"); the eligibility rules, search log and screening counts go into the outline from there.'}}
 function spPreview(){const el=document.getElementById('spPrev');if(!el)return;const hi=studyHi(),g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
   const vars=[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,levels:tr.querySelector('.spLevels').value.trim()})).filter(v=>v.name);
   const ty=g('spType');if(!ty){el.innerHTML='';return}
   const d=dgDesign({design:{type:ty,pop:g('spPop'),n:g('spN'),sampling:spSampVal(),vars:vars},_preview:1});
   el.innerHTML=d?'<p style="margin:12px 0 4px"><b>'+(hi?'आपका design एक नज़र में':'Your design at a glance')+'</b></p><div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px;background:#fff;overflow-x:auto;max-height:340px;overflow-y:auto">'+d.svg+'</div>'+dgClaimHTML(ty):''}
-function spRowHTML(v,opt,scales){const hi=studyHi();return'<tr><td><input class="spName" style="width:100%" value="'+escAttr(v.name||'')+'" placeholder="'+escAttr(hi?'जैसे: Exam anxiety':'e.g. Exam anxiety')+'" oninput="spGuessInstr(this)"></td><td><select class="spRole">'+opt(STUDY_ROLES,v.role)+'</select></td><td><select class="spTypeV">'+opt(STUDY_TYPES,v.type)+'</select></td><td><select class="spScale" style="max-width:220px">'+scales.map(x=>'<option value="'+x[0]+'"'+(x[0]===(v.scale||'')?' selected':'')+'>'+escHTML(hi?x[2]:x[1])+'</option>').join('')+'</select></td><td><input class="spLevels" style="width:100%" value="'+escAttr(v.levels||'')+'"></td><td><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest(\'tr\').remove()" title="Remove">✕</button></td></tr>'}
+function spRowHTML(v,opt,scales){const hi=studyHi();return'<tr class="'+(v.type==='category'||(v.levels||'')?'sp-cat':'')+'"><td data-l="'+(hi?'नाम':'Name')+'"><input class="spName" value="'+escAttr(v.name||'')+'" placeholder="'+escAttr(hi?'जैसे: Exam anxiety':'e.g. Exam anxiety')+'" oninput="spGuessInstr(this)" aria-label="'+(hi?'Variable का नाम':'Variable name')+'"></td><td data-l="'+(hi?'भूमिका':'Role')+'"><select class="spRole">'+opt(STUDY_ROLES,v.role)+'</select></td><td data-l="'+(hi?'प्रकार':'Type')+'"><select class="spTypeV">'+opt(STUDY_TYPES,v.type)+'</select></td><td data-l="'+(hi?'कैसे मापेंगे':'Measured with')+'"><select class="spScale">'+scales.map(x=>'<option value="'+x[0]+'"'+(x[0]===(v.scale||'')?' selected':'')+'>'+escHTML(hi?x[2]:x[1])+'</option>').join('')+'</select></td><td data-l="'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'"><input class="spLevels" value="'+escAttr(v.levels||'')+'" placeholder="'+escAttr(hi?'जैसे: पुरुष, महिला':'e.g. Male, Female')+'"></td><td><button type="button" class="spd-rm" onclick="const d=document.getElementById(\'spDlg\');this.closest(\'tr\').remove();if(d&&d.oninput)d.oninput({})" aria-label="'+(hi?'यह variable हटाएँ':'Remove this variable')+'" title="'+(hi?'हटाएँ':'Remove')+'">✕</button></td></tr>'}
 /* Hb, blood pressure, weight and the like are read off an instrument or a lab report, so the plan marks them that way. */
 const SP_INSTR_RE=/\b(h(a)?emoglobin|hb|bp|blood pressure|systolic|diastolic|pulse|heart rate|weight|height|bmi|waist|glucose|sugar|hba1c|ferritin|tsh|t3|t4|cholesterol|creatinine|cortisol|antibody|igg|igm|titre|titer|temperature|spo2|oxygen|platelet|wbc|rbc|vitamin|serum|plasma|urine|eeg|ecg|reaction time|grip)\b/i;
 function spGuessInstr(inp){const tr=inp.closest('tr');if(!tr)return;const sc=tr.querySelector('.spScale');if(!sc||sc.value)return;if(SP_INSTR_RE.test(inp.value)){sc.value='instr';const ty=tr.querySelector('.spTypeV');if(ty&&ty.value==='category'&&!/\b(anaemi|anemi|low|high|positive|negative)/i.test(inp.value))ty.value='score'}}
-function spAddRow(){const d=document.getElementById('spDlg');const tb=document.querySelector('#spVars tbody');if(!d||!tb)return;tb.insertAdjacentHTML('beforeend',spRowHTML({role:'covariate',type:'category'},d._opt,d._scales));phCardsRows(d)}
+function spAddRow(){const d=document.getElementById('spDlg');const tb=document.querySelector('#spVars tbody');if(!d||!tb)return;tb.insertAdjacentHTML('beforeend',spRowHTML({role:'covariate',type:'category'},d._opt,d._scales));const r=tb.lastElementChild;if(r){const i=r.querySelector('.spName');if(i)i.focus()}if(d.oninput)d.oninput({})}
 function spSave(){const hi=studyHi(),o0=studyGet();const vars=[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,scale:tr.querySelector('.spScale').value,levels:tr.querySelector('.spLevels').value.trim()})).filter(v=>v.name);
   const ds={type:document.getElementById('spType').value,pop:document.getElementById('spPop').value.trim(),n:document.getElementById('spN').value.trim(),sampling:spSampVal(),sampKey:(document.getElementById('spSampKey').value||''),sampDetail:document.getElementById('spSampling').value.trim(),vars:vars,hyp:document.getElementById('spHyp').value.trim()};try{ds.ss=ssReadBasis(o0.design)}catch(e){}
   try{const od=o0.design||{};if(od.flowPrev)ds.flowPrev=od.flowPrev;if(od.type&&ds.type&&od.type!==ds.type&&!od.flowPrev){const pc=dgDesignCells(o0);if(pc)ds.flowPrev={type:od.type,cells:pc}}}catch(e){}
   if(!ds.type){showToast(hi?'पहले study design चुनिए':'Choose a study design first');return}
   if(ds.type!=='review'&&!vars.some(v=>v.role==='outcome')){showToast(hi?'कम से कम एक outcome (DV) variable लिखिए':'Add at least one outcome (DV) variable');return}
-  studyPatch('design',ds);document.getElementById('spDlg').close();try{designRender&&designRender()}catch(e){}
+  studyPatch('design',ds);studyPatch('designDraft',null);document.getElementById('spDlg').close();try{designRender&&designRender()}catch(e){}
   showToast(hi?'Study की योजना सहेजी गई ✓':'Study plan saved ✓')}
 
 /* ============ Stage 4: questionnaire builder, data template, and the study plan inside the Statistics Lab ============
@@ -21443,8 +21535,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=158;
-const APP_BUILD='2026.12.18a';
+const APP_VERSION=159;
+const APP_BUILD='2026.12.20a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
