@@ -8626,7 +8626,7 @@ function backupCleanIds(raw){
 }
 function backupCleanDocs(json){
   const docs=JSON.parse(json);if(!Array.isArray(docs))throw new Error('docs');
-  return JSON.stringify(docs.map(d=>(d&&typeof d.body==='string'&&looksLikeStoredHTML(d.body))?Object.assign({},d,{body:safeStoredHTML(d.body)}):d));
+  return JSON.stringify(docs.filter(d=>d&&typeof d==='object').map(d=>(d&&typeof d.body==='string'&&looksLikeStoredHTML(d.body))?Object.assign({},d,{body:safeStoredHTML(d.body)}):d));
 }
 function backupStamp(ms){return new Date(ms).toISOString().slice(0,10)}
 async function backupExport(){
@@ -8751,7 +8751,10 @@ async function backupRestoreFile(input){
   const msg=t('restore_confirm').replace('{n}',info.n).replace('{d}',(b.exported||'').slice(0,10)||'?');
   if(!confirm(msg)){input.value='';return}
   window._bkRestoring=true;try{clearTimeout(saveT)}catch(e){}
-  try{if(clean.appu_docs)clean.appu_docs=backupCleanDocs(clean.appu_docs)}catch(e){delete clean.appu_docs}
+  /* Version 163: a damaged document list (or a file with nothing readable) used to erase the documents here.
+     Now such a file is refused and nothing is touched. */
+  try{if('appu_docs' in b.data)clean.appu_docs=backupCleanDocs(clean.appu_docs)}catch(e){clean.appu_docs=null}
+  if(clean.appu_docs===null||!Object.keys(clean).length){window._bkRestoring=false;input.value='';showToast(t('restore_bad'));return}
   Object.keys(clean).forEach(k=>{try{clean[k]=backupCleanIds(clean[k])}catch(e){}});
   try{if(clean.appu_docs)clean.appu_docs=await imgExternalizeJson(clean.appu_docs)}catch(e){}
   /* Every key is written and read back. If the browser refuses any of them (usually because the
@@ -16762,7 +16765,7 @@ function statsSplitLine(l,delim){
   const out=[];let cur='',inQ=false;
   for(let i=0;i<l.length;i++){
     const c=l[i];
-    if(c==='"'){if(inQ&&l[i+1]==='"'){cur+='"';i++}else inQ=!inQ}
+    if(c==='"'&&(inQ||!cur.trim())){if(inQ&&l[i+1]==='"'){cur+='"';i++}else inQ=!inQ}
     else if(c===delim&&!inQ){out.push(cur);cur=''}
     else cur+=c;
   }
@@ -16773,7 +16776,7 @@ function statsSplitLine(l,delim){
    score column into a grouping column. Columns of words keep them as they are. (Version 72) */
 const STATS_NA_RE=/^(na|n\/a|#n\/a|nan|null|none|missing|-|--|\.|\?)$/i;
 const STATS_NUM_RE=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-function statsNumNorm(v){return String(v).replace(/^[−–]/,'-')}
+function statsNumNorm(v){return String(v).replace(/[०-९]/g,d=>d.charCodeAt(0)-2406).replace(/^[−–]/,'-')}
 /* Numeric missing-value codes (Version 131). Files from SPSS, paper forms and survey tools often mark
    "no answer" with a number such as 99 or -9. Counted as a real value it enters every mean and test.
    The student declares codes per column; the app also points out values that look like such a code.
@@ -16839,21 +16842,46 @@ function mcPanel(d){
   }
   return h;
 }
+/* Version 163: files as they really arrive. A new line inside quotes stays in its cell; a quote counts only at
+   the start of a cell, so a height written 5'6" does not swallow the file. */
+function statsRecords(text,delim){const out=[];let cur='',inQ=false,start=true;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(inQ){if(c==='"'){if(text[i+1]==='"'){cur+='""';i++;continue}inQ=false}cur+=(c==='\n'||c==='\r')?' ':c;continue}
+    if(c==='\n'||c==='\r'){out.push(cur);cur='';start=true;continue}
+    if(c==='"'&&start){inQ=true;start=false;cur+=c;continue}
+    if(c===delim)start=true;else if(c!==' ')start=false;
+    cur+=c}
+  out.push(cur);return out.filter(l=>l.trim().length)}
+function statsDelim(text){const first=(text.split(/\r\n|\r|\n/).find(l=>l.trim().length)||'').replace(/"[^"]*"/g,'');
+  if(first.includes('\t'))return'\t';const n=c=>first.split(c).length-1;return n(';')>n(',')?';':','}
+/* A spreadsheet or other non-text file read as text, or Hindi saved without UTF-8. */
+function statsBadText(text){const hi=studyHi(),t=String(text||'').slice(0,4000);
+  if(t.startsWith('PK\u0003\u0004')||/[\u0000-\u0008]/.test(t))return hi?'यह Excel या कोई दूसरी file है, text data नहीं। Excel में "Save As" से "CSV UTF-8" चुनकर सहेजिए।':'This is an Excel or other file, not text data. In Excel use "Save As" and choose "CSV UTF-8".';
+  if((t.match(/\uFFFD/g)||[]).length>2||/(^|[,;\t])\?{3,}([,;\t]|$)/m.test(t))return hi?'अक्षर पढ़े नहीं जा रहे। Excel में "CSV UTF-8" चुनकर दोबारा सहेजिए।':'Some letters cannot be read. Save the file again as "CSV UTF-8".';
+  return''}
 function statsParseText(text){
-  const lines=text.split(/\r\n|\r|\n/).filter(l=>l.trim().length);
+  text=String(text||'').replace(/^\uFEFF/,'');
+  const delim=statsDelim(text),lines=statsRecords(text,delim);
   if(!lines.length)return null;
-  const delim=lines[0].includes('\t')?'\t':',';
   const split=l=>statsSplitLine(l,delim);
-  const headers=split(lines[0]);
-  const notes={padded:0,dropped:0,missing:{}};
+  let headers=split(lines[0]);
+  const notes={padded:0,dropped:0,missing:{},blankRows:0,renamed:[],commaDec:false};
   /* A row that stops early (trailing empty cells left off) is padded with empty cells.
      A row with more cells than the header cannot be lined up, so it is left out and counted. */
-  const rows=[];
+  let rows=[];
   lines.slice(1).map(split).forEach(r=>{
-    if(r.length===headers.length)rows.push(r);
+    if(r.every(v=>v===''))notes.blankRows++;
+    else if(r.length===headers.length)rows.push(r);
     else if(r.length<headers.length){while(r.length<headers.length)r.push('');rows.push(r);notes.padded++}
     else notes.dropped++;
   });
+  /* Columns with no heading and nothing in them (Excel often leaves some at the end). */
+  const used=headers.map((h,i)=>h!==''||rows.some(r=>r[i]!==''));
+  if(used.includes(false)){headers=headers.filter((h,i)=>used[i]);rows=rows.map(r=>r.filter((v,i)=>used[i]))}
+  const seen=new Set();
+  headers=headers.map((h,i)=>{let n=h||('Col'+(i+1)),k=2;const base=n;while(seen.has(n))n=base+' ('+(k++)+')';seen.add(n);if(n!==base)notes.renamed.push(n);return n});
+  /* A semicolon file usually writes 4,5 for four and a half. */
+  if(delim===';')rows.forEach(r=>r.forEach((v,i)=>{if(/^-?\d+,\d+$/.test(v)){r[i]=v.replace(',','.');notes.commaDec=true}}));
   const cols=headers.map((h,i)=>{
     const name=h||('Col'+(i+1));
     const vals=rows.map(r=>r[i]).filter(v=>v!==undefined&&v!=='');
@@ -16882,6 +16910,9 @@ function statsParseNote(d){
   if(!d||!d.notes)return'';
   const n=d.notes,bits=[],mk=Object.keys(n.missing);
   if(n.mixed)Object.keys(n.mixed).forEach(k=>{const m=n.mixed[k];bits.push('<b>Column '+escHTML(k)+' looks like numbers, but '+m.n+' cell'+(m.n===1?' is':'s are')+' not a number: '+m.ex.map(x=>'\u201c'+escHTML(x[1])+'\u201d (line '+x[0]+')').join(', ')+'.</b> Nothing was removed. Number tests cannot use this column until you correct '+(m.n===1?'that cell':'those cells')+' in your file (or blank '+(m.n===1?'it':'them')+' if the answer is truly missing) and paste the data again.')});
+  if(n.commaDec)bits.push('A comma inside a number was read as a decimal point (4,5 is 4.5), because this file separates cells with semicolons.');
+  if(n.renamed&&n.renamed.length)bits.push('<b>Two columns had the same heading.</b> The later one is shown as '+n.renamed.map(escHTML).join(', ')+'.');
+  if(n.blankRows)bits.push(n.blankRows+' empty row'+(n.blankRows===1?' was':'s were')+' left out.');
   if(mk.length)bits.push('Treated as missing: '+mk.map(k=>escHTML(k)+' ('+n.missing[k]+')').join(', ')+'. These cells held a code such as NA, N/A or a full stop.');
   if(n.coded){const hi=getLang()==='hi';bits.push((hi?'आपके तय किए कोड खाली माने गए: ':'Treated as missing by your codes: ')+Object.keys(n.coded).map(k=>escHTML(k)+' ('+Object.keys(n.coded[k]).map(c=>escHTML(c)+' × '+n.coded[k][c]).join(', ')+')').join('; ')+'.')}
   if(n.padded)bits.push(n.padded+' row'+(n.padded===1?' was':'s were')+' shorter than the header row; the missing cells at the end were left empty.');
@@ -16907,8 +16938,12 @@ function rtRegister(data){
 }
 function statsParse(){
   const text=document.getElementById('statsPaste').value;
-  const data=statsParseText(text);
-  if(!data||!data.cols.length){showToast('Paste some data first — one header row, then your rows');return}
+  const bad=statsBadText(text);
+  const data=bad?null:statsParseText(text);
+  if(!data||!data.cols.length||!data.rows.length){
+    window._statsData=null;document.getElementById('statsTestArea').style.display='none';document.getElementById('statsCols').innerHTML='';
+    const msg=bad||(data&&data.cols.length?(studyHi()?'केवल heading की पंक्ति मिली। उसके नीचे data की पंक्तियाँ जोड़िए।':'Only a heading row was found. Add your rows of data below it.'):'Paste some data first — one header row, then your rows');
+    document.getElementById('statsCols').innerHTML='<p class="desc"><b>'+escHTML(msg)+'</b></p>';showToast(msg);return}
   window._statsData=data;
   try{rtRegister(data)}catch(e){}
   try{if(!window._rtSkip&&!window._sdLoading)sdPut(docPid(),window._sfLoading?{sf:true,ts:Date.now()}:{text:text,ts:Date.now()})}catch(e){}
@@ -16929,7 +16964,8 @@ function statsUpload(input){
   const r=new FileReader();
   r.onload=()=>{document.getElementById('statsPaste').value=AppuGate.inbound(String(r.result||''),{src:'import',file:f.name});try{const nm=document.getElementById('statsDsName');if(nm&&!nm.value.trim()){nm.value=f.name.replace(/\.[^.]+$/,'').slice(0,60);rtNameChanged()}}catch(e){}statsParse();input.value=''};
   r.onerror=()=>{showToast('Could not read that file');input.value=''};
-  r.readAsText(f);
+  /* Excel's "Unicode text" is UTF-16; read it as such. */
+  f.slice(0,2).arrayBuffer().then(b=>{const u=new Uint8Array(b);r.readAsText(f,u[0]===255&&u[1]===254?'utf-16le':u[0]===254&&u[1]===255?'utf-16be':'utf-8')},()=>r.readAsText(f));
 }
 
 /* ============ Personal-data scan (items 47 and 56) ============
@@ -21603,8 +21639,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=162;
-const APP_BUILD='2026.12.24a';
+const APP_VERSION=163;
+const APP_BUILD='2026.12.24b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
