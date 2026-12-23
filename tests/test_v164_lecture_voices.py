@@ -20,7 +20,7 @@ for d in ['pvalue_hi', 'pvalue_en', 'nullhyp_hi', 'nullhyp_en']:
 FAKE = r"""
 window.__played=[];
 window.Audio=function(src){const a={src,dataset:{},currentTime:0,duration:4,playbackRate:1,paused:true,
-  play(){a.paused=false;window.__played.push(a.dataset.rec||src);setTimeout(()=>{a.currentTime=2;a.ontimeupdate&&a.ontimeupdate();a.currentTime=4;a.ontimeupdate&&a.ontimeupdate();a.onended&&a.onended()},300);return Promise.resolve()},
+  play(){if(!a.src)return Promise.resolve();a.paused=false;window.__played.push(a.dataset.rec||src);setTimeout(()=>{a.currentTime=2;a.ontimeupdate&&a.ontimeupdate();a.currentTime=4;a.ontimeupdate&&a.ontimeupdate();a.onended&&a.onended()},300);return Promise.resolve()},
   pause(){a.paused=true}};return a};
 """
 with sync_playwright() as p:
@@ -56,10 +56,21 @@ with sync_playwright() as p:
     st = pg.evaluate("[AP.th.recBad&&Object.keys(AP.th.recBad),AP.th.play]")
     ok(st[0] and any(k.endswith('|en|0') for k in st[0]), 'a missing file is marked and not tried again: %s' % st)
     ok(st[1] is True, 'the lecture keeps playing with the fallback voice')
+    # a skip while a file is starting does not mark that file as broken
+    pg.evaluate("apThPlay()"); pg.wait_for_timeout(200)
+    pg.evaluate("AP.th.recBad={};apThGo(3,false);apThPlay();setTimeout(()=>apThStep(1),20)"); pg.wait_for_timeout(1500)
+    ok(pg.evaluate("!Object.keys(AP.th.recBad||{}).some(k=>k.endsWith('|en|3'))"), 'a quick skip does not mark the slide file as broken')
+    # a stalled download gives up and falls back
+    pg.route('**/assets/voice/nullhyp_en/10.mp3', lambda r: None)
+    pg.evaluate("apThPlay()"); pg.wait_for_timeout(200)
+    pg.evaluate("AP.th.recBad={};apThGo(10,false);apThPlay()"); pg.wait_for_timeout(9500)
+    ok(pg.evaluate("Object.keys(AP.th.recBad||{}).some(k=>k.endsWith('|en|10'))"), 'a file that never arrives is given up after 8 seconds')
     # lectures other than these two never ask for a file
     ok(pg.evaluate("(()=>{AP.les.lib='lib_effect-size-and-confidence-intervals';return thRecUrl(0)===null})()"), 'other lectures have no recorded file')
     real = [e for e in errs if 'favicon' not in str(e) and '404' not in str(e) and 'Failed to load resource' not in str(e)]
     ok(not real, 'no page errors: %s' % real[:3])
+    try: pg.unroute_all(behavior='ignoreErrors')
+    except Exception: pass
     b.close()
 
 # the सही rule and board length in the two lectures
