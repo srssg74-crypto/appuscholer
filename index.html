@@ -1699,6 +1699,10 @@ body.ph-home #stageBar{display:none!important}
 #spDlg textarea{min-height:88px;resize:vertical}
 #spDlg .spd-gap{margin-top:8px}
 #spDlg .spd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+#spDlg .spd-row.sp-pair{grid-template-columns:1fr 1fr}
+#spDlg .spd-ck{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;line-height:1.45}
+#spDlg .spd-ck input{margin-top:3px;min-width:20px;min-height:20px}
+#spDlg #spCmp,#spDlg #spThLevel,#spDlg #spThRole{width:100%}
 #spDlg .spd-row .btn{min-height:44px;white-space:nowrap}
 #spDlg .spd-q{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--soft,#f3f1ec);font-size:15px;line-height:1.5}
 #spDlg .spd-q span{display:block;font-size:12.5px;font-weight:600;color:var(--muted,#6b7280);margin-bottom:2px}
@@ -6014,7 +6018,7 @@ function spSampOpts(ds,hi){const key=ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.s
    view, and a draft kept on every change so closing a half-filled plan loses nothing. */
 function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{},dr=o.designDraft||null;let d=document.getElementById('spDlg');
   if(!d){d=document.createElement('dialog');d.id='spDlg';d.className='spd';d.setAttribute('aria-labelledby','spTitle');document.body.appendChild(d)}
-  const ds=dr?Object.assign({},ds0,{type:dr.type,pop:dr.pop,n:dr.n,hyp:dr.hyp,sampKey:dr.sampKey,sampDetail:dr.sampDetail,sampling:dr.sampDetail,vars:dr.vars,ss:Object.assign({},ds0.ss||{},{basis:dr.ssBasis,why:dr.ssWhy})}):ds0;
+  const ds=dr?Object.assign({},ds0,{type:dr.type,pop:dr.pop,n:dr.n,hyp:dr.hyp,sampKey:dr.sampKey,sampDetail:dr.sampDetail,sampling:dr.sampDetail,vars:dr.vars,ss:Object.assign({},ds0.ss||{},{basis:dr.ssBasis,why:dr.ssWhy}),x:dr.x||ds0.x}):ds0;
   const vars=(ds.vars&&ds.vars.length)?ds.vars:[{name:'',role:'outcome',type:'score',scale:''},{name:'',role:'predictor',type:'score',scale:''}];
   const opt=(arr,v)=>arr.map(x=>'<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+escHTML(arr===STUDY_DESIGNS?spDesignName(x,hi):(hi?x[2]:x[1]))+'</option>').join('');
   let scales=[['',hi?'चुनिए…':'Choose…',hi?'चुनिए…':'Choose…'],['own','My own questions','मेरे अपने सवाल'],['instr','Instrument or lab test (BP machine, analyser, weighing scale)','Instrument या lab test (BP machine, analyser, weighing scale)']];try{scales=scales.concat(SCALES.map(s=>[s.id,s.short+' – '+s.name,s.short+' – '+s.name]))}catch(e){}
@@ -6029,12 +6033,14 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{}
      '<label class="spd-l" for="spN">'+(hi?'Sample size':'Sample size')+'</label><div class="spd-row"><input id="spN" type="number" min="1" inputmode="numeric" value="'+escAttr(ds.n||'')+'"><button type="button" class="btn btn-ghost" onclick="try{pwOpen()}catch(e){}">'+(hi?'Power से निकालें':'Work it out (power)')+'</button></div>'+
      ssBasisHTML(ds)+
      '<label class="spd-l" for="spSampKey">'+(hi?'Sampling का तरीक़ा':'Sampling method')+'</label><select id="spSampKey" onchange="spSampKeyChange()"><option value="">'+(hi?'चुनिए…':'Choose…')+'</option>'+spSampOpts(ds,hi)+'</select><input id="spSampling" class="spd-gap" aria-label="'+escAttr(hi?'Sampling का ब्योरा':'Sampling details')+'" value="'+escAttr(ds.sampKey&&SP_SAMPLING.some(x=>x[0]===ds.sampKey)?(ds.sampDetail||''):(ds.sampling||''))+'" placeholder="">'+
+     spCmpHTML(ds,hi)+
      '<div id="spWarn" role="status"></div>')+
    sec('spSecVars',3,hi?'Variables (जो आप मापेंगे)':'Variables (what you will measure)',hi?'हर चीज़ जो आप मापेंगे, उसका एक card।':'One card for each thing you will measure.',
      '<table id="spVars" class="ph-skip"><thead><tr><th>'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
      vars.map(v=>spRowHTML(v,opt,scales)).join('')+'</tbody></table>'+
      '<button type="button" class="btn btn-ghost" id="spAddBtn" onclick="spAddRow()">+ '+(hi?'एक variable और':'Add a variable')+'</button>')+
    sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>')+
+   sec('spSecTheory',5,hi?'Theory':'Theory',hi?'वह theory जिस पर आपकी hypotheses खड़ी हैं। Descriptive या qualitative study में "अभी नहीं" चुन सकते हैं।':'The theory your hypotheses stand on. A descriptive or qualitative study can say it has none yet.',spTheoryHTML(ds,hi))+
    '<div id="spPrev"></div></div>'+
    '<div class="spd-foot"><span class="spd-note" id="spDraftNote">'+(hi?'बदलाव सहेजने तक draft में रहते हैं।':'Changes stay as a draft until you save.')+'</span><button type="button" class="btn btn-ghost" onclick="spClose()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-ghost" onclick="spPrint()">'+(hi?'Print करें या PDF सहेजें':'Print or save as PDF')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
   d._opt=opt;d._scales=scales;if(!d.open)d.showModal();spSampKeyChange();spTypeDesc();spCatAll();
@@ -6042,11 +6048,11 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{}
   d.oncancel=()=>{spDraftSave()};spRevToggle();spWarn();spPreview()}
 function spClose(){spDraftSave();const d=document.getElementById('spDlg');if(d&&d.open)d.close()}
 function spSnap(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
-  return{type:g('spType'),pop:g('spPop'),n:g('spN'),ssBasis:g('spSsBasis'),ssWhy:g('spSsWhy'),sampKey:g('spSampKey'),sampDetail:g('spSampling'),hyp:g('spHyp'),
+  return{type:g('spType'),pop:g('spPop'),n:g('spN'),ssBasis:g('spSsBasis'),ssWhy:g('spSsWhy'),sampKey:g('spSampKey'),sampDetail:g('spSampling'),hyp:g('spHyp'),x:spXRead(),
     vars:[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,scale:tr.querySelector('.spScale').value,levels:tr.querySelector('.spLevels').value.trim()})),at:Date.now()}}
 /* A draft is kept only when something differs from the saved plan, so an untouched plan leaves no draft. */
 function spDraftSave(){try{const d=document.getElementById('spDlg');if(!d||!document.getElementById('spType'))return;const sn=spSnap(),o=studyGet(),ds=o.design||{},ss=ds.ss||{};
-  const same=sn.type===(ds.type||'')&&sn.pop===(ds.pop||'')&&String(sn.n)===String(ds.n||'')&&sn.hyp===(ds.hyp||'')&&sn.ssBasis===(ss.basis||'')&&sn.ssWhy===(ss.why||'')&&sn.sampKey===(ds.sampKey||'')&&JSON.stringify(sn.vars.filter(v=>v.name))===JSON.stringify((ds.vars||[]).filter(v=>v.name).map(v=>({name:v.name,role:v.role,type:v.type,scale:v.scale||'',levels:v.levels||''})));
+  const same=sn.type===(ds.type||'')&&sn.pop===(ds.pop||'')&&String(sn.n)===String(ds.n||'')&&sn.hyp===(ds.hyp||'')&&sn.ssBasis===(ss.basis||'')&&sn.ssWhy===(ss.why||'')&&sn.sampKey===(ds.sampKey||'')&&JSON.stringify(sn.x)===JSON.stringify(spXNorm(ds.x))&&JSON.stringify(sn.vars.filter(v=>v.name))===JSON.stringify((ds.vars||[]).filter(v=>v.name).map(v=>({name:v.name,role:v.role,type:v.type,scale:v.scale||'',levels:v.levels||''})));
   if(same){if(o.designDraft)studyPatch('designDraft',null);return}
   studyPatch('designDraft',sn);const n=document.getElementById('spDraftNote');if(n)n.textContent=studyHi()?'Draft रखा गया ✓ (सहेजें दबाने तक)':'Draft kept ✓ (until you press Save)'}catch(e){}}
 function spDraftDiscard(){studyPatch('designDraft',null);spOpen()}
@@ -6060,6 +6066,7 @@ function spWarn(){const el=document.getElementById('spWarn');if(!el)return;const
   if(!rev&&!qual&&!isNaN(n)&&n>=2&&n<10&&b!=='pilot')w.push(hi?n+' लोग बहुत कम हैं; ऐसे sample पर statistical test लगभग कुछ नहीं दिखा पाएगा। Power से संख्या निकालें, या लिखें कि यह pilot है।':n+' people is very few; a statistical test on a sample this small will show almost nothing. Work the number out with power, or say this is a pilot.');
   if(b==='qual'&&ty&&!qual&&ty!=='mixed')w.push(hi?'यह कारण qualitative study के लिए है, पर आपका design '+spDesignName(STUDY_DESIGNS.find(x=>x[0]===ty)||['','',''],hi)+' है। Survey या experiment के लिए power analysis या तय संख्या (कारण के साथ) चुनें।':'This reason is for qualitative studies, but your design is '+spDesignName(STUDY_DESIGNS.find(x=>x[0]===ty)||['','',''],hi)+'. For a survey or an experiment, choose power analysis, or a fixed number with its reason.');
   if(b==='power'&&qual)w.push(hi?'Qualitative study में power analysis नहीं होता। लिखें कि इतने participants क्यों काफ़ी हैं।':'Qualitative studies do not use power analysis. Write why this many participants is enough.');
+  try{spXWarn(w,hi,ty)}catch(e){}
   el.innerHTML=w.map(x=>'<p class="spd-warn">'+escHTML(x)+'</p>').join('')}
 /* Version 142: a review has no participants, sample size or variables. When "review" is chosen, those
    fields step aside and the plan can be saved with the review question and hypotheses alone. */
@@ -6068,8 +6075,45 @@ function spDesignName(x,hi){const t=String(hi?x[2]:x[1]);const m=t.split(/:| \(/
 function spTypeDesc(){const e=document.getElementById('spTypeDesc'),t=document.getElementById('spType');if(!e||!t)return;const x=STUDY_DESIGNS.find(y=>y[0]===t.value),d=x?sdSplit(studyHi()?x[2]:x[1])[1]:'';e.textContent=d?d.charAt(0).toUpperCase()+d.slice(1):''}
 /* "Cross-sectional survey: one time point…" shows as "Cross-sectional survey" in the list; the rest appears under the field once chosen. */
 function sdSplit(t){const m=/^([^:(]+?)\s*(?::\s*(.+)|\((.+)\))$/.exec(t||'');return m?[m[1],m[2]||m[3]]:[t,'']}
+/* Version 166: two additions to the study plan, both kept in design.x and both plain code.
+   Comparison (qualitative and mixed studies): how the cases are compared, and the smallest number of people the groups imply.
+   Source of the figure: Onwuegbuzie and Leech (2007), The Qualitative Report 12(2), p. 245: at least three cases in each cell.
+   Theory card: the theory the hypotheses stand on, its original source, its level, and three fit questions.
+   Source of the idea: the underpinning-theory video review of 22 Dec; fit questions are in our own words. */
+const SP_CMP=[['','Choose…','चुनिए…'],['none','No comparison: each case on its own','कोई तुलना नहीं: हर case अलग'],['all','Every case against the others','हर case की बाक़ी सबसे तुलना'],['groups','Groups at the same level (for example girls and boys in one class)','एक ही स्तर के groups (जैसे एक कक्षा के लड़के और लड़कियाँ)'],['nested','A smaller group from my sample, asked again','मेरे sample का एक छोटा group, जिससे दोबारा पूछेंगे'],['levels','People at different levels (for example students and their teacher)','अलग स्तर के लोग (जैसे students और उनका teacher)']];
+const SP_THLEVEL=[['','Choose…','चुनिए…'],['person','A person (feelings, thinking, behaviour)','एक व्यक्ति (भावना, सोच, व्यवहार)'],['group','A group or family','कोई group या परिवार'],['org','An organisation, ward or school','कोई संस्था, ward या school']];
+function spXNorm(x){x=x||{};const t=x.th||{};return{cmp:x.cmp||'',ga:String(x.ga||''),gb:String(x.gb||''),th:{none:!!t.none,name:t.name||'',auth:t.auth||'',year:String(t.year||''),src:t.src||'',read:!!t.read,level:t.level||'',role:t.role||'main',fit:[!!(t.fit&&t.fit[0]),!!(t.fit&&t.fit[1]),!!(t.fit&&t.fit[2])]}}}
+function spXRead(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''},c=id=>{const e=document.getElementById(id);return!!(e&&e.checked)};
+  return spXNorm({cmp:g('spCmp'),ga:g('spGa'),gb:g('spGb'),th:{none:c('spThNone'),name:g('spThName'),auth:g('spThAuth'),year:g('spThYear'),src:g('spThSrc'),read:c('spThRead'),level:g('spThLevel'),role:g('spThRole'),fit:[c('spThF0'),c('spThF1'),c('spThF2')]}})}
+function spCmpHTML(ds,hi){const x=spXNorm(ds.x),L=(a,b)=>hi?b:a;
+  return'<div id="spCmpBox"'+((ds.type==='qualitative'||ds.type==='mixed')?'':' style="display:none"')+'><label class="spd-l" for="spCmp">'+L('How will you compare cases?','Cases की तुलना कैसे करेंगे?')+'</label><select id="spCmp">'+SP_CMP.map(o=>'<option value="'+o[0]+'"'+(o[0]===x.cmp?' selected':'')+'>'+escHTML(hi?o[2]:o[1])+'</option>').join('')+'</select>'+
+   '<div class="spd-row sp-pair"><div><label class="spd-l" for="spGa">'+L('Groups','Groups की संख्या')+'</label><input id="spGa" type="number" min="1" inputmode="numeric" value="'+escAttr(x.ga)+'"></div><div><label class="spd-l" for="spGb">'+L('Groups on a second attribute (if any)','दूसरी विशेषता के groups (अगर हों)')+'</label><input id="spGb" type="number" min="1" inputmode="numeric" value="'+escAttr(x.gb)+'"></div></div></div>'}
+function spTheoryHTML(ds,hi){const x=spXNorm(ds.x),t=x.th,L=(a,b)=>hi?b:a;
+  const sel=(id,arr,v)=>'<select id="'+id+'">'+arr.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+escHTML(hi?o[2]:o[1])+'</option>').join('')+'</select>';
+  const ck=(id,on,txt)=>'<label class="spd-ck"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'> '+escHTML(txt)+'</label>';
+  return ck('spThNone',t.none,L('No theory yet: this study is exploratory, or the theory comes later','अभी कोई theory नहीं: study exploratory है, या theory बाद में आएगी'))+
+   '<label class="spd-l" for="spThName">'+L('Theory','Theory का नाम')+'</label><input id="spThName" value="'+escAttr(t.name)+'" placeholder="'+escAttr(L('e.g. Theory of planned behaviour','जैसे: Theory of planned behaviour'))+'">'+
+   '<div class="spd-row sp-pair"><div><label class="spd-l" for="spThAuth">'+L('Author','लेखक')+'</label><input id="spThAuth" value="'+escAttr(t.auth)+'"></div><div><label class="spd-l" for="spThYear">'+L('Year','वर्ष')+'</label><input id="spThYear" inputmode="numeric" value="'+escAttr(t.year)+'"></div></div>'+
+   '<label class="spd-l" for="spThSrc">'+L('Original source (the book or paper that first set it out)','मूल स्रोत (जिस किताब या paper में यह पहली बार आई)')+'</label><input id="spThSrc" value="'+escAttr(t.src)+'">'+
+   ck('spThRead',t.read,L('I have read the original, not only a summary','मैंने मूल स्रोत पढ़ा है, सिर्फ़ सार नहीं'))+
+   '<label class="spd-l" for="spThLevel">'+L('It explains','यह किसे समझाती है')+'</label>'+sel('spThLevel',SP_THLEVEL,t.level)+
+   '<label class="spd-l" for="spThRole">'+L('Its place in your study','आपकी study में इसकी जगह')+'</label>'+sel('spThRole',[['main','Main theory','मुख्य theory'],['support','Supporting theory (give a reason in your write-up)','सहायक theory (write-up में कारण लिखें)']],t.role)+
+   '<p class="spd-hint" style="margin-top:10px">'+L('Fit: tick what is true.','Fit: जो सही हो उसे चुनिए।')+'</p>'+
+   ck('spThF0',t.fit[0],L('It explains my main link','यह मेरे मुख्य संबंध को समझाती है'))+ck('spThF1',t.fit[1],L('It covers all my variables','यह मेरे सभी variables को समेटती है'))+ck('spThF2',t.fit[2],L('It suits my participants and their level','यह मेरे participants और उनके स्तर पर ठीक बैठती है'))}
+/* Reminders only; the student decides. */
+function spXWarn(w,hi,ty){const x=spXRead(),t=x.th,L=(a,b)=>hi?b:a,hyp=(document.getElementById('spHyp')||{value:''}).value.trim();
+  if((ty==='qualitative'||ty==='mixed')&&(x.cmp==='all'||x.cmp==='groups')){const a=parseInt(x.ga,10),b=parseInt(x.gb,10)||1,n=parseInt((document.getElementById('spN')||{value:''}).value,10);
+    if(a>0){const cells=a*b,min=cells*3,lines=(b>1?a+' × '+b+' = '+cells:String(cells))+' '+L('groups','groups');
+      w.push(lines+L('. Onwuegbuzie and Leech (2007, p. 245) suggest at least 3 people in each, so at least '+min+'.','। Onwuegbuzie और Leech (2007, p. 245) हर group में कम से कम 3 लोग सुझाते हैं, यानी कम से कम '+min+'।')+(!isNaN(n)&&n<min?L(' Your plan has '+n+'.',' आपकी योजना में '+n+' हैं।'):''))}}
+  if(x.cmp==='nested')w.push(L('A smaller group asked again: write how you chose them and why those people, in the sampling box. If you chose them by scale scores, this is now a mixed-methods study.','छोटा group जिससे दोबारा पूछेंगे: sampling वाले box में लिखिए कि उन्हें कैसे और क्यों चुना। अगर scale score से चुना, तो study अब mixed-methods है।'));
+  const test=['survey','correlational','two-group','multi-group','pre-post','experiment','longitudinal','cohort','case-control'].indexOf(ty)>=0;
+  if(hyp&&test&&!t.none&&!t.name)w.push(L('Your hypotheses need a reason to exist. Name the theory they stand on, or tick "No theory yet" and say the study is exploratory.','आपकी hypotheses का कोई आधार होना चाहिए। उस theory का नाम लिखिए जिस पर वे खड़ी हैं, या "अभी कोई theory नहीं" चुनिए और लिखिए कि study exploratory है।'));
+  if(t.name&&!t.src&&!t.read)w.push(L('Add the original source of '+t.name+', or tick that you have read it.',t.name+' का मूल स्रोत जोड़िए, या चुनिए कि आपने उसे पढ़ा है।'));
+  if(t.name&&t.role==='support')w.push(L('A supporting theory needs a stated reason, and it must explain at least one of your links. Otherwise leave it out.','सहायक theory का कारण लिखना ज़रूरी है, और उसे आपके कम से कम एक संबंध को समझाना चाहिए। नहीं तो उसे छोड़ दें।'));
+  if(t.name&&!t.fit.every(Boolean)&&t.fit.some(Boolean))w.push(L('Not every fit question is ticked. A theory that explains a different outcome, or a different level, will not carry your hypotheses.','हर fit सवाल पर निशान नहीं है। जो theory दूसरे outcome या दूसरे स्तर को समझाती हो, वह आपकी hypotheses को सँभाल नहीं पाएगी।'))}
 function spRevToggle(){const d=document.getElementById('spDlg');if(!d)return;const t=document.getElementById('spType'),rev=t&&t.value==='review',hi=studyHi();
-  ['spSecWho','spSecVars'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=rev?'none':''});
+  try{const cb=document.getElementById('spCmpBox');if(cb)cb.style.display=(t&&(t.value==='qualitative'||t.value==='mixed'))?'':'none'}catch(e){}
+  ['spSecWho','spSecVars','spSecTheory'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=rev?'none':''});
   let n=document.getElementById('spRevNote');if(rev&&!n){n=document.createElement('p');n.id='spRevNote';n.className='spd-hint';t.insertAdjacentElement('afterend',n)}
   if(n){n.style.display=rev?'':'none';n.textContent=hi?'Review में participants, sample size या variables नहीं होते। Review का प्रकार Stage 2 में "Review का प्रकार चुनें" में चुनें; पात्रता के नियम, search और screening वहीं से outline में आएँगे।':'A review has no participants, sample size or variables, so those sections are hidden. Choose the review type in Stage 2 ("Choose the review type"); the eligibility rules, search log and screening counts go into the outline from there.'}}
 function spPreview(){const el=document.getElementById('spPrev');if(!el)return;const hi=studyHi(),g=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
@@ -6083,7 +6127,7 @@ const SP_INSTR_RE=/\b(h(a)?emoglobin|hb|bp|blood pressure|systolic|diastolic|pul
 function spGuessInstr(inp){const tr=inp.closest('tr');if(!tr)return;const sc=tr.querySelector('.spScale');if(!sc||sc.value)return;if(SP_INSTR_RE.test(inp.value)){sc.value='instr';const ty=tr.querySelector('.spTypeV');if(ty&&ty.value==='category'&&!/\b(anaemi|anemi|low|high|positive|negative)/i.test(inp.value))ty.value='score'}}
 function spAddRow(){const d=document.getElementById('spDlg');const tb=document.querySelector('#spVars tbody');if(!d||!tb)return;tb.insertAdjacentHTML('beforeend',spRowHTML({role:'covariate',type:'category'},d._opt,d._scales));const r=tb.lastElementChild;if(r){const i=r.querySelector('.spName');if(i)i.focus()}if(d.oninput)d.oninput({})}
 function spSave(){const hi=studyHi(),o0=studyGet();const vars=[...document.querySelectorAll('#spVars tbody tr')].map(tr=>({name:tr.querySelector('.spName').value.trim(),role:tr.querySelector('.spRole').value,type:tr.querySelector('.spTypeV').value,scale:tr.querySelector('.spScale').value,levels:tr.querySelector('.spLevels').value.trim()})).filter(v=>v.name);
-  const ds={type:document.getElementById('spType').value,pop:document.getElementById('spPop').value.trim(),n:document.getElementById('spN').value.trim(),sampling:spSampVal(),sampKey:(document.getElementById('spSampKey').value||''),sampDetail:document.getElementById('spSampling').value.trim(),vars:vars,hyp:document.getElementById('spHyp').value.trim()};try{ds.ss=ssReadBasis(o0.design)}catch(e){}
+  const ds={type:document.getElementById('spType').value,pop:document.getElementById('spPop').value.trim(),n:document.getElementById('spN').value.trim(),sampling:spSampVal(),sampKey:(document.getElementById('spSampKey').value||''),sampDetail:document.getElementById('spSampling').value.trim(),vars:vars,hyp:document.getElementById('spHyp').value.trim(),x:spXRead()};try{ds.ss=ssReadBasis(o0.design)}catch(e){}
   try{const od=o0.design||{};if(od.flowPrev)ds.flowPrev=od.flowPrev;if(od.type&&ds.type&&od.type!==ds.type&&!od.flowPrev){const pc=dgDesignCells(o0);if(pc)ds.flowPrev={type:od.type,cells:pc}}}catch(e){}
   if(!ds.type){showToast(hi?'पहले study design चुनिए':'Choose a study design first');return}
   if(ds.type!=='review'&&!vars.some(v=>v.role==='outcome')){showToast(hi?'कम से कम एक outcome (DV) variable लिखिए':'Add at least one outcome (DV) variable');return}
@@ -21686,8 +21730,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=165;
-const APP_BUILD='2026.12.24d';
+const APP_VERSION=166;
+const APP_BUILD='2026.12.24e';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
