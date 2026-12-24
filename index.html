@@ -21846,8 +21846,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=176;
-const APP_BUILD='2026.12.24o';
+const APP_VERSION=177;
+const APP_BUILD='2026.12.24p';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -24160,7 +24160,7 @@ function shGuideHTML(ri,ci,logo){const A=shGmAxes();if(!A||!A.rv[ri]||!A.cv[ci])
 function shGuideLogo(){const x=document.getElementById('rsLogo');return!x||x.checked}
 function shGuidePrint(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(h)apWin(h)}
 function shGuideSave(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(!h)return;const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([h],{type:'text/html;charset=utf-8'}));l.download='gap_for_my_guide.html';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},500)}
-/* Version 176: a "Theory used" column. Code finds theory names the paper itself uses (before its reference list) and
+/* Version 177: a "Theory used" column. Code finds theory names the paper itself uses (before its reference list) and
    offers them with their page; the student picks or types. Under the matrix the app counts the theories across papers.
    A theory that recurs is a lead, not proof that it fits the student's study. No AI. Idea from the underpinning-theory
    video review of 22 Dec. */

@@ -1,4 +1,4 @@
-"""Version 176: a "Theory used" column in the reading matrix. Theory names the paper uses (before its references)
+"""Version 177: a "Theory used" column in the reading matrix. Theory names the paper uses (before its references)
 are offered with how often and the first page; a tap adds the name and page; the app counts theories across
 papers from what the student wrote; generic phrases (classical test theory, item response theory, grounded
 theory, regression model) are not offered."""
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     t=J("document.getElementById('shThCount').innerText")
     ok('Social exchange theory 3 of 4' in t and 'Attachment theory 1 of 4' in t,'hand-typed names are counted with the same theory: %s'%t)
     ok(J("shIsTheoryCol('Theoretical framework')") and J("shIsTheoryCol('Theories')") and not J("shIsTheoryCol('Method')"),'columns the student named for theory are recognised')
-    # sentences from real papers (independent review of 176)
+    # sentences from real papers (independent review of 177)
     R=J('''(()=>{const T=%s;return T.map((x,i)=>{SH.gapCache={};return shTheoryNames({id:'r'+i,pages:[x],sections:[]}).map(h=>h.name.toLowerCase()+' x'+h.count)})})()'''%json.dumps([
       "We employed social exchange theory. Researchers invoked attachment theory. However social exchange theory fails.",
       "This study drew upon social exchange theory. Links between theory and practice. Testing theory. Neither theory fits. Well-established theory.",
