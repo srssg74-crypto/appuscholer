@@ -19463,9 +19463,9 @@ function thRecPlay(url,k,tok,S,L){const th=AP.th,key=apLesCur().k+'|'+(apLectLan
   let ac=null;try{ac=new AbortController()}catch(e){}
   wd=setTimeout(()=>{if(!started){try{ac&&ac.abort()}catch(e){}fail()}},8000);
   fetch(url,ac?{signal:ac.signal}:undefined).then(r=>{if(!r.ok)throw new Error('missing');return r.blob()}).then(b=>{if(th.tok!==tok||!th.play){clearTimeout(wd);return}
-    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);const rs=th.resume;th.resume=null;if(rs&&rs.url===url&&rs.sc===(AP.les.sc||0)&&rs.t>1){const go=()=>{a.onloadedmetadata=null;try{a.currentTime=Math.max(0,rs.t-1)}catch(e){}};if(a.readyState>=1)go();else a.onloadedmetadata=go}else a.onloadedmetadata=null;try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
+    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);const rs=th.resume;let from=0;a.onloadedmetadata=null;a.muted=false;a.__seek=false;if(rs&&rs.url===url&&rs.sc===(AP.les.sc||0)&&rs.t>1){from=Math.max(0,rs.t-1);a.muted=true;const go=()=>{a.onloadedmetadata=null;a.__seek=true;try{a.currentTime=from}catch(e){}a.muted=false;if(th.resume===rs)th.resume=null;try{a.ontimeupdate&&a.ontimeupdate()}catch(e){}};if(a.readyState>=1)go();else a.onloadedmetadata=go}else th.resume=null;try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
     const tot=S.reduce((t,x)=>t+String(x).length,0)||1;
-    a.ontimeupdate=()=>{if(th.tok!==tok)return;if(a.currentTime>0){started=true;clearTimeout(wd)}if(!a.duration||!isFinite(a.duration))return;const f=a.currentTime/a.duration;let acc=0,j=0;
+    let again=from>0,last=null;a.ontimeupdate=()=>{if(th.tok!==tok)return;const c=a.currentTime;if(a.__seek){a.__seek=false;last=c}else{if(again&&a.readyState>=1&&c>0.3&&c<from-0.5){again=false;a.__seek=true;try{a.currentTime=from}catch(e){}return}if(last!==null&&c>last+0.05&&c-last<3){started=true;clearTimeout(wd)}last=c}if(!a.duration||!isFinite(a.duration))return;const f=a.currentTime/a.duration;let acc=0,j=0;
       for(;j<S.length;j++){acc+=String(S[j]).length;if(acc/tot>f)break}j=Math.min(j,S.length-1);if(j!==th.si){th.si=j;thCueDraw()}};
     a.onended=()=>{started=true;clearTimeout(wd);if(th.tok!==tok)return;done=true;try{URL.revokeObjectURL(a.src)}catch(e){}if(AP.aud===a)AP.aud=null;if(!th.play)return;
       if(k<L.length-1){th.tm=setTimeout(()=>{if(th.tok!==tok||!th.play)return;AP.les.sc=k+1;th.si=0;apLesSavePos();thBuild();thRun()},700)}
@@ -19488,9 +19488,9 @@ function thRun(){const th=AP.th;if(!th.open)return;const tok=++th.tok;clearTimeo
   else th.tm=setTimeout(next,thDur(txt))}
 function apThPlay(){const th=AP.th;if(th.play){th.play=false;th.speaking=false;th.tok++;clearTimeout(th.tm);
     // Version 172: pausing a recorded slide remembers where it stopped, so Play carries on from there (a second earlier, to pick up the thread).
-    try{const a=AP.aud;th.resume=(a&&a.dataset&&a.dataset.rec&&a.currentTime>0)?{url:a.dataset.rec,t:a.currentTime,sc:AP.les.sc||0}:null}catch(e){th.resume=null}
+    try{const a=AP.aud,keep=th.resume;th.resume=(a&&a.dataset&&a.dataset.rec&&a.currentTime>0&&!(keep&&keep.url===a.dataset.rec&&a.currentTime<keep.t-1.5))?{url:a.dataset.rec,t:a.currentTime,sc:AP.les.sc||0}:(keep||null)}catch(e){th.resume=null}
     apVoiceStop();thCueDraw();return}
-  const L=apLesScenes();if((AP.les.sc||0)>=L.length-1&&th.si>=thSent(L[L.length-1].speak).length-1){AP.les.sc=0;th.si=0;thBuild()}
+  const L=apLesScenes();if(!(th.resume&&th.resume.sc===(AP.les.sc||0))&&(AP.les.sc||0)>=L.length-1&&th.si>=thSent(L[L.length-1].speak).length-1){AP.les.sc=0;th.si=0;thBuild()}
   th.qz=null;th.play=true;thRecUnlock();thRun()}
 function apThGo(j,keep){const th=AP.th,L=apLesScenes();th.tok++;th.resume=null;clearTimeout(th.tm);apVoiceStop();th.speaking=false;AP.les.sc=Math.max(0,Math.min(L.length-1,j));th.si=0;th.qz=null;apLesSavePos();thBuild();
   if(keep&&th.play){thRun()}else{th.play=false;thCueDraw()}thDrawer()}
