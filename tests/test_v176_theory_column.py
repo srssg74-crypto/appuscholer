@@ -56,6 +56,24 @@ with sync_playwright() as p:
     t=J("document.getElementById('shThCount').innerText")
     ok('Social exchange theory 3 of 4' in t and 'Attachment theory 1 of 4' in t,'hand-typed names are counted with the same theory: %s'%t)
     ok(J("shIsTheoryCol('Theoretical framework')") and J("shIsTheoryCol('Theories')") and not J("shIsTheoryCol('Method')"),'columns the student named for theory are recognised')
+    # sentences from real papers (independent review of 176)
+    R=J('''(()=>{const T=%s;return T.map((x,i)=>{SH.gapCache={};return shTheoryNames({id:'r'+i,pages:[x],sections:[]}).map(h=>h.name.toLowerCase()+' x'+h.count)})})()'''%json.dumps([
+      "We employed social exchange theory. Researchers invoked attachment theory. However social exchange theory fails.",
+      "This study drew upon social exchange theory. Links between theory and practice. Testing theory. Neither theory fits. Well-established theory.",
+      "social information processing theory. response styles theory. uses and gratifications theory. general strain theory.",
+      "We used the ecological systems theory here. conservation of resources theory.",
+      "Ajzen's (1991) theory of planned behaviour predicts intention. Piaget's theory of cognitive development. Beck's cognitive theory of depression.",
+      "Bandura's social cognitive theory. Social Cognitive Theory (SCT) guides this. In theory this works. This theory. A regression model."]))
+    ok(R[0]==['social exchange theory x2','attachment theory x1'],'a verb or joining word before the name is not part of it: %s'%R[0])
+    ok(R[1]==['social exchange theory x1'],'"between theory", "testing theory", "neither theory" are not theories: %s'%R[1])
+    ok(R[2]==['social information processing theory x1','response styles theory x1','uses and gratifications theory x1','general strain theory x1'],'whole names are kept: %s'%R[2])
+    ok(R[3]==['ecological systems theory x1','conservation of resources theory x1'],'a known name is counted once: %s'%R[3])
+    ok(R[4]==['theory of planned behaviour x1','theory of cognitive development x1','cognitive theory of depression x1'],'"theory of" names stop before a verb, without the author: %s'%R[4])
+    ok(R[5]==['social cognitive theory x2'],'the author and an acronym do not split a theory: %s'%R[5])
+    J("(async()=>{const p=SH.papers.find(p=>p.id==='t4');p.cells={'Theory used':'Attachment theory, social learning theory\\nSocial exchange theory (page 3)'};await shPut(p);shRender()})()"); pg.wait_for_timeout(400)
+    t=J("document.getElementById('shThCount').innerText")
+    ok('Attachment theory 1 of 4' in t and 'social learning theory 1 of 4' in t.lower() and 'Social exchange theory 3 of 4' in t,'commas between theories and "(page 3)" are handled: %s'%t)
+    ok(not J("shIsTheoryCol('Limitations of the theory')") and not J("shIsTheoryCol('Theory-practice gap')") and J("shGapKind('Limitations of the theory')")=='lim','a limitations column that mentions theory keeps its gap chips')
     ok(J("shGapKind('Theory used')")=='' and J("shColKinds('Theory used').length")==0,'the theory column gets no gap or statistic chips')
     # the student's own name for the column works too
     J("LS.set('appu_shelf_cols',JSON.stringify(['Theoretical framework']));shRender()"); pg.wait_for_timeout(300)
