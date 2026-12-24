@@ -37,5 +37,20 @@ with sync_playwright() as p:
     ok(r['m'] < r['n'], 'the field filter shows fewer slides than the whole lecture (%d of %d)' % (r['m'], r['n']))
     ok(all(u and u.endswith('/%02d.mp3' % o) for u, o in r['out']), 'each shown slide plays the file of its own place in the lecture')
     ok(pg.evaluate("()=>{AP.th=AP.th||{};AP.les.lib='lib_power-and-sample-size';return thRecUrl(999)===null}"), 'no file past the last slide')
+    # The file each scene plays must hold that scene's own words: checked against index.json for every field group,
+    # both languages and every lecture, without using the same lookup the app uses.
+    bad = pg.evaluate("""async()=>{const sha=async t=>{const h=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12)};
+      const fields=['psychology','education','sociology','nursing','commerce','history'],out=[];AP.th=AP.th||{};AP.th.recBad={};
+      for(const k of Object.keys(AP_REC)){for(const lg of ['en','hi']){LS.set('appu_lectlang',lg);const man=await (await fetch('assets/voice/'+AP_REC[k]+'_'+lg+'/index.json')).json().catch(()=>null);
+        for(const f of fields){LS.set('appu_field',f);AP.les.lib=k;const sc=apLecFor(k);
+          for(let i=0;i<sc.length;i++){const u=thRecUrl(i);if(!u){out.push([k,lg,f,i,'no file']);continue}
+            if(!man)continue;const nn=u.match(/(\\d+)\\.mp3$/)[1],want=await sha(lg==='hi'?(sc[i].sayH||sc[i].say||''):(sc[i].say||''));
+            if(man[nn]!==want)out.push([k,lg,f,i,nn])}}}}
+      LS.set('appu_field','psychology');LS.set('appu_lectlang','en');return out}""")
+    ok(not bad, 'every scene, in every field and both languages, plays the file made from its own words: %s' % bad[:5])
+    st = pg.evaluate("""()=>{LS.set('appu_field','psychology');AP.les.lib='lib_power-and-sample-size';const Ls=AP_LECT[AP.les.lib],sc=apLecFor(AP.les.lib);
+      const i=sc.findIndex((x,j)=>Ls.indexOf(x)!==j);const o=Ls.indexOf(sc[i]);AP.th.recBad={['lib_power-and-sample-size|en|'+o]:1};
+      const r=[i,thRecUrl(i)];AP.th.recBad={['lib_power-and-sample-size|en|'+i]:1};r.push(thRecUrl(i));AP.th.recBad={};return r}""")
+    ok(st[0] > 0 and st[1] is None and st[2], 'a broken file is remembered by its own place in the lecture, not by the scene number: %s' % st)
     b.close()
 print('ALL PASS' if not fails else '%d FAIL' % len(fails)); sys.exit(1 if fails else 0)
