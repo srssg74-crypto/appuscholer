@@ -1699,6 +1699,15 @@ body.ph-home #stageBar{display:none!important}
 :is(#spDlg,#ecDlg,#regDlg) textarea{min-height:88px;resize:vertical}
 :is(#spDlg,#ecDlg,#regDlg) .spd-gap{margin-top:8px}
 :is(#spDlg,#ecDlg,#regDlg) .spd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.eth-sec{border:1px solid var(--line,#e2ded6);border-radius:12px;padding:16px 18px 18px;margin-top:14px}
+.eth-sec h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:16px}
+.eth-sec .spd-n{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft,#eef2f7);color:var(--accent-ink,#2E5B8A);font-size:13px;font-weight:700}
+.eth-sec .spd-hint{color:var(--muted,#6b7280);font-size:13.5px;line-height:1.5}
+.eth-sec .spd-l{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.eth-sec input:not([type=checkbox]):not([type=radio]),.eth-sec textarea{display:block;width:100%;max-width:none;box-sizing:border-box;min-height:44px;padding:9px 12px;border:1px solid var(--line,#d6d3cc);border-radius:8px;font:inherit;font-size:15px}
+.eth-sec textarea{min-height:88px;resize:vertical}
+.eth-sec label{min-height:32px}
+.eth-sec input[type=checkbox],.eth-sec input[type=radio]{min-width:20px;min-height:20px;margin-right:8px;vertical-align:middle}
 #spDlg .spLv{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 90px auto;margin-top:8px}
 #spDlg .spThLink span{display:block;font-weight:500;margin-bottom:6px;line-height:1.45}
 @media (max-width:640px){#spDlg .spLv{grid-template-columns:1fr}}
@@ -4591,38 +4600,40 @@ function ethicsState(o){o=o||studyGet();const e=ethicsGet(o),miss=[],hi=studyHi(
 function ethicsSet(path,val){const o=studyGet();const e=ethicsGet(o);const k=path.split('.');let t=e;for(let i=0;i<k.length-1;i++){t[k[i]]=t[k[i]]||{};t=t[k[i]]}t[k[k.length-1]]=val;
   if(path==='route'||path.indexOf('risk.')===0){if(e.und)e.und.changed=false}
   o.ethics=e;studySet(o);const m=document.getElementById('subMain');if(m&&SUB_CUR.id==='C9')m.innerHTML=subDetailHTML('C9',studyGet());try{subRender()}catch(x){}}
+/* Version 173: the ethics form uses the numbered boxes of the study plan (159). Same fields, same rules. */
+function ethSec(n,t,body){return'<section class="eth-sec"><h3><span class="spd-n">'+n+'</span>'+t+'</h3>'+body+'</section>'}
 function ethicsFormHTML(o){const hi=studyHi(),L=(en,h)=>hi?h:en,e=ethicsGet(o),s=ethicsState(o),bar=ethicsBarred(o);
-  const inp=(path,val,label,type,req)=>'<label class="desc" style="display:block;margin-top:6px">'+label+(req?' *':'')+'</label><input type="'+(type||'text')+'" value="'+escAttr(val||'')+'" onchange="ethicsSet(\''+jsq(path)+'\','+(type==='checkbox'?'this.checked':'this.value')+')">';
+  const inp=(path,val,label,type,req)=>'<label class="spd-l">'+label+(req?' *':'')+'</label><input type="'+(type||'text')+'" value="'+escAttr(val||'')+'" onchange="ethicsSet(\''+jsq(path)+'\','+(type==='checkbox'?'this.checked':'this.value')+')">';
   const chk=(path,val,label,dis)=>'<label style="display:block;margin:4px 0;font-size:14px"><input type="checkbox"'+(val?' checked':'')+(dis?' disabled':'')+' onchange="ethicsSet(\''+jsq(path)+'\',this.checked)"> '+label+'</label>';
-  let h='<div class="sub-box" style="border-color:'+(s.open?'#16a34a':'#b45309')+'"><b>'+(s.open?'🔓 ':'🔒 ')+(s.open?(s.route==='und'?L('Data collection open: researcher\'s declaration (closer monitoring)','Data collection खुला: researcher का घोषणा-पत्र (कड़ी निगरानी)'):L('Data collection open: '+(s.route==='exe'?'exempted by ethics committee':'approved by ethics committee'),'Data collection खुला: '+(s.route==='exe'?'ethics committee से exempt':'ethics committee से स्वीकृत'))):L('Data collection is locked','Data collection बंद है'))+'</b>'+
+  let h='<div class="sub-box" style="border-color:'+(s.open?'#16a34a':'#b45309')+'"><b>'+(s.open?(s.route==='und'?L('Data collection open: researcher\'s declaration (closer monitoring)','Data collection खुला: researcher का घोषणा-पत्र (कड़ी निगरानी)'):L('Data collection open: '+(s.route==='exe'?'exempted by ethics committee':'approved by ethics committee'),'Data collection खुला: '+(s.route==='exe'?'ethics committee से exempt':'ethics committee से स्वीकृत'))):L('Data collection is locked','Data collection बंद है'))+'</b>'+
    (s.open?'':'<p style="margin:6px 0 0">'+L('This study involves people, so it needs ethics approval. Please provide the approval document. Still missing: ','इस study में लोग शामिल हैं, इसलिए ethics approval चाहिए। कृपया approval का document दें। अभी बाकी: ')+escHTML(s.missing.join(', '))+'</p>')+'</div>';
   if(s.none)h='<div class="sub-box"><b>➖ '+L('No human participants','कोई human participant नहीं')+'</b><p style="margin:6px 0 0">'+L('This step does not apply and the secure form stays off. If you will collect data from people, choose another route.','यह कदम लागू नहीं, और secure form बंद रहेगा। अगर लोगों से data लेना है, तो दूसरा रास्ता चुनें।')+'</p></div>';
-  h+='<div class="sub-box"><b>'+L('1. Does the study include any of these?','1. क्या study में इनमें से कुछ है?')+'</b>'+
+  h+=ethSec(1,L('Does the study include any of these?','क्या study में इनमें से कुछ है?'),
    chk('risk.minor',e.risk.minor,L('Participants under 18','18 साल से कम उम्र के participants'))+
    (e.risk.minor?'<p class="desc" style="margin:2px 0 6px;color:#b45309">'+L('Under 18: you need a parent or guardian\'s consent and the young person\'s own assent, in the form your ethics committee approves (ICMR 2017, sections 6.5.3–6.5.4). Recruitment stays locked until the committee\'s letter is recorded.','18 से कम: माता-पिता या अभिभावक की सहमति और बच्चे की अपनी assent चाहिए, उस रूप में जो आपकी ethics committee स्वीकार करे (ICMR 2017, sections 6.5.3–6.5.4)। Committee का letter दर्ज होने तक recruitment बंद रहेगा।')+'</p>':'')+
    chk('risk.mental',e.risk.mental,L('People with a mental illness','मानसिक बीमारी वाले लोग'))+
    chk('risk.trial',e.risk.trial,L('A clinical trial, drug or device','Clinical trial, दवा या device'))+
    chk('risk.interv',e.risk.interv||ethicsInterv(o),L('An intervention: you change something for participants','Intervention: आप participants के लिए कुछ बदलते हैं'),ethicsInterv(o))+
    (ethicsInterv(o)?'<p class="desc" style="margin:2px 0">'+L('Ticked from your design (experiment or pre-post).','आपके design (experiment या pre-post) से अपने-आप चुना गया।')+'</p>':'')+
-   (ethicsSensitive(o)?'<p style="margin:6px 0 0;color:#b45309">⚠️ '+L('Your questionnaire asks about self-harm or uses PHQ-9 (item 9). Plan what you will do if a participant reports risk, and tell the committee.','आपकी questionnaire में self-harm का सवाल है या PHQ-9 (item 9) है। अगर कोई participant जोखिम बताए तो क्या करेंगे, यह तय करें और committee को बताएँ।')+'</p>':'')+'</div>';
+   (ethicsSensitive(o)?'<p style="margin:6px 0 0;color:#b45309">⚠️ '+L('Your questionnaire asks about self-harm or uses PHQ-9 (item 9). Plan what you will do if a participant reports risk, and tell the committee.','आपकी questionnaire में self-harm का सवाल है या PHQ-9 (item 9) है। अगर कोई participant जोखिम बताए तो क्या करेंगे, यह तय करें और committee को बताएँ।')+'</p>':''));
   const r=e.route||'';
-  h+='<div class="sub-box"><b>'+L('2. Choose the route','2. रास्ता चुनें')+'</b>'+
+  h+=ethSec(2,L('Choose the route','रास्ता चुनें'),
    '<label style="display:block;margin:6px 0"><input type="radio" name="ethR"'+(r==='app'?' checked':'')+' onchange="ethicsSet(\'route\',\'app\')"> '+L('Approved: I have the ethics committee\'s approval letter','Approved: मेरे पास ethics committee का approval letter है')+'</label>'+
    '<label style="display:block;margin:6px 0"><input type="radio" name="ethR"'+(r==='exe'?' checked':'')+' onchange="ethicsSet(\'route\',\'exe\')"> '+L('Exempted: the ethics committee gave an exemption letter','Exempted: ethics committee ने exemption letter दिया है')+'</label>'+
    '<label style="display:block;margin:6px 0;'+(bar?'opacity:.5':'')+'"><input type="radio" name="ethR"'+(r==='und'?' checked':'')+(bar?' disabled':'')+' onchange="ethicsSet(\'route\',\'und\')"> '+L('Not required: I declare that this study does not need committee review','ज़रूरी नहीं: मैं घोषणा करता/करती हूँ कि इस study को committee review नहीं चाहिए')+'</label>'+
    '<label style="display:block;margin:6px 0"><input type="radio" name="ethR"'+(r==='none'?' checked':'')+' onchange="ethicsSet(\'route\',\'none\')"> '+L('No human participants: only published or secondary data','कोई human participant नहीं: सिर्फ़ प्रकाशित या secondary data')+'</label>'+
-   (bar?'<p class="desc" style="margin:2px 0 0">'+L('Not available for this study. Under ICMR 2017 only an ethics committee can decide that a study with children, people with mental illness, a trial or an intervention is exempt.','इस study के लिए उपलब्ध नहीं। ICMR 2017 के अनुसार बच्चों, मानसिक बीमारी वाले लोगों, trial या intervention वाली study को exempt करने का फ़ैसला सिर्फ़ ethics committee कर सकती है।')+'</p>':'')+'</div>';
+   (bar?'<p class="desc" style="margin:2px 0 0">'+L('Not available for this study. Under ICMR 2017 only an ethics committee can decide that a study with children, people with mental illness, a trial or an intervention is exempt.','इस study के लिए उपलब्ध नहीं। ICMR 2017 के अनुसार बच्चों, मानसिक बीमारी वाले लोगों, trial या intervention वाली study को exempt करने का फ़ैसला सिर्फ़ ethics committee कर सकती है।')+'</p>':''));
   if(r==='app'||r==='exe'){
-    h+='<div class="sub-box"><b>'+L('3. Ethics committee details','3. Ethics committee की जानकारी')+'</b><p class="desc" style="margin:4px 0">'+L('Copy these from the letter or the committee\'s website. Appuscholar may contact the committee only to confirm the letter, never to send participant data.','ये letter या committee की website से भरें। Appuscholar committee से सिर्फ़ letter की पुष्टि के लिए संपर्क कर सकता है, participants का data कभी नहीं भेजेगा।')+'</p>'+
+    h+=ethSec(3,L('Ethics committee details','Ethics committee की जानकारी'),'<p class="spd-hint" style="margin:4px 0">'+L('Copy these from the letter or the committee\'s website. Appuscholar may contact the committee only to confirm the letter, never to send participant data.','ये letter या committee की website से भरें। Appuscholar committee से सिर्फ़ letter की पुष्टि के लिए संपर्क कर सकता है, participants का data कभी नहीं भेजेगा।')+'</p>'+
      inp('cm.name',e.cm.name,L('Committee name','Committee का नाम'),'text',1)+inp('cm.inst',e.cm.inst,L('Institution','संस्था'),'text',1)+inp('cm.addr',e.cm.addr,L('Postal address','पता'),'text',1)+inp('cm.email',e.cm.email,L('Official email','Official email'),'email',1)+
      inp('cm.web',e.cm.web,L('Website','Website'))+inp('cm.phone',e.cm.phone,L('Phone','फ़ोन'))+inp('cm.sec',e.cm.sec,L('Member secretary (if on the letter)','Member secretary (letter पर हो तो)'))+inp('cm.reg',e.cm.reg,L('Registration number (if any)','Registration number (हो तो)'))+
-     '<b style="display:block;margin-top:10px">'+(r==='exe'?L('Exemption letter','Exemption letter'):L('Approval letter','Approval letter'))+'</b>'+inp('lt.no',e.lt.no,L('Letter / reference number','Letter / reference number'),'text',1)+inp('lt.date',e.lt.date,L('Date','तारीख'),'date',1)+inp('lt.cond',e.lt.cond,L('Conditions or validity, if any','शर्तें या वैधता, अगर हों'))+'</div>'}
+     '<b style="display:block;margin-top:10px">'+(r==='exe'?L('Exemption letter','Exemption letter'):L('Approval letter','Approval letter'))+'</b>'+inp('lt.no',e.lt.no,L('Letter / reference number','Letter / reference number'),'text',1)+inp('lt.date',e.lt.date,L('Date','तारीख'),'date',1)+inp('lt.cond',e.lt.cond,L('Conditions or validity, if any','शर्तें या वैधता, अगर हों')));}
   if(r==='und'){
-    h+='<div class="sub-box"><b>'+L('3. Researcher\'s undertaking','3. Researcher का undertaking')+'</b>'+
+    h+=ethSec(3,L('Researcher\'s undertaking','Researcher का undertaking'),
      '<label class="desc" style="display:block;margin-top:6px">'+L('Why does this study not need committee review? *','इस study को committee review क्यों नहीं चाहिए? *')+'</label><textarea rows="3" onchange="ethicsSet(\'und.why\',this.value)">'+escHTML(e.und.why||'')+'</textarea>'+
      inp('und.name',e.und.name,L('Your full name','आपका पूरा नाम'),'text',1)+
      '<label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox"'+(e.und.agree?' checked':'')+' onchange="ethicsSet(\'und.agree\',this.checked)"> '+L('I take full responsibility for this decision. I will tell Appuscholar if the study changes. I understand that Appuscholar watches this study more closely, that any violation is my responsibility, and that Appuscholar may pause or stop this study on the software. My data stays with me.','इस फ़ैसले की पूरी ज़िम्मेदारी मेरी है। Study बदली तो Appuscholar को बताऊँगा/बताऊँगी। मैं समझता/समझती हूँ कि Appuscholar इस study पर कड़ी नज़र रखेगा, कोई भी उल्लंघन मेरी ज़िम्मेदारी होगा, और Appuscholar इस study को software पर रोक सकता है। मेरा data मेरे पास रहेगा।')+'</label>'+
-     '<p class="desc" style="margin:4px 0 0">'+L('Every export will say: "No ethics review: researcher\'s declaration". At each new stage the app will ask you to confirm the study has not changed.','हर export पर लिखा होगा: "No ethics review: researcher\'s declaration"। हर नई stage पर app पूछेगा कि study बदली तो नहीं।')+'</p></div>'}
+     '<p class="desc" style="margin:4px 0 0">'+L('Every export will say: "No ethics review: researcher\'s declaration". At each new stage the app will ask you to confirm the study has not changed.','हर export पर लिखा होगा: "No ethics review: researcher\'s declaration"। हर नई stage पर app पूछेगा कि study बदली तो नहीं।')+'</p>');}
   return h}
 /* Called before any data collection action. Returns true when collection may go ahead. */
 function ethicsGate(){const s=ethicsState();if(s.open)return true;const hi=studyHi();
@@ -19477,9 +19488,9 @@ function thRecPlay(url,k,tok,S,L){const th=AP.th,key=apLesCur().k+'|'+(apLectLan
   let ac=null;try{ac=new AbortController()}catch(e){}
   wd=setTimeout(()=>{if(!started){try{ac&&ac.abort()}catch(e){}fail()}},8000);
   fetch(url,ac?{signal:ac.signal}:undefined).then(r=>{if(!r.ok)throw new Error('missing');return r.blob()}).then(b=>{if(th.tok!==tok||!th.play){clearTimeout(wd);return}
-    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
+    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);const rs=th.resume;let from=0;a.onloadedmetadata=null;a.muted=false;a.__seek=false;if(rs&&rs.url===url&&rs.sc===(AP.les.sc||0)&&rs.t>1){from=Math.max(0,rs.t-1);a.muted=true;const go=()=>{a.onloadedmetadata=null;a.__seek=true;try{a.currentTime=from}catch(e){}a.muted=false;if(th.resume===rs)th.resume=null;try{a.ontimeupdate&&a.ontimeupdate()}catch(e){}};if(a.readyState>=1)go();else a.onloadedmetadata=go}else th.resume=null;try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
     const tot=S.reduce((t,x)=>t+String(x).length,0)||1;
-    a.ontimeupdate=()=>{if(th.tok!==tok)return;if(a.currentTime>0){started=true;clearTimeout(wd)}if(!a.duration||!isFinite(a.duration))return;const f=a.currentTime/a.duration;let acc=0,j=0;
+    let again=from>0,last=null;a.ontimeupdate=()=>{if(th.tok!==tok)return;const c=a.currentTime;if(a.__seek){a.__seek=false;last=c}else{if(again&&a.readyState>=1&&c>0.3&&c<from-0.5){again=false;a.__seek=true;try{a.currentTime=from}catch(e){}return}if(last!==null&&c>last+0.05&&c-last<3){started=true;clearTimeout(wd)}last=c}if(!a.duration||!isFinite(a.duration))return;const f=a.currentTime/a.duration;let acc=0,j=0;
       for(;j<S.length;j++){acc+=String(S[j]).length;if(acc/tot>f)break}j=Math.min(j,S.length-1);if(j!==th.si){th.si=j;thCueDraw()}};
     a.onended=()=>{started=true;clearTimeout(wd);if(th.tok!==tok)return;done=true;try{URL.revokeObjectURL(a.src)}catch(e){}if(AP.aud===a)AP.aud=null;if(!th.play)return;
       if(k<L.length-1){th.tm=setTimeout(()=>{if(th.tok!==tok||!th.play)return;AP.les.sc=k+1;th.si=0;apLesSavePos();thBuild();thRun()},700)}
@@ -19500,10 +19511,13 @@ function thRun(){const th=AP.th;if(!th.open)return;const tok=++th.tok;clearTimeo
   if(voice){let fired=false;apSpeak({who:sc.who,speak:txt,vo:sc.vo,slow:sc.slow},ok=>{if(fired||th.tok!==tok)return;fired=true;th.tm=setTimeout(next,ok?gap:thDur(txt))});
     if(apVoiceMode()!=='device'&&S[i+1]&&!/^(\.{2,}|…)$/.test(S[i+1].trim()))apTtsMake({who:sc.who,speak:S[i+1],vo:sc.vo,slow:sc.slow}).catch(()=>{})}
   else th.tm=setTimeout(next,thDur(txt))}
-function apThPlay(){const th=AP.th;if(th.play){th.play=false;th.speaking=false;th.tok++;clearTimeout(th.tm);apVoiceStop();thCueDraw();return}
-  const L=apLesScenes();if((AP.les.sc||0)>=L.length-1&&th.si>=thSent(L[L.length-1].speak).length-1){AP.les.sc=0;th.si=0;thBuild()}
+function apThPlay(){const th=AP.th;if(th.play){th.play=false;th.speaking=false;th.tok++;clearTimeout(th.tm);
+    // Version 172: pausing a recorded slide remembers where it stopped, so Play carries on from there (a second earlier, to pick up the thread).
+    try{const a=AP.aud,keep=th.resume;th.resume=(a&&a.dataset&&a.dataset.rec&&a.currentTime>0&&!(keep&&keep.url===a.dataset.rec&&a.currentTime<keep.t-1.5))?{url:a.dataset.rec,t:a.currentTime,sc:AP.les.sc||0}:(keep||null)}catch(e){th.resume=null}
+    apVoiceStop();thCueDraw();return}
+  const L=apLesScenes();if(!(th.resume&&th.resume.sc===(AP.les.sc||0))&&(AP.les.sc||0)>=L.length-1&&th.si>=thSent(L[L.length-1].speak).length-1){AP.les.sc=0;th.si=0;thBuild()}
   th.qz=null;th.play=true;thRecUnlock();thRun()}
-function apThGo(j,keep){const th=AP.th,L=apLesScenes();th.tok++;clearTimeout(th.tm);apVoiceStop();th.speaking=false;AP.les.sc=Math.max(0,Math.min(L.length-1,j));th.si=0;th.qz=null;apLesSavePos();thBuild();
+function apThGo(j,keep){const th=AP.th,L=apLesScenes();th.tok++;th.resume=null;clearTimeout(th.tm);apVoiceStop();th.speaking=false;AP.les.sc=Math.max(0,Math.min(L.length-1,j));th.si=0;th.qz=null;apLesSavePos();thBuild();
   if(keep&&th.play){thRun()}else{th.play=false;thCueDraw()}thDrawer()}
 function apThStep(d){apThGo((AP.les.sc||0)+d,true)}
 function apThSeek(v){apThGo(+v,false)}
