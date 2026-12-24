@@ -21790,8 +21790,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=169;
-const APP_BUILD='2026.12.24h';
+const APP_VERSION=170;
+const APP_BUILD='2026.12.24i';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -24064,16 +24064,46 @@ function shGmCardHTML(A,ri,ci){const e=escHTML,r=A.rv[ri],c=A.cv[ci],ps=shGmPape
   const why=SH_GM_Q.filter(x=>st[x[0]]).map(x=>'<li>'+e(x[1].replace(/\?$/,''))+': '+({yes:'yes',no:'no, plan for this',unsure:'not sure yet, find out before you commit'})[st[x[0]]]+'</li>').join('');
   return'<div class="sub-box" style="margin-top:8px"><b>Can I do this gap?</b> '+e(r.label+' by '+c.label)+
    '<p style="font-size:13px;margin:4px 0">'+(ps.length?ps.length+(ps.length===1?' paper on your shelf names it: ':' papers on your shelf name it: ')+ps.map(p=>e(p.title)).join('; ')+'.':'No paper on your shelf names it. It may be done elsewhere: see the outside search below.')+'</p>'+
-   '<button class="btn btn-ghost btn-sm" onclick="shGmCheck('+ri+','+ci+')">Has this been done? (OpenAlex)</button><div id="shGmOut" style="font-size:13px;margin-top:4px" aria-live="polite"></div>'+q+
+   '<button class="btn btn-ghost btn-sm" onclick="shGmCheck('+ri+','+ci+')">Has this been done? (OpenAlex)</button><div id="shGmOut" style="font-size:13px;margin-top:4px" aria-live="polite">'+(st.out?shGmOutHTML(st.out):'')+'</div>'+q+
    (why?'<p style="font-size:13px;margin:8px 0 2px"><b>Your reasons so far</b></p><ul style="margin:0 0 0 18px;font-size:13px">'+why+'</ul>':'')+
+   '<label style="display:block;font-size:13px;margin-top:8px">The gap in your own words<textarea id="shGmWords" rows="3" style="display:block;width:100%" onchange="shGmWords('+ri+','+ci+',this.value)">'+e(st.words||'')+'</textarea></label>'+
+   '<p style="font-size:13px;margin:8px 0 4px">A page to show your guide: the map, this gap, the quotes in your matrix and your answers.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="shGuidePrint('+ri+','+ci+')">Print the guide page</button><button class="btn btn-ghost btn-sm" onclick="shGuideSave('+ri+','+ci+')">Save it as a file</button></div>'+
    '<p style="font-size:12px;color:var(--muted);margin:6px 0 0">There is no score. You decide, with your guide.</p></div>'}
 function shGmPick(ri,ci){SH.gm=SH.gm||{r:0,c:1};SH.gm.sel={ri:ri,ci:ci};const A=shGmAxes();const b=document.getElementById('shGmCard');if(A&&b&&A.rv[ri]&&A.cv[ci]){shRender();return}shRender()}
 function shGmAnswer(k,v){const A=shGmAxes(),s=SH.gm&&SH.gm.sel;if(!A||!s)return;const o=shGmStore(),key=shGmKey(A,s.ri,s.ci);o[key]=o[key]||{};if(v)o[key][k]=v;else delete o[key][k];LS.set('appu_gapcards',JSON.stringify(o));shRender()}
-async function shGmCheck(ri,ci){const A=shGmAxes(),box=document.getElementById('shGmOut');if(!A||!box||!A.rv[ri]||!A.cv[ci])return;const q=A.rv[ri].label+' '+A.cv[ci].label,y=new Date().getFullYear()-3;
+function shGmNum(n){return n==null?'could not be counted':n.toLocaleString('en-IN')}
+function shGmOutHTML(o){const e=escHTML;return 'Search words: <b>'+e(o.q)+'</b>. All years: '+e(shGmNum(o.all))+'. Since '+e(String(o.since))+': '+e(shGmNum(o.rec))+'. Searched on '+e(o.on)+'.'+((o.close||[]).length?'<ul style="margin:4px 0 0 18px">'+o.close.map(w=>'<li>'+e(w.t)+' ('+e(w.y)+')</li>').join('')+'</ul>':'')+'<br>The app does not decide whether this is done. Read the closest papers before you choose.'}
+async function shGmCheck(ri,ci){const A=shGmAxes(),box=document.getElementById('shGmOut');if(!A||!box||!A.rv[ri]||!A.cv[ci])return;const q=A.rv[ri].label+' '+A.cv[ci].label,y=new Date().getFullYear()-3,key=shGmKey(A,ri,ci);
   box.textContent='Checking OpenAlex…';const [all,rec]=await Promise.all([tpOaCount(q,''),tpOaCount(q,'from_publication_date:'+y+'-01-01')]);let close=[];
   try{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=3&select=id,display_name,publication_year&sort=publication_date:desc&search='+encodeURIComponent(q)+'&filter=from_publication_date:'+y+'-01-01'));if(r.ok)close=((await r.json()).results||[])}catch(x){}
-  const f=n=>n==null?'could not be counted':n.toLocaleString('en-IN');
-  box.innerHTML='Search words: <b>'+escHTML(q)+'</b>. All years: '+f(all)+'. Since '+y+': '+f(rec)+'.'+(close.length?'<ul style="margin:4px 0 0 18px">'+close.map(w=>'<li>'+escHTML(w.display_name||'')+' ('+escHTML(String(w.publication_year||'n.d.'))+')</li>').join('')+'</ul>':'')+'<br>The app does not decide whether this is done. Read the closest papers before you choose.'}
+  const res={q:q,all:all,rec:rec,since:y,on:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),close:close.map(w=>({t:String(w.display_name||''),y:String(w.publication_year||'n.d.')}))};
+  if(all!=null||rec!=null||close.length){const o=shGmStore();o[key]=o[key]||{};o[key].out=res;LS.set('appu_gapcards',JSON.stringify(o))}
+  const now=document.getElementById('shGmOut');if(now)now.innerHTML=shGmOutHTML(res)}
+/* Version 170: the guide page. One self-contained page made on the device from the gap map, the chosen square, the
+   quotes the student put in the matrix, the answers on the card and the student's own words, with room for the
+   guide. Nothing is sent anywhere and nothing is written for the student. No AI. */
+function shGmWords(ri,ci,v){const A=shGmAxes();if(!A||!A.rv[ri]||!A.cv[ci])return;const o=shGmStore(),key=shGmKey(A,ri,ci);o[key]=o[key]||{};if(String(v).trim())o[key].words=String(v).trim();else delete o[key].words;LS.set('appu_gapcards',JSON.stringify(o))}
+function shGuideHTML(ri,ci,logo){const A=shGmAxes();if(!A||!A.rv[ri]||!A.cv[ci])return'';
+  const e=escHTML,r=A.rv[ri],c=A.cv[ci],ps=shGmPapers(A,ri,ci),st=shGmStore()[shGmKey(A,ri,ci)]||{},gap=shCols().filter(x=>shGapKind(x));
+  const map='<table class="map"><tr><th>'+e(A.rc)+' / '+e(A.cc)+'</th>'+A.cv.map(v=>'<th>'+e(v.label)+'</th>').join('')+'</tr>'+A.rv.map((rv,i)=>'<tr><th>'+e(rv.label)+'</th>'+A.cv.map((cv,j)=>{const n=shGmPapers(A,i,j).length;return'<td class="'+(n?'':'no ')+(i===ri&&j===ci?'pick':'')+'">'+n+'</td>'}).join('')+'</tr>').join('')+'</table>';
+  const from=ps.length?ps:SH.papers;
+  const quotes=from.map(p=>{const bits=gap.map(k=>{const v=String((p.cells||{})[k]||'').trim();return v?'<p><i>'+e(k)+':</i> '+e(v)+'</p>':''}).join('');return bits?'<div class="paper"><b>'+e(p.title)+'</b>'+bits+'</div>':''}).join('');
+  const line='<div class="ln"></div>',ans=x=>({yes:'Yes',no:'No',unsure:'Not sure'})[st[x]]||'Not answered';
+  const css='@page{size:A4;margin:15mm 15mm 18mm}*{box-sizing:border-box}body{margin:0 auto;max-width:180mm;padding:0 3mm;font:11pt/1.5 Inter,"Noto Sans Devanagari",Arial,sans-serif;color:#1d2b3a;overflow-wrap:anywhere}h1{font-size:18pt;color:#2E5B8A;margin:4mm 0 1mm}h2{font-size:12.5pt;margin:6mm 0 2mm;break-after:avoid}p{margin:0 0 2mm}table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #8a9aab;padding:1.5mm 2mm;text-align:left;vertical-align:top}.map td{text-align:center}.map td.no{border-style:dashed;color:#667}.map td.pick{outline:.8mm solid #2E5B8A;outline-offset:-.8mm;font-weight:700}.paper{break-inside:avoid;margin:0 0 3mm}.paper p{white-space:pre-wrap;margin:0 0 1mm}.words{white-space:pre-wrap}.ln{border-bottom:.3mm solid #9fb0c2;height:8mm}.tick{display:inline-block;width:4mm;height:4mm;border:.3mm solid #1d2b3a;margin-right:2mm;vertical-align:middle}.foot{display:flex;align-items:center;gap:4mm;margin-top:8mm;border-top:.3mm solid #9fb0c2;padding-top:3mm;font-size:9.5pt;break-inside:avoid}.foot svg{width:14mm;height:14mm}.wm{position:fixed;left:50%;top:50%;width:110mm;margin:-55mm 0 0 -55mm;opacity:.05;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.wm svg{width:100%;height:auto}.foot div{flex:1}.pbar{margin:10px 0}.pbar button{font:600 15px Arial;padding:10px 16px;border-radius:8px;border:0;background:#2E5B8A;color:#fff}@media print{.pbar{display:none}body{max-width:none;padding:0 1mm}}';
+  return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research gap for my guide</title><style>'+css+'</style></head><body><div class="pbar"><button onclick="window.print()">Print or save as PDF</button></div>'+
+   (logo?'<div class="wm" aria-hidden="true">'+AP_LOGO+'</div>':'')+
+   '<h1>A research gap to discuss</h1><p>'+e(r.label+' by '+c.label)+' · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'</p>'+
+   '<h2>The gap in my own words</h2>'+(st.words?'<p class="words">'+e(st.words)+'</p>':line+line+line)+
+   '<h2>Map of the '+SH.papers.length+' papers I have read</h2>'+map+'<p style="font-size:9.5pt">Each number counts papers that fit both values. An empty square is empty in these papers only, not necessarily in the field. Method idea: evidence and gap maps, Snilstveit et al. 2016, J Clin Epidemiol 79:120-129.</p>'+
+   '<p>'+(ps.length?'Papers in the chosen square: '+ps.map(p=>e(p.title)).join('; ')+'.':'None of these papers is in the chosen square.')+'</p>'+
+   '<h2>'+(ps.length?'From my matrix, for the papers in this square':'From my matrix, for all the papers')+'</h2>'+(quotes||'<p>No limitation or future-study lines are in the matrix yet.</p>')+
+   '<h2>Has this been done?</h2><p>'+(st.out?shGmOutHTML(st.out):'I have not run the outside search yet.')+'</p>'+
+   '<h2>Can I do it?</h2><table>'+SH_GM_Q.map(x=>'<tr><td>'+e(x[1])+'</td><td>'+ans(x[0])+'</td></tr>').join('')+'</table>'+
+   '<h2>For my guide</h2><p><span class="tick"></span>Go ahead</p><p><span class="tick"></span>Go ahead after these changes</p><p><span class="tick"></span>Look for another gap</p>'+line+line+'<p style="margin-top:6mm">Guide\u2019s signature ______________ &nbsp; Next meeting ______________</p>'+
+   (logo?'<div class="foot">'+AP_LOGO.replace('<svg ','<svg aria-label="Appuscholar" ')+'<div><b>Appuscholar</b><br>Research help for psychology and medical students</div>'+AP_QR+'</div>':'')+'</body></html>'}
+function shGuideLogo(){const x=document.getElementById('rsLogo');return!x||x.checked}
+function shGuidePrint(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(h)apWin(h)}
+function shGuideSave(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(!h)return;const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([h],{type:'text/html;charset=utf-8'}));l.download='gap_for_my_guide.html';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},500)}
 function shMatrixRender(b){
   const cols=shCols();
   const head='<tr><th style="text-align:left;padding:4px">Paper</th>'+cols.map((c,i)=>'<th style="text-align:left;padding:4px">'+escHTML(c)+' <button class="btn btn-ghost" style="padding:0 6px" title="Remove column" onclick="shColDel('+i+')">×</button></th>').join('')+'</tr>';
