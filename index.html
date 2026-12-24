@@ -16033,7 +16033,8 @@ async function psychTool(kind){
 /* ===== Version 153: argument writing =====
    Check my argument (code, no AI): A1 unsupported claim, A2 evidence without reasoning, A3 summary not
    argument, A4 claim stronger than the design, A4b "no effect" from a non-significant result, A5 needless
-   hedging, A6 drifting paragraph, A10 aim comes as a surprise, A11 introduction moves.
+   hedging, A6 drifting paragraph, A10 aim comes as a surprise, A11 introduction moves, A12 count does not match and A13 points
+   to a part that is not there (179).
    Challenge my argument (AI opinion, opt-in): claim, evidence, warrant, backing, qualifier, conditions where
    the claim fails, at most three objections, one question. Every quote is checked by code against the
    passage; items whose quotes are not in the text are dropped and counted.
@@ -16052,6 +16053,8 @@ const ARG_MSG={
  A5p:['Most of this paragraph is hedged','इस paragraph में लगभग हर बात "शायद" है','When nearly every sentence hedges, the reader cannot tell what you are sure of. Keep the hedges where the doubt is real.','जब लगभग हर वाक्य में "शायद" हो, तो पढ़ने वाला नहीं जान पाता कि आप किस बात पर पक्के हैं। "शायद" वहीं रखिए जहाँ सचमुच संदेह है।','L'],
  A6:['Drifting paragraph','भटकता paragraph','Check that this paragraph serves your aim. If it does, say how in its first sentence.','देखिए कि यह paragraph आपके aim के काम आता है। अगर आता है, तो पहले वाक्य में बताइए कैसे।','L'],
  A10:['Aim comes as a surprise','Aim अचानक आता है','Your introduction does not end on your aim. A reader should finish it knowing what this study sets out to do.','आपकी introduction आपके aim पर ख़त्म नहीं होती। इसे पढ़कर पाठक को पता होना चाहिए कि यह study क्या करने जा रही है।','E'],
+ A12:['The count does not match','गिनती मेल नहीं खाती','You promise a number of items here, and then give a different number. A reader counts. Make the number and the list agree.','यहाँ आप कुछ गिनी हुई बातों का वादा करते हैं, फिर उतनी नहीं देते। पढ़ने वाला गिनता है। संख्या और सूची को एक जैसा कीजिए।','E'],
+ A13:['Points to a part that is not there','ऐसे हिस्से का हवाला जो है ही नहीं','This sentence sends the reader to a chapter or section this document does not have. Check the number, or the heading it should point to.','यह वाक्य पढ़ने वाले को ऐसे अध्याय या section पर भेजता है जो इस document में नहीं है। संख्या देखिए, या वह शीर्षक जिसकी ओर इशारा होना चाहिए।','L'],
  A11:['Introduction moves','Introduction का क्रम','A reader expects what is known (with sources), then what is not yet known, then your aim.','पढ़ने वाला उम्मीद करता है: जो पता है (स्रोतों के साथ), फिर जो अभी पता नहीं, फिर आपका aim।','L']
 };
 const ARG_CITE=/\([^()]*?\b(1[89]\d{2}|20\d{2})[a-z]?\b[^()]*?\)|\[\d+(?:\s*[,–-]\s*\d+)*\]|\b[A-Z][A-Za-z'’-]+(?:\s+et\s+al\.?|\s+(?:and|&)\s+[A-Z][A-Za-z'’-]+)?\s*\((?:1[89]|20)\d{2}[a-z]?\)/;
@@ -16079,10 +16082,34 @@ function argKeyTerms(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},set=n
   (ds.vars||[]).forEach(v=>{if(v&&v.name){const n=String(v.name).toLowerCase().trim();if(n.length>2)set.add(n);n.split(/[\s/(),-]+/).forEach(w=>{if(w.length>=5&&!ARG_STOP[w])set.add(w)})}});
   String(d.topic||'').toLowerCase().split(/[\s/(),.:;-]+/).forEach(w=>{if(w.length>=5&&!ARG_STOP[w])set.add(w)});
   return [...set]}
+/* Version 179: "Do what you said" (Golding 2017, p. 54: examiners check that a thesis does what it says it does).
+   A12: "three reasons", "four factors" followed by a list, numbered points or First/Second/Third with a different count.
+   A13: "see Chapter 5", "section 3.2" when this document has numbered headings of that chapter and not that one.
+   Counted by code only where the items can be counted; nothing is flagged when the count is unclear. */
+const ARG_NUMW={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,'दो':2,'तीन':3,'चार':4,'पाँच':5,'पांच':5,'छह':6,'छः':6,'सात':7,'आठ':8,'नौ':9,'दस':10};
+const ARG_CNT=new RegExp('(?:^|[^A-Za-z\\u0900-\\u097F])(two|three|four|five|six|seven|eight|nine|ten|[2-9]|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस)\\s+(?:(?:main|major|key|specific|broad|important|distinct|separate|basic|research|मुख्य|प्रमुख|विशिष्ट)\\s+)?(reasons|factors|aims|objectives|questions|hypotheses|steps|stages|themes|ways|types|phases|components|dimensions|domains|parts|variables|groups|limitations|recommendations|approaches|levels|categories|features|principles|mechanisms|implications|contributions|strategies|goals|criteria|kinds|issues|points|कारण|कारक|उद्देश्य|प्रश्न|परिकल्पनाएँ|परिकल्पनाओं|चरण|तरीके|तरीक़े|प्रकार|भाग|आयाम|सीमाएँ|सुझाव|बिंदु|स्तर)(?![A-Za-z])','i');
+const ARG_ORD=[/^(?:first(?:ly)?\s*,|firstly\b|first of all\b|the first (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पहला|पहली|प्रथम)(?=[\s,।:])/i,/^(?:second(?:ly)?\s*,|secondly\b|second of all\b|the second (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:दूसरा|दूसरी|द्वितीय)(?=[\s,।:])/i,/^(?:third(?:ly)?\s*,|thirdly\b|third of all\b|the third (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:तीसरा|तीसरी|तृतीय)(?=[\s,।:])/i,/^(?:fourth(?:ly)?\s*,|fourthly\b|fourth of all\b|the fourth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:चौथा|चौथी)(?=[\s,।:])/i,/^(?:fifth(?:ly)?\s*,|fifthly\b|fifth of all\b|the fifth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पाँचवाँ|पाँचवीं)(?=[\s,।:])/i,/^(?:sixth(?:ly)?\s*,|sixthly\b|sixth of all\b|the sixth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:छठा|छठी)(?=[\s,।:])/i];
+const ARG_LASTW=/^(?:finally\s*,|lastly\b|finally\b|अंत में|आख़िर में|अंततः)/i;
+function argCountItems(s,b,nextBlocks){
+  // 1) numbered points inside the sentence and its paragraph: (1) (2) (3), (a) (b) (c), (i) (ii)
+  const rest=b.t.slice(Math.max(0,b.t.indexOf(s)));let m=rest.match(/\((?:\d|[a-h]|i{1,3}|iv|v|vi)\)/g);if(m&&m.length>=2)return m.length;
+  // 2) a list right after the paragraph
+  const nx=b.el&&b.el.nextElementSibling;if(nx&&/^(OL|UL)$/.test(nx.tagName)&&s===argSents(b.t).slice(-1)[0]&&/[:\u2014-]\s*$/.test(s))return nx.querySelectorAll(':scope>li').length;
+  // 3) a colon list in the same sentence: "...four factors: age, sex, sleep and diet."
+  const ci=s.indexOf(':');if(ci>=0&&ci>s.search(ARG_CNT)){let L=s.slice(ci+1).replace(/[.;]\s*$/,'');if(!/\([^)]*\d{4}/.test(L)&&L.length<260){const parts=L.split(/\s*(?:;|,|\band\b|\bor\b|और|तथा|एवं)\s*/).filter(x=>x.trim().length>1);if(parts.length>=2&&parts.every(x=>x.split(/\s+/).length<=9))return parts.length}}
+  // 4) First / Second / Third (and Finally) opening the sentences that follow, in this paragraph and the next few
+  const after=[],S=argSents(b.t),k=S.indexOf(s);S.slice(k+1).forEach(x=>after.push(x));
+  for(const nb of nextBlocks){if(nb.h)break;argSents(nb.t).forEach(x=>after.push(x));if(after.length>40)break}
+  let n=0,fin=false;for(const x of after){const t=x.replace(/^[\s"'(]+/,'');if(n<ARG_ORD.length&&ARG_ORD[n].test(t)){n++;continue}if(n>=2&&ARG_LASTW.test(t)){fin=true;n++;break}}
+  return n>=2?n:0}
+function argSecNums(B){const ch=new Set(),sec=new Set();let chHeads=0;
+  B.forEach(b=>{if(!b.h)return;const t=b.t;let m=t.match(/^(?:chapter|अध्याय)\s+(\d+|[ivx]+)\b/i);if(m){const v=/^\d+$/.test(m[1])?+m[1]:({i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10})[m[1].toLowerCase()];if(v){ch.add(v);chHeads++}return}
+    m=t.match(/^(\d+(?:\.\d+){0,3})\.?\s+\S/);if(m){const parts=m[1].split('.');if(parts.length===1){ch.add(+parts[0]);chHeads++}else{sec.add(m[1]);ch.add(+parts[0])}}});
+  return{ch,sec,chHeads}}
 function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design||{},type=ds.type||'',B=argBlocks(opts.root),R=[];
   const add=(id,el,q,det)=>{const m=ARG_MSG[id];R.push({id:id,kind:m[4],name:argL(m[0],m[1]),msg:argL(m[2],m[3]),q:String(q||'').slice(0,240),el:el,det:det||''})};
   const corr=['survey','correlational','qualitative','case-control','review','mixed'].indexOf(type)>=0||/cross|correl|survey/i.test(type),prepost=type==='pre-post';
-  const keys=argKeyTerms(o);let run=[],intro=null,cur=null;const paras=[];
+  const keys=argKeyTerms(o);let run=[],intro=null,cur=null;const paras=[];const SN=argSecNums(B);
   B.forEach(b=>{if(b.h){cur={h:b.t,lv:b.lv,ps:[]};if(!intro&&/^(\d+[.)]?\s*)?(introduction|background|भूमिका|प्रस्तावना|परिचय)\b/i.test(b.t))intro=cur;else if(intro&&intro!==cur&&b.lv<=intro.lv)intro.done=true;run=[];return}
     if(intro&&!intro.done&&cur===intro)intro.ps.push(b);paras.push(b);
     const S=argSents(b.t),cited=S.map(s=>ARG_CITE.test(s));
@@ -16099,6 +16126,13 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
       const hs=(s.match(ARG_HEDGE)||[]).length;
       if(hs>=2&&/\b(may|might|could)\s+(possibly|perhaps|probably|likely)\b|\b(it\s+)?(seems|appears)\b[^.]{0,40}\b(may|might|could)\b|\bpossibly\b[^.]{0,20}\b(may|might)\b|शायद[^।]{0,30}हो सकता/i.test(s))add('A5',b.el,s);
       else if(hs>=1&&own&&/\d/.test(s)&&/\b(may|might|could|seems?|appears?|possibly|probably|perhaps)\b|शायद/i.test(s))add('A5',b.el,s);
+      // A12 the count does not match
+      if(!cited[i]){const cm=s.match(ARG_CNT);if(cm){const want=ARG_NUMW[cm[1].toLowerCase()]||+cm[1];const bi=B.indexOf(b),got=argCountItems(s,b,B.slice(bi+1,bi+6));
+        if(want&&got&&got!==want)add('A12',b.el,s,argL('Promised: '+want+'. Counted: '+got+'.','वादा: '+want+'। गिने गए: '+got+'।'))}}
+      // A13 points to a part that is not there
+      if(SN&&!cited[i]){const re=/\b(chapter|section|sec\.|§|अध्याय|खंड|खण्ड)\s*(\d+(?:\.\d+){0,3}|[ivx]+)\b/gi;let mm;while((mm=re.exec(s))){const w=mm[1].toLowerCase(),v=mm[2];
+          if(/^(?:chapter|अध्याय)$/.test(w)){const n=/^\d+$/.test(v)?+v:({i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10})[v.toLowerCase()];if(n&&SN.chHeads>=2&&!SN.ch.has(n)){add('A13',b.el,s,argL('This document has no Chapter '+n+'.','इस document में अध्याय '+n+' नहीं है।'));break}}
+          else if(v.indexOf('.')>0){const top=+v.split('.')[0];if(SN.ch.has(top)&&[...SN.sec].some(x=>x.split('.')[0]===String(top))&&!SN.sec.has(v)){add('A13',b.el,s,argL('This document has no section '+v+'.','इस document में section '+v+' नहीं है।'));break}}}}
     });
     // A2
     if(S.length>=3&&cited.every(Boolean)&&!ARG_LINK.test(b.t))add('A2',b.el,S[0]);
@@ -21875,8 +21909,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=178;
-const APP_BUILD='2026.12.24q';
+const APP_VERSION=179;
+const APP_BUILD='2026.12.24r';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
