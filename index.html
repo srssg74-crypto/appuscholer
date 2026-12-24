@@ -19450,7 +19450,7 @@ function thCtl(){const L=apLesScenes(),n=L.length,k=AP.les.sc||0,th=AP.th,hi=thH
 function thDur(t){return Math.max(1500,String(t).length*68/(apVoiceRate()/0.9))}
 // Version 164: recorded lecture voices (Sarvam Bulbul, made 23 Dec 2026). One file per slide and language,
 // fetched only when that slide plays. If a file is missing or will not play, the device voice takes over.
-/* Version 170: the other 19 library lectures (made 24 Dec). Files are named by the slide's place in the whole lecture,
+/* Version 171: the other 19 library lectures (made 24 Dec). Files are named by the slide's place in the whole lecture,
    so a field-specific slide is found through apLecFor; a broken file is remembered by that place too. */
 const AP_REC={'lib_reading-a-p-value':'pvalue','lib_why-start-with-the-null':'nullhyp','lib_bias-and-threats-to-validity':'bias-and-threats-to-validity','lib_choosing-a-study-design':'choosing-a-study-design','lib_choosing-the-right-test':'choosing-the-right-test','lib_correlation-and-causation':'correlation-and-causation','lib_effect-size-and-confidence-intervals':'effect-size-and-confidence-intervals','lib_experiments-in-psychology':'experiments-in-psychology','lib_factor-analysis-in-one-hour':'factor-analysis-in-one-hour','lib_missing-data-outliers-cleaning':'missing-data-outliers-cleaning','lib_multiple-comparisons-in-practice':'multiple-comparisons-in-practice','lib_parametric-versus-rank-tests':'parametric-versus-rank-tests','lib_power-and-sample-size':'power-and-sample-size','lib_regression-in-plain-words':'regression-in-plain-words','lib_reliability-of-a-scale':'reliability-of-a-scale','lib_sampling-and-participants':'sampling-and-participants','lib_scoring-and-cut-offs-of-common-scales':'scoring-and-cut-offs-of-common-scales','lib_surveys-and-questionnaires':'surveys-and-questionnaires','lib_translating-and-adapting-a-scale':'translating-and-adapting-a-scale','lib_validity-of-a-scale':'validity-of-a-scale','lib_variables-and-hypotheses':'variables-and-hypotheses'};
 function thRecUrl(k){const c=apLesCur();if(!c)return null;const d=AP_REC[c.k],Ls=AP_LECT[c.k],lg=apLectLang()==='hi'?'hi':'en';
@@ -21793,8 +21793,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=170;
-const APP_BUILD='2026.12.24i';
+const APP_VERSION=171;
+const APP_BUILD='2026.12.24j';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}

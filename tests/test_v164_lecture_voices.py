@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.evaluate("AP.th.recBad={};apThGo(10,false);apThPlay()"); pg.wait_for_timeout(9500)
     ok(pg.evaluate("Object.keys(AP.th.recBad||{}).some(k=>k.endsWith('|en|10'))"), 'a file that never arrives is given up after 8 seconds')
     # lectures other than these two never ask for a file
-    ok(pg.evaluate("(()=>{AP.les.lib='lib_effect-size-and-confidence-intervals';return /effect-size-and-confidence-intervals_en\\/00\\.mp3$/.test(thRecUrl(0)||'')})()"), 'since 170 the other library lectures have recorded files too')
+    ok(pg.evaluate("(()=>{AP.les.lib='lib_effect-size-and-confidence-intervals';return /effect-size-and-confidence-intervals_en\\/00\\.mp3$/.test(thRecUrl(0)||'')})()"), 'since 171 the other library lectures have recorded files too')
     real = [e for e in errs if 'favicon' not in str(e) and '404' not in str(e) and 'Failed to load resource' not in str(e)]
     ok(not real, 'no page errors: %s' % real[:3])
     try: pg.unroute_all(behavior='ignoreErrors')

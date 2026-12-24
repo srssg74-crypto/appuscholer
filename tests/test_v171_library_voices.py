@@ -1,4 +1,4 @@
-"""Version 170: recorded voices for the other library lectures. Every slide has a file in both languages, each
+"""Version 171: recorded voices for the other library lectures. Every slide has a file in both languages, each
 file still matches the slide text it was made from (index.json holds a hash of the text), and a field-specific
 slide plays the file of its own place in the whole lecture."""
 import sys, os, json, hashlib, re
