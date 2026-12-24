@@ -21846,8 +21846,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=176;
-const APP_BUILD='2026.12.24o';
+const APP_VERSION=177;
+const APP_BUILD='2026.12.24p';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -24160,11 +24160,69 @@ function shGuideHTML(ri,ci,logo){const A=shGmAxes();if(!A||!A.rv[ri]||!A.cv[ci])
 function shGuideLogo(){const x=document.getElementById('rsLogo');return!x||x.checked}
 function shGuidePrint(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(h)apWin(h)}
 function shGuideSave(ri,ci){const w=document.getElementById('shGmWords');if(w)shGmWords(ri,ci,w.value);const h=shGuideHTML(ri,ci,shGuideLogo());if(!h)return;const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([h],{type:'text/html;charset=utf-8'}));l.download='gap_for_my_guide.html';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},500)}
+/* Version 177: a "Theory used" column. Code finds theory names the paper itself uses (before its reference list) and
+   offers them with their page; the student picks or types. Under the matrix the app counts the theories across papers.
+   A theory that recurs is a lead, not proof that it fits the student's study. No AI. Idea from the underpinning-theory
+   video review of 22 Dec. */
+const SH_THCOL='Theory used';
+function shIsTheoryCol(c){c=String(c||'').trim();if(c===SH_THCOL)return true;if(shGapKind(c)||/\bgaps?\b|\blimitation|\bpractice\b/i.test(c))return false;
+  return/^(?:main |underpinning |guiding )?theor(?:y|ies)\b|\btheor(?:y|ies) used\b|\btheoretical (?:framework|basis|lens)\b/i.test(c)}
+/* Words that end a theory name when reading back from "theory": determiners, prepositions, pronouns, joining words and
+   common verbs ("we employed", "drew upon"). A possessive (Bandura's) also ends it, so the author is not part of the name. */
+const SH_TH_STOP=new Set(('the a an of and or nor but this that these those our their its his her we they it he she you using use uses used based on in with by from to as at under within which who whom whose is was were be been being are for into via both either neither such current present existing previous prior new relevant main underlying guiding classic well known well-known widely according apply applying applied extend extended extends tested test testing support supports supported framework lens perspective upon through across among about regarding toward towards however although though while whereas because since thus hence therefore also further furthermore moreover then than not no one two three several many multiple each every any some other another links link between drawing drew draws drawn adopt adopts adopted adopting employ employs employed employing invoke invokes invoked utilise utilises utilised utilize utilizes utilized follow follows followed following guided informed inform informs grounded rooted anchored derived built builds see cf e.g i.e namely called termed known so if when where how why what whether like unlike same different single dominant major popular prominent original classical').split(' '));
+/* Whole phrases that are methods or general words, not a theory the study stands on. */
+const SH_TH_GENERIC=/^(?:classical test|item response|grounded|game|decision|graph|set|probability|measurement|information|sampling|statistical|queueing|queuing|number|testing|test|generalizability|signal detection|chaos|control|systems|network|field|critical|social|psychological|economic|in|this|that|the|present|current|our|good|grand|formal|substantive|middle[- ]range|existing)$/i;
+const SH_TH_TAILSTOP=new Set(('predicts predict predicted suggests suggest suggested explains explain explained posits posit proposes propose proposed states state holds hold argues argue assumes assume assumed was is has have had are were be deficits deficit abilities ability tasks task skills skill research literature studies study framework model approach perspective and or but in on of for with to by as at from that which who this these those the a an').split(' '));
+const SH_TH_KNOWN=/\b(health belief model|transtheoretical model|job demands?[- ]resources? (?:model|theory)|demand[- ]control(?:[- ]support)? model|effort[- ]reward imbalance model|biopsychosocial model|diathesis[- ]stress model|stress[- ]vulnerability model|transactional model of stress(?: and coping)?|five[- ]factor model|big five model|conservation of resources (?:model|theory)|information[- ]motivation[- ]behavio(?:u)?ral skills model|technology acceptance model|social[- ]ecological model|ecological systems (?:model|theory)|dual[- ]process model|social information processing (?:model|theory)|response styles theory|uses and gratifications theory|general strain theory|set[- ]point theory|interpersonal(?:[- ]psychological)? theory of suicide|theory of mind|maslow'?s hierarchy of needs)\b/ig;
+function shThName(x){return String(x||'').replace(/\s+/g,' ').replace(/^[\s'"\u2018\u201c(]+|[\s'"\u2019\u201d),.;:]+$/g,'')}
+function shTheoryNames(p){const pages=Array.isArray(p&&p.pages)?p.pages:[];if(!pages.length)return[];
+  const tot=pages.reduce((a,t)=>a+String(t||'').length,0),key=p.id+':'+pages.length+':'+tot+':th2';SH.gapCache=SH.gapCache||{};if(SH.gapCache[key])return SH.gapCache[key];
+  const sec=Array.isArray(p.sections)?p.sections:[],rx=sec.find(z=>z.kind==='references'),rS=rx&&rx.page?rx.page:0,hit={};let stop=false;
+  const add=(name,n)=>{name=shThName(name);if(name.length<8||name.length>80)return;const k=shTheoryKey(name);if(!k)return;
+    const h=hit[k]||(hit[k]={name:name.charAt(0).toUpperCase()+name.slice(1),page:n,count:0});h.count++};
+  pages.forEach((tx,i)=>{if(stop)return;const n=i+1;if(rS&&n>rS)return;let t=String(tx||'');const tb=t.indexOf('\uE012');if(tb>=0)t=t.slice(0,tb);t=t.replace(/[\uE012-\uE014]/g,' ');
+    if(i>=Math.floor(pages.length/2)||(rS&&n===rS)){let m=t.search(/\n\s*(?:\d+\.?\s*)?(references|reference list|bibliography|works cited|literature cited)\s*:?\s*\n/i);
+      if(m<0)m=t.search(/(?:^|[.\s])(?:References|REFERENCES|Bibliography)\s*:?\s+(?=[A-Z][A-Za-z'\u2019-]+,\s+(?:[A-Z]\.|[A-Z][a-z]+))/);if(m>=0){t=t.slice(0,m);stop=true}}
+    t=t.replace(/\u00ad/g,'').replace(/([a-z])-\s+([a-z])/g,'$1-$2').replace(/\s+/g,' ');
+    // known names first; their text is blanked so the general pass does not count them again
+    t=t.replace(SH_TH_KNOWN,m=>{add(m,n);return' \u00a7 '});
+    // "[words] theory [of words]": "social exchange theory", "theory of planned behaviour", "interpersonal theory of suicide"
+    t.replace(/((?:[^\s]+\s){0,4})(theory)\b((?:\s+of\s+[^\s]+(?:\s+[^\s]+){0,2})?)/gi,(m0,pre,th,post)=>{
+      const w=pre.trim()?pre.trim().split(' '):[];let b=w.length;
+      while(b>0){const x=w[b-1],lx=x.toLowerCase();
+        if(/[.,;:()\[\]"\u201c\u201d\u00a7]/.test(x)||/['\u2019]s?$/.test(x)||SH_TH_STOP.has(lx)||!/^[A-Za-z][A-Za-z'\u2019-]*$/.test(x))break;
+        if(lx.length>4&&/(?:ed|ly)$/.test(lx))break;if(lx.length>4&&/ing$/.test(lx)&&b<w.length)break;b--}
+      const keep=w.slice(b);
+      let tail='';const pw=post.trim().split(/\s+/).slice(1);const tw=[];for(const x of pw){const lx=x.toLowerCase().replace(/[.,;:()]+$/,'');if(!lx||SH_TH_TAILSTOP.has(lx)||!/^[a-z][a-z'-]*$/i.test(lx))break;tw.push(x.replace(/[.,;:()]+$/,''));if(/[.,;:()]$/.test(x))break}
+      if(tw.length)tail=' of '+tw.join(' ');
+      if(!keep.length&&!tail)return m0;const pre2=keep.join(' ');if(!tail&&(SH_TH_GENERIC.test(pre2)||!keep.some(x=>x.length>=4)))return m0;
+      add((pre2?pre2+' ':'')+th+tail,n);return m0})});
+  const out=Object.values(hit).sort((a,b)=>b.count-a.count||a.page-b.page);SH.gapCache[key]=out;return out}
+function shTheoryChips(p,c,i){const cur=String((p.cells||{})[c]||'');
+  const notBtn='<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" aria-pressed="'+(cur===SH_NOTSTATED?'true':'false')+'" onclick="shGapNot(\''+jsq(p.id)+'\','+i+')">'+SH_NOTSTATED+'</button>';
+  if(!(p.pages&&p.pages.length))return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">No text for this paper yet; add its PDF to find theory names.</div><div style="margin-top:2px">'+notBtn+'</div>';
+  const s=shTheoryNames(p).slice(0,6);
+  if(!s.length)return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The app found no theory named in the paper. Read the Introduction yourself before you mark it.</div><div style="margin-top:2px">'+notBtn+'</div>';
+  return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">Named in the paper (times):</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;max-width:300px">'+s.map((h,j)=>'<button class="btn btn-ghost" style="padding:3px 8px;font-size:12px;min-height:24px" aria-label="Add '+escAttr(h.name)+', named '+h.count+(h.count===1?' time':' times')+', first on page '+h.page+'" title="Add to the cell, with the first page it appears on" onclick="shTheoryTake(\''+jsq(p.id)+'\','+i+','+j+')">'+escHTML(h.name)+' <span style="color:var(--muted)">\u00d7'+h.count+' p.'+h.page+'</span></button>').join('')+notBtn+'</div>'}
+async function shTheoryTake(id,i,j){const p=SH.papers.find(x=>x.id===id);if(!p)return;const c=shCols()[i],h=shTheoryNames(p).slice(0,6)[j];if(!h)return;
+  p.cells=p.cells||{};let cur=String(p.cells[c]||'').trim();if(cur===SH_NOTSTATED)cur='';const add=h.name+' (p. '+h.page+')',hk=shTheoryKey(h.name);if(shTheoryParts(cur).some(x=>shTheoryKey(x)===hk))return;p.cells[c]=cur?cur+'; '+add:add;await shPut(p);shRender()}
+/* The count reads what the student wrote in the theory column: one theory per line or between semicolons. */
+const SH_TH_PAGE=/\(\s*(?:pp?\.?|pages?)\s*[\d\s,\u2013-]+\)|\b(?:pp?\.|pages?)\s*\d[\d\s,\u2013-]*$/gi;
+function shTheoryKey(x){return String(x||'').replace(SH_TH_PAGE,'').replace(/\(\s*[A-Z][A-Za-z-]{1,8}\s*\)/g,'').replace(/^[A-Z][A-Za-z-]+['\u2019]s\s+/,'').replace(/\s+/g,' ').trim().replace(/^the /i,'').toLowerCase()
+  .replace(/\u2019/g,"'").replace(/\s*-\s*/g,'').replace(/behavior\b/g,'behaviour').replace(/[.,;:]+$/,'')}
+/* One theory per line or between semicolons; a comma splits only when each part names a theory, model or framework. */
+function shTheoryParts(v){const out=[];String(v||'').split(/[;\n]+/).forEach(x=>{const c=x.split(',');if(c.length>1&&c.every(y=>/\b(theor(?:y|ies)|model|framework|hierarchy)\b/i.test(y)))c.forEach(y=>out.push(y));else out.push(x)});return out.map(x=>x.trim()).filter(Boolean)}
+function shTheoryCount(){const cols=shCols().filter(shIsTheoryCol),M=SH.papers.length;if(!cols.length||!M)return'';const c=cols[0],tally={};let filled=0,none=0;
+  SH.papers.forEach(p=>{const v=String((p.cells||{})[c]||'').trim();if(!v)return;filled++;if(v===SH_NOTSTATED){none++;return}const seen={};
+    shTheoryParts(v).forEach(x=>{const k=shTheoryKey(x);if(k.length<3||seen[k])return;seen[k]=1;const t=tally[k]||(tally[k]={name:x.replace(SH_TH_PAGE,'').replace(/\s+/g,' ').trim(),n:0});t.n++})});
+  const L=Object.values(tally).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
+  return'<div id="shThCount" style="font-size:13px;margin:6px 0 0"><b>'+escHTML(c)+'</b> filled in '+filled+' of '+M+' papers'+(none?' ('+none+' name no theory)':'')+(L.length?': '+L.slice(0,8).map(t=>escHTML(t.name)+' '+t.n+' of '+M).join(' \u00b7 ')+(L.length>8?' \u00b7 and '+(L.length-8)+' more':''):'')+'. <span style="color:var(--muted)">A theory many papers use is a lead, not proof that it fits your study. Check that it explains your own main link.</span></div>'}
+function shTheoryColAdd(){const c=shCols();if(!c.some(shIsTheoryCol))c.push(SH_THCOL);LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
 function shMatrixRender(b){
   const cols=shCols();
   const head='<tr><th style="text-align:left;padding:4px">Paper</th>'+cols.map((c,i)=>'<th style="text-align:left;padding:4px">'+escHTML(c)+' <button class="btn btn-ghost" style="padding:0 6px" title="Remove column" onclick="shColDel('+i+')">×</button></th>').join('')+'</tr>';
-  const rows=SH.papers.map(p=>'<tr><td style="vertical-align:top;padding:4px;font-weight:700;min-width:140px">'+escHTML(p.title)+'</td>'+cols.map((c,i)=>'<td style="vertical-align:top;padding:4px"><textarea rows="3" style="width:100%;min-width:130px" onchange="shCell(\''+jsq(p.id)+'\','+i+',this.value)">'+escHTML((p.cells||{})[c]||'')+'</textarea>'+(shGapKind(c)?shGapChips(p,c,i):shStatChips(p,c,i))+'</td>').join('')+'</tr>').join('');
-  b.innerHTML='<p style="font-size:13.5px;margin:0 0 6px">One row per paper, one column per thing you compare. Fill it in from your reading. The cells are yours, not the AI\'s.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="shCol" placeholder="New column, for example: Sample size" style="flex:1"><button class="btn btn-ghost" onclick="shColAdd()">Add column</button>'+(SH_GAPCOLS.every(x=>cols.indexOf(x)>=0)?'':'<button class="btn btn-ghost" onclick="shGapColsAdd()">Add the two gap columns</button>')+'<button class="btn btn-purple" onclick="shMatrixCsv()">Download as CSV</button><button class="btn btn-ghost" onclick="shMatrixPrint()">Print or save as PDF</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><button class="btn btn-ghost" onclick="readSheetPrint()">Print a blank reading sheet</button><label style="font-size:13px"><input type="checkbox" id="rsLogo" checked> Appuscholar logo on the sheet</label></div>'+shGapCover()+(SH.papers.length?'<div style="overflow:auto;margin-top:8px"><table style="border-collapse:collapse;font-size:13px;width:100%">'+head+rows+'</table></div>':'<p style="font-size:13.5px">The shelf is empty.</p>')+shGapMapHTML();
+  const rows=SH.papers.map(p=>'<tr><td style="vertical-align:top;padding:4px;font-weight:700;min-width:140px">'+escHTML(p.title)+'</td>'+cols.map((c,i)=>'<td style="vertical-align:top;padding:4px"><textarea rows="3" style="width:100%;min-width:130px" onchange="shCell(\''+jsq(p.id)+'\','+i+',this.value)">'+escHTML((p.cells||{})[c]||'')+'</textarea>'+(shIsTheoryCol(c)?shTheoryChips(p,c,i):shGapKind(c)?shGapChips(p,c,i):shStatChips(p,c,i))+'</td>').join('')+'</tr>').join('');
+  b.innerHTML='<p style="font-size:13.5px;margin:0 0 6px">One row per paper, one column per thing you compare. Fill it in from your reading. The cells are yours, not the AI\'s.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="shCol" placeholder="New column, for example: Sample size" style="flex:1"><button class="btn btn-ghost" onclick="shColAdd()">Add column</button>'+(SH_GAPCOLS.every(x=>cols.indexOf(x)>=0)?'':'<button class="btn btn-ghost" onclick="shGapColsAdd()">Add the two gap columns</button>')+(cols.some(shIsTheoryCol)?'':'<button class="btn btn-ghost" onclick="shTheoryColAdd()">Add a "Theory used" column</button>')+'<button class="btn btn-purple" onclick="shMatrixCsv()">Download as CSV</button><button class="btn btn-ghost" onclick="shMatrixPrint()">Print or save as PDF</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><button class="btn btn-ghost" onclick="readSheetPrint()">Print a blank reading sheet</button><label style="font-size:13px"><input type="checkbox" id="rsLogo" checked> Appuscholar logo on the sheet</label></div>'+shGapCover()+shTheoryCount()+(SH.papers.length?'<div style="overflow:auto;margin-top:8px"><table style="border-collapse:collapse;font-size:13px;width:100%">'+head+rows+'</table></div>':'<p style="font-size:13.5px">The shelf is empty.</p>')+shGapMapHTML();
 }
 function shColAdd(){const v=(document.getElementById('shCol').value||'').trim();if(!v)return;const c=shCols();if(c.indexOf(v)<0)c.push(v);LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
 function shColDel(i){const c=shCols();c.splice(i,1);LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
