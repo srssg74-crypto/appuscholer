@@ -19463,7 +19463,7 @@ function thRecPlay(url,k,tok,S,L){const th=AP.th,key=apLesCur().k+'|'+(apLectLan
   let ac=null;try{ac=new AbortController()}catch(e){}
   wd=setTimeout(()=>{if(!started){try{ac&&ac.abort()}catch(e){}fail()}},8000);
   fetch(url,ac?{signal:ac.signal}:undefined).then(r=>{if(!r.ok)throw new Error('missing');return r.blob()}).then(b=>{if(th.tok!==tok||!th.play){clearTimeout(wd);return}
-    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
+    const a=AP.recEl||(AP.recEl=new Audio());a.dataset.rec=url;a.src=URL.createObjectURL(b);const rs=th.resume;th.resume=null;if(rs&&rs.url===url&&rs.sc===(AP.les.sc||0)&&rs.t>1){const go=()=>{a.onloadedmetadata=null;try{a.currentTime=Math.max(0,rs.t-1)}catch(e){}};if(a.readyState>=1)go();else a.onloadedmetadata=go}else a.onloadedmetadata=null;try{a.playbackRate=apVoiceRate()/0.9}catch(e){}AP.aud=a;
     const tot=S.reduce((t,x)=>t+String(x).length,0)||1;
     a.ontimeupdate=()=>{if(th.tok!==tok)return;if(a.currentTime>0){started=true;clearTimeout(wd)}if(!a.duration||!isFinite(a.duration))return;const f=a.currentTime/a.duration;let acc=0,j=0;
       for(;j<S.length;j++){acc+=String(S[j]).length;if(acc/tot>f)break}j=Math.min(j,S.length-1);if(j!==th.si){th.si=j;thCueDraw()}};
@@ -19486,10 +19486,13 @@ function thRun(){const th=AP.th;if(!th.open)return;const tok=++th.tok;clearTimeo
   if(voice){let fired=false;apSpeak({who:sc.who,speak:txt,vo:sc.vo,slow:sc.slow},ok=>{if(fired||th.tok!==tok)return;fired=true;th.tm=setTimeout(next,ok?gap:thDur(txt))});
     if(apVoiceMode()!=='device'&&S[i+1]&&!/^(\.{2,}|…)$/.test(S[i+1].trim()))apTtsMake({who:sc.who,speak:S[i+1],vo:sc.vo,slow:sc.slow}).catch(()=>{})}
   else th.tm=setTimeout(next,thDur(txt))}
-function apThPlay(){const th=AP.th;if(th.play){th.play=false;th.speaking=false;th.tok++;clearTimeout(th.tm);apVoiceStop();thCueDraw();return}
+function apThPlay(){const th=AP.th;if(th.play){th.play=false;th.speaking=false;th.tok++;clearTimeout(th.tm);
+    // Version 172: pausing a recorded slide remembers where it stopped, so Play carries on from there (a second earlier, to pick up the thread).
+    try{const a=AP.aud;th.resume=(a&&a.dataset&&a.dataset.rec&&a.currentTime>0)?{url:a.dataset.rec,t:a.currentTime,sc:AP.les.sc||0}:null}catch(e){th.resume=null}
+    apVoiceStop();thCueDraw();return}
   const L=apLesScenes();if((AP.les.sc||0)>=L.length-1&&th.si>=thSent(L[L.length-1].speak).length-1){AP.les.sc=0;th.si=0;thBuild()}
   th.qz=null;th.play=true;thRecUnlock();thRun()}
-function apThGo(j,keep){const th=AP.th,L=apLesScenes();th.tok++;clearTimeout(th.tm);apVoiceStop();th.speaking=false;AP.les.sc=Math.max(0,Math.min(L.length-1,j));th.si=0;th.qz=null;apLesSavePos();thBuild();
+function apThGo(j,keep){const th=AP.th,L=apLesScenes();th.tok++;th.resume=null;clearTimeout(th.tm);apVoiceStop();th.speaking=false;AP.les.sc=Math.max(0,Math.min(L.length-1,j));th.si=0;th.qz=null;apLesSavePos();thBuild();
   if(keep&&th.play){thRun()}else{th.play=false;thCueDraw()}thDrawer()}
 function apThStep(d){apThGo((AP.les.sc||0)+d,true)}
 function apThSeek(v){apThGo(+v,false)}
@@ -21793,8 +21796,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=171;
-const APP_BUILD='2026.12.24j';
+const APP_VERSION=172;
+const APP_BUILD='2026.12.24k';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
