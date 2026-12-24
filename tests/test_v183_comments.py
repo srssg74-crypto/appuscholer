@@ -26,8 +26,19 @@ with sync_playwright() as p:
         J("(()=>{const o=studyGet();o.logs=o.logs||{};o.logs.supervisor=[{date:'2026-12-01',sec:'Method',c:'Old comment',st:'Open'}];studySet(o)})()")
         J("subOpen('review','F3')"); pg.wait_for_timeout(400)
         ok('Old comment' in J("[...document.querySelectorAll('#subMain textarea')].map(t=>t.value).join('|')"), '[%s] an older comment row still shows' % lang)
-        ok(J("cmtSplit(%s).length" % json.dumps(NUM)) == 3 and J("cmtSplit(%s)[0]" % json.dumps(NUM)) == 'The sample size is not justified. Please add a power analysis.', '[%s] numbered comments stay whole across lines' % lang)
+        ok(J("cmtSplit(%s).length" % json.dumps(NUM)) == 3 and J("cmtSplit(%s)[0].c" % json.dumps(NUM)) == 'The sample size is not justified. Please add a power analysis.', '[%s] numbered comments stay whole across lines' % lang)
         ok(J("cmtSplit(%s).length" % json.dumps(PARA)) == 3, '[%s] unnumbered: one per line or paragraph' % lang)
+        SPL = J('''(()=>{const T=%s;return Object.fromEntries(Object.entries(T).map(([k,v])=>[k,cmtSplit(v).map(x=>(x.from?x.from+'|':'')+(x.no?x.no+'|':'')+x.c)]))})()''' % json.dumps({
+          'lines': "Title is too long\nObjectives are not clearly stated\nReferences not in APA style",
+          'letter': "Dear Dr Sharma,\nThe reviewers' comments are below.\n\nReviewer 1:\n1. The sample size is not justified.\n2. Table 3 repeats Table 2.\n\nReviewer 2:\n1. The discussion overstates the findings.\n\nSincerely,\nEditor",
+          'majmin': "Major comments\n1. Report the response rate.\nMinor comments\n2. Typo on p. 4.",
+          'wrap': "The finding contradicts Sharma et al.\n(2019) and needs discussion.\nDefine burnout in the introduction.",
+          'nested': "1. Method needs work:\n   1. state the inclusion criteria\n   2. describe the scale\n2. Results are fine."}))
+        ok(SPL['lines'] == ['Title is too long', 'Objectives are not clearly stated', 'References not in APA style'], '[%s] short lines without full stops stay separate: %s' % (lang, SPL['lines']))
+        ok(SPL['letter'] == ['Reviewer 1|1|The sample size is not justified.', 'Reviewer 1|2|Table 3 repeats Table 2.', 'Reviewer 2|1|The discussion overstates the findings.'], '[%s] a reviewer letter: greeting and sign-off left out, "Reviewer 2:" sets who: %s' % (lang, SPL['letter']))
+        ok(SPL['majmin'] == ['1|Report the response rate.', '2|Typo on p. 4.'], '[%s] "Major comments" headings are left out: %s' % (lang, SPL['majmin']))
+        ok(SPL['wrap'] == ['The finding contradicts Sharma et al. (2019) and needs discussion.', 'Define burnout in the introduction.'], '[%s] a line broken after "et al." is joined: %s' % (lang, SPL['wrap']))
+        ok(len(SPL['nested']) == 2, '[%s] a numbered list inside one comment stays in that comment: %s' % (lang, SPL['nested']))
         J("cmtPasteOpen()"); pg.wait_for_timeout(100)
         pg.fill('#cmtPasteT', NUM); pg.select_option('#cmtPasteFrom', 'Examiner 1'); J("cmtPasteAdd()"); pg.wait_for_timeout(300)
         rows = J("logRows(studyGet(),'supervisor')")
@@ -46,7 +57,17 @@ with sync_playwright() as p:
         h = J("getEditorHTML()")
         ok('Examiner 1' in h and 'Added a power analysis.' in h and 'Section 3.2, p. 41' in h and h.count('draft-ph') == 6, '[%s] grouped by who it is from, with yellow [ ] for each missing reply and place (%d)' % (lang, h.count('draft-ph')))
         ok(not J("document.getElementById('subDlg').open"), '[%s] the step closes so the new document can be seen' % lang)
-        J("LS.set('appu_lang','en')") if hi else None
+        # F3 is done only when every comment is closed with a reply or a place
+        J("(()=>{const rows=logRows(studyGet(),'supervisor').map(r=>Object.assign({},r,{st:'Done'}));logSaveRows('supervisor',rows)})()")
+        ok(J("subState('F3').s") != 'dn', '[%s] closing comments without a reply or place does not finish the step' % lang)
+        J("(()=>{const rows=logRows(studyGet(),'supervisor').map(r=>Object.assign({},r,{reply:r.reply||'Changed.'}));logSaveRows('supervisor',rows)})()")
+        ok(J("subState('F3').s") == 'dn', '[%s] with a reply on each, the step is done' % lang)
+        # a response table for the journal only
+        J("(()=>{const rows=logRows(studyGet(),'supervisor');rows.push({from:'Reviewer 2',c:'Journal only comment',st:'Open',no:4});logSaveRows('supervisor',rows)})()")
+        J("subOpen('review','F3')"); pg.wait_for_timeout(300); pg.select_option('#cmtFor', 'journal'); J("cmtResponseDoc()"); pg.wait_for_timeout(400)
+        h = J("getEditorHTML()")
+        ok('Journal only comment' in h and 'Examiner 1' not in h and '<td>4</td>' in h, '[%s] a response table for the journal leaves out the examiners and keeps the reviewer\'s number' % lang)
+        if hi: J("LS.set('appu_lang','en');try{applyLang()}catch(e){}")
         # escaping: a pasted comment with markup stays text
         J("subOpen('review','F3')"); pg.wait_for_timeout(300); J("cmtPasteOpen()")
         pg.fill('#cmtPasteT', '<img src=x onerror="window.__x=1"> please fix'); J("cmtPasteAdd()"); pg.wait_for_timeout(200)

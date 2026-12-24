@@ -4707,33 +4707,57 @@ const SUB_LOGS={
    Comments from a supervisor, examiners or journal reviewers are pasted in one go, one per row; each is marked
    "Must do" or "Suggestion"; the student writes what changed and where; a response table is made as a new
    document in the study, for the examiners' or the journal's reply. All on the device; no AI reads the comments. */
-function cmtSplit(t){t=String(t||'').replace(/\r/g,'').trim();if(!t)return[];
-  // numbered comments ("1." "2)" "(3)" "Comment 4:") are kept whole even across lines; otherwise one comment per paragraph or line
-  const lines=t.split('\n'),num=/^\s*(?:\(?\d{1,3}[.)]|\d{1,3}\s*[-:]|comment\s+\d+\s*[:.-]|टिप्पणी\s*\d+\s*[:.-]|[•\-\u2013*])\s+/i;
-  const out=[];let cur=null;const numbered=lines.filter(l=>num.test(l)).length>=2;
-  lines.forEach(l=>{const x=l.trim();if(!x){if(!numbered&&cur){out.push(cur);cur=null}return}
-    if(numbered){if(num.test(x)){if(cur)out.push(cur);cur=x.replace(num,'')}else cur=cur?cur+' '+x:x}
-    else{if(cur&&!/[.?!:।)"']$/.test(cur))cur+=' '+x;else{if(cur)out.push(cur);cur=x}}});
-  if(cur)out.push(cur);return out.map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1).slice(0,300)}
-function cmtPasteOpen(){const hi=studyHi(),b=document.getElementById('cmtPaste');if(!b)return;b.hidden=!b.hidden;if(!b.hidden)try{document.getElementById('cmtPasteT').focus()}catch(e){}}
+const CMT_HEAD=/^\s*(?:comments?\s+(?:from|by|of)\s+)?(reviewer|referee|examiner|editor|associate editor|supervisor|co-supervisor|committee)\s*#?\s*(\d{1,2}|[ivx]{1,3}|[a-c])?\s*(?:'s)?\s*(?:comments?|report|remarks)?\s*[:.\-\u2013]?\s*$/i;
+const CMT_SECT=/^\s*(?:(?:major|minor|general|specific|other|additional|editorial|technical)\s+(?:comments?|points?|issues?|concerns?|remarks?|revisions?)|comments?\s+to\s+the\s+authors?|(?:मुख्य|छोटी|सामान्य)\s+टिप्पणियाँ)\s*[:.\-]?\s*$/i;
+const CMT_END=/^\s*(?:sincerely|yours\s+(?:sincerely|faithfully|truly)|(?:with\s+)?(?:best\s+|kind\s+|warm\s+)?regards|best\s+wishes|thanking\s+you|सादर|भवदीय)\b/i;
+const CMT_NUM=/^(?:\(?(?:\d{1,3}|[\u0966-\u096f]{1,3})[.)]\s*|\d{1,3}\s*[-:]\s+|(?:q|comment|point|टिप्पणी)\s*\.?\s*\d{1,3}\s*[:.)\-]\s*|[•\u2022\u25cf\u25aa*\u2013-]\s+)(?=\S)/i;
+const CMT_ABBR=/(?:\bet al|\be\.g|\bi\.e|\bvs|\bp|\bpp|\bfig|\bno|\bvol|\bcf|\bdr|\bprof)\.$/i;
+/* Returns [{c, from, no}]. Headers such as "Reviewer 2:" set who the following comments are from; "Major comments"
+   and similar headings, the greeting before the first comment and anything after a sign-off are left out. */
+function cmtSplit(t){t=String(t||'').replace(/\r/g,'').replace(/\u00a0/g,' ');if(!t.trim())return[];
+  const lines=t.split('\n'),numbered=lines.filter(l=>CMT_NUM.test(l.trim())&&!/^\s{2,}/.test(l)).length>=2;
+  const out=[];let cur=null,from='',started=!numbered,seenHead=false;
+  const push=()=>{if(cur&&cur.c.trim().length>1)out.push({c:cur.c.replace(/\s+/g,' ').trim(),from:cur.from,no:cur.no});cur=null};
+  const headFrom=m=>{const w=m[1].toLowerCase(),n=m[2]?String(m[2]).toLowerCase():'',num=/^\d+$/.test(n)?+n:({i:1,ii:2,iii:3,a:1,b:2,c:3})[n]||'';
+    if(w==='editor'||w==='associate editor')return'Editor';if(w==='committee')return'Committee';if(w==='supervisor')return'Supervisor';if(w==='co-supervisor')return'Co-supervisor';
+    const base=w==='examiner'?'Examiner':'Reviewer';return num&&num<=3?base+' '+num:base+' 1'};
+  for(const raw of lines){const x=raw.trim();
+    if(!x){if(!numbered)push();continue}
+    if(CMT_END.test(x)){push();break}
+    let m=x.match(CMT_HEAD);if(m&&x.length<60){push();from=headFrom(m);started=true;seenHead=true;continue}
+    if(CMT_SECT.test(x)&&x.length<60){push();started=true;continue}
+    const isNum=CMT_NUM.test(x),nested=/^\s{2,}/.test(raw)&&cur;
+    if(numbered){
+      if(isNum&&!nested){push();started=true;const nm=x.match(/^\(?(\d{1,3})/);cur={c:x.replace(CMT_NUM,''),from:from,no:nm?+nm[1]:''};continue}
+      if(!started)continue;            // greeting before the first comment
+      if(cur)cur.c+=' '+x;else cur={c:x,from:from,no:''};continue}
+    // not numbered: one comment per line, except a line that clearly carries on the one before
+    const prev=cur&&cur.c.trim(),carry=prev&&(/[-,;(]$/.test(prev)||CMT_ABBR.test(prev)||/\b(?:and|or|of|the|a|an|to|in|on|for|with|by|that|which)$/i.test(prev)||/^[a-z(]/.test(x));
+    if(carry){cur.c=/-$/.test(prev)&&/^[a-z]/.test(x)?prev.replace(/-$/,'')+x:prev+' '+x}else{push();cur={c:x.replace(CMT_NUM,''),from:from,no:''}}}
+  push();return out}
+function cmtPasteOpen(){const hi=studyHi(),b=document.getElementById('cmtPaste');if(!b)return;b.hidden=!b.hidden;try{document.querySelector('[aria-controls=cmtPaste]').setAttribute('aria-expanded',b.hidden?'false':'true')}catch(e){}if(!b.hidden)try{document.getElementById('cmtPasteT').focus()}catch(e){}}
 function cmtPasteAdd(){const hi=studyHi(),t=document.getElementById('cmtPasteT'),from=(document.getElementById('cmtPasteFrom')||{}).value||'',list=cmtSplit(t&&t.value);
   if(!list.length){showToast(hi?'कोई टिप्पणी नहीं मिली।':'No comments found in the text.');return}
-  const rows=logRows(studyGet(),'supervisor').slice(),today=new Date().toISOString().slice(0,10);
-  list.forEach(c=>rows.push({date:today,from:from,c:c,st:'Open'}));logSaveRows('supervisor',rows);logRefresh();
-  showToast(hi?list.length+' टिप्पणियाँ जोड़ी गईं। हर एक को "Must do" या "Suggestion" चिह्नित करें।':list.length+(list.length===1?' comment added':' comments added')+'. Mark each one "Must do" or "Suggestion".')}
+  const MAX=300,rows=logRows(studyGet(),'supervisor').slice(),d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),take=list.slice(0,MAX);
+  take.forEach(x=>{const r={date:today,from:x.from||from,c:x.c,st:'Open'};if(x.no)r.no=x.no;rows.push(r)});logSaveRows('supervisor',rows);logRefresh();
+  try{const b=document.getElementById('cmtSum');b.setAttribute('tabindex','-1');b.focus()}catch(e){}
+  const n=take.length,left=list.length-n;
+  showToast((hi?n+(n===1?' टिप्पणी जोड़ी गई।':' टिप्पणियाँ जोड़ी गईं।')+' हर एक को "Must do" या "Suggestion" चिह्नित करें।':n+(n===1?' comment added':' comments added')+'. Mark each one "Must do" or "Suggestion".')+(left?(hi?' '+left+' और टिप्पणियाँ नहीं जोड़ी गईं (एक बार में '+MAX+' तक)।':' '+left+' more were not added ('+MAX+' at a time).'):''))}
 function cmtExtraHTML(rows){const hi=studyHi(),L=(en,h)=>hi?h:en,open=rows.filter(r=>(r.st||'Open')!=='Done'),must=open.filter(r=>r.kind==='Must do').length,unk=rows.filter(r=>!r.kind).length,noWhere=rows.filter(r=>r.st==='Done'&&!String(r.where||'').trim()&&!String(r.reply||'').trim()).length;
-  let h='<p class="desc" id="cmtSum" style="margin:6px 0 0">'+(rows.length?(open.length?L(open.length+' comment'+(open.length===1?'':'s')+' still open'+(must?', '+must+' of them "Must do"':'')+'. ',open.length+' टिप्पणियाँ अभी खुली हैं'+(must?', इनमें '+must+' "Must do"':'')+'। '):L('All comments closed. ','सभी टिप्पणियाँ बंद। '))+(unk?L(unk+' not yet marked "Must do" or "Suggestion". ',unk+' को अभी "Must do" या "Suggestion" नहीं चिह्नित किया। '):'')+(noWhere?L(noWhere+' closed without a reply or a place where the text changed.',noWhere+' बिना जवाब या बदली जगह लिखे बंद की गईं।'):''):L('No comments yet. Paste them all at once below, or add a row.','अभी कोई टिप्पणी नहीं। नीचे सब एक साथ paste करें, या एक पंक्ति जोड़ें।'))+'</p>';
-  h+='<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" onclick="cmtPasteOpen()" aria-controls="cmtPaste">📋 '+L('Paste many comments','कई टिप्पणियाँ paste करें')+'</button>'+(rows.length?'<button type="button" class="btn btn-purple btn-sm" onclick="cmtResponseDoc()">📄 '+L('Make the response table','जवाब की table बनाएँ')+'</button>':'')+'</div>'+
+  let h='<p class="desc" id="cmtSum" style="margin:6px 0 0">'+(rows.length?(open.length?L(open.length+' comment'+(open.length===1?'':'s')+' still open'+(must?', '+must+' of them "Must do"':'')+'. Every comment needs an answer, a suggestion you decline included. ',open.length+(open.length===1?' टिप्पणी अभी खुली है':' टिप्पणियाँ अभी खुली हैं')+(must?', इनमें '+must+' "Must do"':'')+'। हर टिप्पणी का जवाब चाहिए, जो सुझाव आप नहीं मानते उसका भी। '):L('All comments closed. ','सभी टिप्पणियाँ बंद। '))+(unk?L(unk+' not yet marked "Must do" or "Suggestion". ',unk+' को अभी "Must do" या "Suggestion" नहीं चिह्नित किया। '):'')+(noWhere?L(noWhere+' closed without a reply or a place where the text changed.',noWhere+' बिना जवाब या बदली जगह लिखे बंद की गईं।'):''):L('No comments yet. Paste them all at once below, or add a row.','अभी कोई टिप्पणी नहीं। नीचे सब एक साथ paste करें, या एक पंक्ति जोड़ें।'))+'</p>';
+  h+='<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" onclick="cmtPasteOpen()" aria-controls="cmtPaste" aria-expanded="false">📋 '+L('Paste many comments','कई टिप्पणियाँ paste करें')+'</button>'+(rows.length?'<label class="desc" for="cmtFor" style="align-self:center">'+L('Response table for','जवाब की table किसके लिए')+'</label><select id="cmtFor"><option value="all">'+L('Everyone','सब')+'</option><option value="exam">'+L('The examiners','Examiners')+'</option><option value="journal">'+L('The journal (editor and reviewers)','Journal (editor और reviewers)')+'</option><option value="sup">'+L('My supervisor and committee','मेरे supervisor और committee')+'</option></select><button type="button" class="btn btn-purple btn-sm" onclick="cmtResponseDoc()">📄 '+L('Make the response table','जवाब की table बनाएँ')+'</button>':'')+'</div>'+
    '<div id="cmtPaste" hidden style="margin-top:6px"><label class="desc" for="cmtPasteT">'+L('Paste the comments. Numbered comments (1. 2. 3.) stay whole; otherwise each paragraph or line becomes one row.','टिप्पणियाँ paste करें। गिनी हुई टिप्पणियाँ (1. 2. 3.) पूरी रहती हैं; वरना हर paragraph या पंक्ति एक row बनती है।')+'</label><textarea id="cmtPasteT" rows="6" style="width:100%"></textarea>'+
    '<div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center"><label class="desc" for="cmtPasteFrom">'+L('From','किसकी')+'</label><select id="cmtPasteFrom"><option value=""></option>'+logDef('supervisor').cols.find(c=>c[0]==='from')[4].map(x=>'<option>'+escHTML(x)+'</option>').join('')+'</select><button type="button" class="btn btn-purple btn-sm" onclick="cmtPasteAdd()">'+L('Add as rows','पंक्तियों में जोड़ें')+'</button></div>'+
    '<p class="desc" style="margin:4px 0 0">'+L('The comments stay on this device. No AI reads them.','टिप्पणियाँ इसी device पर रहती हैं। कोई AI इन्हें नहीं पढ़ता।')+'</p></div>'+
    '<p class="desc" style="margin:6px 0 0">'+L('Examiners and reviewers mostly write to make the work better. A reply that says what you changed and where, comment by comment, is what they look for (Golding, 2017, p. 58).','Examiners और reviewers ज़्यादातर काम को बेहतर बनाने के लिए लिखते हैं। हर टिप्पणी पर आपने क्या बदला और कहाँ, यही वे देखते हैं (Golding, 2017, पृ. 58)।')+'</p>';
   return h}
-function cmtResponseDoc(){const hi=studyHi(),L=(en,h)=>hi?h:en,rows=logRows(studyGet(),'supervisor');if(!rows.length)return;
+function cmtResponseDoc(){const hi=studyHi(),L=(en,h)=>hi?h:en,who=(document.getElementById('cmtFor')||{}).value||'all',
+    keep={all:()=>true,exam:r=>/^Examiner/.test(r.from||''),journal:r=>/^(Editor|Reviewer)/.test(r.from||''),sup:r=>/^(Supervisor|Co-supervisor|Committee)$/.test(r.from||'')}[who]||(()=>true),
+    rows=logRows(studyGet(),'supervisor').filter(keep);if(!rows.length){showToast(L('No comments from them yet. Choose who each comment is from in the table.','अभी उनकी कोई टिप्पणी नहीं। Table में चुनें कि हर टिप्पणी किसकी है।'));return}
   const e=x=>escHTML(String(x==null?'':x)),groups={};rows.forEach(r=>{const k=r.from||L('Comments','टिप्पणियाँ');(groups[k]=groups[k]||[]).push(r)});
   let html='<h1>'+L('Response to comments','टिप्पणियों का जवाब')+'</h1><p>'+L('Each comment, what I changed and where. Page and section numbers refer to the revised version.','हर टिप्पणी, मैंने क्या बदला और कहाँ। Page और section संख्याएँ संशोधित version की हैं।')+'</p>';
   Object.keys(groups).forEach(g=>{html+='<h2>'+e(g)+'</h2><table><thead><tr><th>'+L('No.','क्र.')+'</th><th>'+L('Comment','टिप्पणी')+'</th><th>'+L('Response','जवाब')+'</th><th>'+L('Where changed','कहाँ बदला')+'</th></tr></thead><tbody>'+
-    groups[g].map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+e(r.c)+(r.sec?' <i>('+e(r.sec)+')</i>':'')+'</td><td>'+(String(r.reply||'').trim()?e(r.reply):'<span class="draft-ph">[ ]</span>')+'</td><td>'+(String(r.where||'').trim()?e(r.where):'<span class="draft-ph">[ ]</span>')+'</td></tr>').join('')+'</tbody></table>'});
+    groups[g].map((r,i)=>'<tr><td>'+(r.no||i+1)+'</td><td>'+e(r.c)+(r.sec?' <i>('+e(r.sec)+')</i>':'')+'</td><td>'+(String(r.reply||'').trim()?e(r.reply):'<span class="draft-ph">[ ]</span>')+'</td><td>'+(String(r.where||'').trim()?e(r.where):'<span class="draft-ph">[ ]</span>')+'</td></tr>').join('')+'</tbody></table>'});
   try{document.getElementById('subDlg').close()}catch(x){}try{apHomeHide()}catch(x){}try{if(window.matchMedia('(max-width:760px)').matches)calmPhGo('write')}catch(x){}
   docCreateWith(L('Response to comments','टिप्पणियों का जवाब')+' '+new Date().toISOString().slice(0,10),html);
   showToast(L('Made as a new document in this study. Fill each yellow [ ] before you send it.','इस study में नया document बना। भेजने से पहले हर पीली [ ] भरें।'))}
@@ -4778,7 +4802,7 @@ function logsDone(id,o){const L=k=>logRows(o,k);
     case'B3':return L('matrix').some(r=>String(r.paper||'').trim()&&String(r.finding||'').trim());
     case'D2':return L('recruit').some(r=>+r.done>0);
     case'D3':return L('clean').some(r=>r.step&&String(r.why||'').trim());
-    case'F3':{const s=L('supervisor');return s.length>0&&s.every(r=>r.st==='Done')}}
+    case'F3':{const s=L('supervisor');return s.length>0&&s.every(r=>r.st==='Done'&&(String(r.reply||'').trim()||String(r.where||'').trim()))}}
   return false}
 
 /* ============ Writing pieces inside the steps (build 2026.10.27d) ============
