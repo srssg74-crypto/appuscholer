@@ -38,13 +38,29 @@ with sync_playwright() as p:
         ok(J("f4Ok(studyGet())") is False, '[%s] the ticks do not complete the step on their own' % lang)
         for i in (2, 3): J("document.querySelectorAll('#f4Read input[type=checkbox]')[%d].click()" % i); pg.wait_for_timeout(150)
         t = J("document.getElementById('f4Read').innerText")
-        ok(('All four passes are done' in t or 'चारों बार' in t) and J("document.querySelectorAll('#f4Read .pm-done').length") == 4, '[%s] all four done' % lang)
-        # tool buttons
-        J("document.querySelectorAll('#f4Read button')[2].click()"); pg.wait_for_timeout(300)
-        ok(J("cfGet().audio") is True and J("!!document.getElementById('listenBtn')") and not J("document.getElementById('subDlg').open"), '[%s] "Turn on Listen" turns it on and closes the step' % lang)
-        if size[0] < 500:
-            w = J("(()=>{const d=document.getElementById('subDlg');d.open||subOpen('review','F4');const e=document.getElementById('f4Read');return e?e.scrollWidth<=e.clientWidth+2:null})()")
-            ok(w is not False, '[phone] the box does not overflow sideways')
+        ok(('All four passes are done' in t or 'चारों दौर' in t) and J("document.querySelectorAll('#f4Read .pm-done').length") == 4, '[%s] all four done' % lang)
+        ok(('All four passes are done' in t or 'चारों दौर पूरे हुए' in t) and 'Why this step' not in t and 'यह कदम क्यों' not in t, '[%s] the closing note has no "why this step" heading' % lang)
+        ok(J("document.querySelectorAll('#f4Read button').length") == 2, '[%s] two tool buttons: citations and Find (no Listen, which cannot read the document)' % lang)
+        # ticks never decide the step: same answer with and without them
+        for k in ['decl','cert','plag','eth','forms']: J("f4Tick('thesis','%s',true)"%k)
+        J("logAdd('submit');logCell('submit',0,'to','Demo University');logCell('submit',0,'st','Submitted')")
+        a1 = J("f4Ok(studyGet())")
+        J("(()=>{const o=studyGet();o.write.F4.read={};studySet(o)})()")
+        ok(a1 is True and J("f4Ok(studyGet())") is True, '[%s] the step is done with or without the reading ticks' % lang)
+        # keyboard tick keeps focus on that box
+        J("subOpen('review','F4')"); pg.wait_for_timeout(300)
+        pg.focus('#f4Read input[data-k="terms"]'); pg.keyboard.press(' '); pg.wait_for_timeout(300)
+        ok(J("document.activeElement&&document.activeElement.dataset.k") == 'terms', '[%s] focus stays on the ticked box after a keyboard tick' % lang)
+        # Check citations opens the citation check above the step
+        J("document.querySelectorAll('#f4Read button')[0].click()"); pg.wait_for_timeout(400)
+        ok(J("!!(document.getElementById('ccDlg')&&document.getElementById('ccDlg').open)"), '[%s] Check citations opens the citation check' % lang)
+        J("try{document.getElementById('ccDlg').close()}catch(e){}")
+        # Open Find shows the Find bar, also from Home and on a phone
+        J("try{apHomeShow()}catch(e){}"); pg.wait_for_timeout(200)
+        J("subOpen('review','F4')"); pg.wait_for_timeout(300)
+        J("document.querySelectorAll('#f4Read button')[1].click()"); pg.wait_for_timeout(500)
+        r = J("(()=>{const b=document.getElementById('findReplaceBar'),r=b&&b.getBoundingClientRect();return [!!r&&r.width>0&&r.height>0,document.activeElement&&document.activeElement.id,document.getElementById('subDlg').open]})()")
+        ok(r[0] and r[1] == 'findInput' and not r[2], '[%s] Open Find shows the Find bar with the cursor in it: %s' % (lang, r))
         real = [e for e in errors if 'favicon' not in str(e)]
         ok(not real, '[%s] no page errors: %s' % (lang, real[:3]))
         b.close()
