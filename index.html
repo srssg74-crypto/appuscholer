@@ -551,6 +551,7 @@ body.at-home main>.split-row,body.at-home main>.dock-tabs,body.at-home main>.too
 .hm-sub{color:var(--accent-ink);font-weight:700;font-size:14px}.hm-pos{color:var(--muted);font-size:13px;margin:2px 0 4px;overflow-wrap:anywhere}
 .hm-edit{background:none;border:0;color:var(--accent-ink);font-size:12px;text-decoration:underline;cursor:pointer;padding:0;margin-bottom:12px}
 .hm-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:13px;border-top:1px solid var(--line);padding-top:12px;color:var(--ink)}.hm-kv span{color:var(--muted)}.hm-kv a{color:var(--accent-ink);cursor:pointer}
+.hm-today{margin:14px 0 18px;border:1px solid var(--dashed);border-radius:12px;padding:10px 14px;background:var(--soft)}.hm-today h3{margin:0 0 6px;font-size:14px}.hm-td{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}.hm-td+.hm-td{border-top:1px solid var(--dashed)}.hm-td small{display:block;color:var(--muted,#6b7280);font-size:12px}.hm-td button{flex:none;min-height:44px}
 .hm-resume{margin-top:14px;background:var(--soft);border:1px solid var(--dashed);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink)}
 .hm-resume b{display:block;margin-bottom:2px;color:var(--accent-ink)}.hm-resume button{margin-top:8px;background:var(--purple-700);color:#fff;border:0;border-radius:18px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer}
 .hm-main h3{margin:0 0 4px;font:700 17px var(--font-display);color:var(--ink)}.hm-hint{color:var(--muted);font-size:13px;margin:0 0 14px}
@@ -21464,13 +21465,33 @@ function apHomeRender(){
    +'<button type="button" class="hm-edit" onclick="apMeEdit()">'+escHTML(ht('edit'))+'</button>'
    +'<div class="hm-kv"><span>'+escHTML(ht('working'))+'</span><div>'+escHTML(active?active.name:ht('noproj'))+'</div><span>'+escHTML(ht('stage'))+'</span><div>'+escHTML(stNow?((STAGES.indexOf(stNow)+1)+' · '+stageLabel(stNow)):'-')+'</div>'
    +'<span>'+escHTML(ht('docs'))+'</span><div>'+docs+' &nbsp;·&nbsp; '+escHTML(ht('sources'))+' '+src+'</div><span>'+escHTML(ht('lang'))+'</span><div><a onclick="toggleLang()">'+(lang==='hi'?'हिंदी · English':'English · हिंदी')+'</a></div></div>'+cards+'</div>'
-   +'<div class="hm-main">'+hero+(active?(function(){try{return hlHTML()}catch(e){return''}})():'')+'<h3>'+escHTML(ht('h_steps'))+'</h3><p class="hm-hint">'+escHTML(ht('p_steps'))+'</p><div class="hm-grid">'+STAGES.map(tile).join('')+'</div>'
+   +'<div class="hm-main">'+hero+apTodayCard()+(active?(function(){try{return hlHTML()}catch(e){return''}})():'')+'<h3>'+escHTML(ht('h_steps'))+'</h3><p class="hm-hint">'+escHTML(ht('p_steps'))+'</p><div class="hm-grid">'+STAGES.map(tile).join('')+'</div>'
    +'<h3>'+escHTML(ht('h_learn'))+'</h3><p class="hm-hint">'+escHTML(ht('p_learn'))+'</p><div class="hm-grid">'+lt('lec','lectures','lectures_d','apHomeLectures()')+lt('paper','paper','paper_d',"apGoTool('analyse')")+lt('words','words','words_d',"apGoTool('words')")+'</div>'
    +apHomeTrain()+fdHomeHTML()
    +'<div class="hm-foot"><button type="button" onclick="apGoTool(\'chat\')">'+escHTML(ht('ask'))+'</button>'+(apIsTrainee()?'':'<button type="button" id="hmTrecBtn" onclick="trOpen()">'+escHTML(ht('trec'))+'</button>')+'<button type="button" onclick="openProjectsDlg()">'+escHTML(ht('projects'))+'</button><button type="button" onclick="backupExport()">'+escHTML(ht('backup'))+'</button><button type="button" onclick="openSettings()">'+escHTML(ht('settings'))+'</button><button type="button" onclick="openHelp()">'+escHTML(ht('help'))+'</button></div></div>';
   try{apStageBarRender()}catch(e){}
 }
 /* Version 121 home hero: a greeting, the open project with its six-part progress bar, and one main button. */
+/* Version 165: a small "Today" card on Home, and the same places as long-press shortcuts on the installed icon (Android).
+   It reads only from this phone: the open document, the idea inbox and the day's reading. Nothing is sent anywhere. */
+function apTodayCard(){try{
+  const hi=getLang()==='hi',L=(en,x)=>hi?x:en,rows=[];
+  const cur=docsGetRaw().find(x=>x.id===docCurrentId());
+  if(cur&&typeof cur.body==='string'){const t=(new DOMParser().parseFromString(cur.body,'text/html').body.textContent||'').trim(),n=t?t.split(/\s+/).length:0;
+    if(n>0)rows.push('<div class="hm-td"><span><b>'+escHTML(cur.title||L('Your document','आपका document'))+'</b><small>'+n+' '+escHTML(L('words','शब्द'))+'</small></span><button type="button" onclick="apTodayGo(\'write\')">'+escHTML(L('Continue writing','लिखना जारी रखें'))+'</button></div>')}
+  const ni=ideasGet().length;
+  if(ni>0)rows.push('<div class="hm-td"><span><b>'+escHTML(L('Idea inbox','Idea inbox'))+'</b><small>'+ni+' '+escHTML(ni===1?L('idea waiting','विचार इंतज़ार में'):L('ideas waiting','विचार इंतज़ार में'))+'</small></span><button type="button" onclick="apTodayGo(\'idea\')">'+escHTML(L('Open','खोलें'))+'</button></div>');
+  if(!rows.length)return'';
+  return'<section class="hm-today" aria-label="'+escHTML(L('Today','आज'))+'"><h3>'+escHTML(L('Today','आज'))+'</h3>'+rows.join('')+'</section>'}catch(e){return''}}
+function apTodayGo(w){
+  if(w==='write'){apHomeHide();try{const id=docCurrentId();if(id)docSwitch(id)}catch(e){}return}
+  if(w==='idea'){ideaInboxOpen();return}
+  if(w==='stats'){apHomeHide();statsOpen();return}
+  if(w==='lectures'){apLibOpen()}}
+/* Hash links used by the shortcuts in manifest.webmanifest. */
+function shortcutHash(){const h=location.hash;if(!/^#(stats|write|lectures)$/.test(h))return;
+  history.replaceState(null,'',location.pathname+location.search);
+  const w=h.slice(1);setTimeout(()=>{try{apTodayGo(w)}catch(e){}},700)}
 function apHomeHero(active,lang){
   const hi=lang==='hi',L=(en,x)=>hi?x:en,hr=new Date().getHours();
   const greet=hr<12?L('Good morning','सुप्रभात'):hr<17?L('Good afternoon','नमस्ते'):L('Good evening','शुभ संध्या');
@@ -21665,8 +21686,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=164;
-const APP_BUILD='2026.12.24c';
+const APP_VERSION=165;
+const APP_BUILD='2026.12.24d';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -28088,7 +28109,7 @@ function citCheckCaptureHash(){
   citRender();
   try{citRefreshDoc()}catch(e){}
   citSetupBookmarklet();
-  citCheckCaptureHash();try{ideaInboxHash()}catch(e){}
+  citCheckCaptureHash();try{ideaInboxHash()}catch(e){}try{shortcutHash()}catch(e){}
   try{libToolsInit()}catch(e){}try{shareTargetCheck()}catch(e){}
   refreshProvUI();
   upd();
