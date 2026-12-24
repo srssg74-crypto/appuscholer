@@ -55,6 +55,13 @@ with sync_playwright() as p:
     n=J("shGapSentences(SH.papers.find(p=>p.id==='g4'),'next').map(h=>h.text)")
     ok(n and n[0].startswith('Future longitudinal studies'),'"Future longitudinal studies" is found')
     ok(J("shGapKind('Recommended dose')")=='' and J("shGapKind('Future plans')")=='','other column names are not taken for gap columns')
+    # abbreviations do not cut a sentence: "et al. (2019)" and "e.g." stay whole
+    P5=["Discussion. Smith et al. (2019) reported that a small sample was the main limitation of their trial. One limitation of our study is that some groups, e.g. Rural students, were few."]
+    J("(async()=>{await shPut({id:'g5',title:'Paper five',file:'e.pdf',size:9,added:'2026-12-24',pages:%s,total:1,notes:[],cells:{},sections:[]});await shRefresh();shRender()})()"%json.dumps(P5)); pg.wait_for_timeout(500)
+    r5=J("shGapSentences(SH.papers.find(p=>p.id==='g5'),'lim').map(h=>h.text)")
+    ok(any(x.startswith('Smith et al. (2019) reported') for x in r5),'"et al. (2019)" keeps the author with the sentence: %s'%r5)
+    ok(any(x.startswith('One limitation of our study') and x.endswith('were few.') for x in r5),'"e.g." does not cut the sentence')
+    ok(r5 and r5[0].startswith('One limitation of our study'),'the paper\'s own limitation ranks above the cited one')
     csv=J("(()=>{let out='';const o=window.pdDownload;window.pdDownload=(n,t)=>{out=t};shMatrixCsv();window.pdDownload=o;return out})()")
     ok('Limitations the authors report' in csv and '(p. 2)' in csv,'the columns and quotes go into the CSV')
     ok(J("shGapKind('Sample size')")=='' and J("shStatSuggest(SH.papers[0],'Limitations the authors report').length")==0,'statistic chips and gap chips stay apart')
