@@ -24011,7 +24011,7 @@ function shGapSentences(p,kind){const pages=Array.isArray(p&&p.pages)?p.pages:[]
   const re=kind==='lim'?SH_LIM_RE:SH_NEXT_RE,out=[],seen={};let stop=false;
   pages.forEach((tx,i)=>{if(stop)return;const n=i+1;if(rS&&n>rS)return;let t=String(tx||'');const tb=t.indexOf('\uE012');if(tb>=0)t=t.slice(0,tb);t=t.replace(/[\uE012-\uE014]/g,' ');
     if(i>=Math.floor(pages.length/2)||(rS&&n===rS)){const m=t.search(/\n\s*(?:\d+\.?\s*)?(references|reference list|bibliography|works cited|literature cited)\s*:?\s*\n/i);if(m>=0){t=t.slice(0,m);stop=true}}
-    t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+(?=[A-Z(])/).forEach(se=>{se=se.trim();if(se.length<30||se.length>420||!re.test(se))return;
+    t.replace(/\s+/g,' ').replace(/\b(et al|e\.g|i\.e|vs|cf|approx|Fig|Dr|Prof|Mr|Mrs|Ms|St)\./g,m=>m.replace(/\./g,'\uE020')).split(/(?<=[.!?])\s+(?=[A-Z(])/).forEach(se=>{se=se.replace(/\uE020/g,'.').trim();if(se.length<30||se.length>420||!re.test(se))return;
       if(/^(keywords?|table|figure|fig\.)\b/i.test(se))return;const k=se.toLowerCase().slice(0,80);if(seen[k])return;seen[k]=1;
       let sc=0;if(dS&&n>=dS)sc+=2;else if(!dS&&n>pages.length/2)sc+=1;if(/\b(this|our|the present|the current) (study|studies|research|sample|findings|results|trial|design)\b|\bwe\b/i.test(se))sc+=1;
       if(/et al\.|\(\s*[A-Z][^()]{1,60}\d{4}[a-z]?\s*\)|\[\d+(?:[,\u2013-]\s*\d+)*\]/.test(se))sc-=2;if(kind==='lim'&&/\b(completed|filled (?:in|out)|administered|were (?:asked|given))\b/i.test(se))sc-=2;
