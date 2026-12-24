@@ -2,7 +2,7 @@
    Same-origin files: network first, so a new upload reaches online students at once; the saved copy
    is used only when the network fails. Library and font files: saved copy first.
    AI providers, paper search and every other site are never touched. */
-const VER = 'appu-v290-2026.12.24i';
+const VER = 'appu-v291-2026.12.24j';
 const SHELL = ['./', './index.html', './form.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './logo.svg'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
@@ -12,6 +12,9 @@ const LIBS = [
   'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'
 ];
 const ASSETS = ["./assets/bg_class.webp", "./assets/face_raj_m0.webp", "./assets/face_raj_m1.webp", "./assets/face_raj_m2.webp", "./assets/face_raj_m3.webp", "./assets/face_raj_m4.webp", "./assets/face_raj_m5.webp", "./assets/face_raj_m6.webp", "./assets/ch_appu_explain.webp", "./assets/ch_appu_point.webp", "./assets/ch_appu_stand.webp", "./assets/ch_appu_talk.webp", "./assets/ch_appu_warn.webp", "./assets/ch_meera_explain.webp", "./assets/ch_meera_happy.webp", "./assets/ch_meera_point.webp", "./assets/ch_meera_stand.webp", "./assets/ch_meera_talk.webp", "./assets/ch_meera_think.webp", "./assets/ch_meera_warn.webp", "./assets/ch_raj_explain.webp", "./assets/ch_raj_happy.webp", "./assets/ch_raj_point.webp", "./assets/ch_raj_stand.webp", "./assets/ch_raj_talk.webp", "./assets/ch_raj_think.webp", "./assets/ch_raj_warn.webp", "./assets/ch_raj_write.webp", "./assets/face_appu_c.webp", "./assets/face_appu_o.webp", "./assets/face_meera_c.webp", "./assets/face_meera_o.webp", "./assets/face_raj_c.webp", "./assets/face_raj_o.webp", "./assets/pt_einstein.webp", "./assets/pt_kalam.webp", "./assets/pt_raman.webp"];
+// Version 171: recorded lecture voices (about 117 MB in all) live in their own cache, kept across releases,
+// so a student does not download every heard slide again after each upload. Only slides played are saved.
+const VOICE = 'appu-voice-1';
 const LIB_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
@@ -24,7 +27,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== VER && k.indexOf('appu-') === 0).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== VER && k !== VOICE && k.indexOf('appu-') === 0).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -37,7 +40,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res && res.ok) { const c = await caches.open(VER); c.put(req, res.clone()).catch(() => {}); }
+        if (res && res.ok) { const c = await caches.open(url.pathname.indexOf('/assets/voice/') >= 0 ? VOICE : VER); c.put(req, res.clone()).catch(() => {}); }
         return res;
       } catch (err) {
         const hit = await caches.match(req, { ignoreSearch: true });
