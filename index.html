@@ -16087,25 +16087,41 @@ function argKeyTerms(o){o=o||studyGet();const ds=o.design||{},d=o.idea||{},set=n
    A13: "see Chapter 5", "section 3.2" when this document has numbered headings of that chapter and not that one.
    Counted by code only where the items can be counted; nothing is flagged when the count is unclear. */
 const ARG_NUMW={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,'दो':2,'तीन':3,'चार':4,'पाँच':5,'पांच':5,'छह':6,'छः':6,'सात':7,'आठ':8,'नौ':9,'दस':10};
-const ARG_CNT=new RegExp('(?:^|[^A-Za-z\\u0900-\\u097F])(two|three|four|five|six|seven|eight|nine|ten|[2-9]|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस)\\s+(?:(?:main|major|key|specific|broad|important|distinct|separate|basic|research|मुख्य|प्रमुख|विशिष्ट)\\s+)?(reasons|factors|aims|objectives|questions|hypotheses|steps|stages|themes|ways|types|phases|components|dimensions|domains|parts|variables|groups|limitations|recommendations|approaches|levels|categories|features|principles|mechanisms|implications|contributions|strategies|goals|criteria|kinds|issues|points|कारण|कारक|उद्देश्य|प्रश्न|परिकल्पनाएँ|परिकल्पनाओं|चरण|तरीके|तरीक़े|प्रकार|भाग|आयाम|सीमाएँ|सुझाव|बिंदु|स्तर)(?![A-Za-z])','i');
-const ARG_ORD=[/^(?:first(?:ly)?\s*,|firstly\b|first of all\b|the first (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पहला|पहली|प्रथम)(?=[\s,।:])/i,/^(?:second(?:ly)?\s*,|secondly\b|second of all\b|the second (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:दूसरा|दूसरी|द्वितीय)(?=[\s,।:])/i,/^(?:third(?:ly)?\s*,|thirdly\b|third of all\b|the third (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:तीसरा|तीसरी|तृतीय)(?=[\s,।:])/i,/^(?:fourth(?:ly)?\s*,|fourthly\b|fourth of all\b|the fourth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:चौथा|चौथी)(?=[\s,।:])/i,/^(?:fifth(?:ly)?\s*,|fifthly\b|fifth of all\b|the fifth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पाँचवाँ|पाँचवीं)(?=[\s,।:])/i,/^(?:sixth(?:ly)?\s*,|sixthly\b|sixth of all\b|the sixth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:छठा|छठी)(?=[\s,।:])/i];
-const ARG_LASTW=/^(?:finally\s*,|lastly\b|finally\b|अंत में|आख़िर में|अंततः)/i;
-function argCountItems(s,b,nextBlocks){
-  // 1) numbered points inside the sentence and its paragraph: (1) (2) (3), (a) (b) (c), (i) (ii)
-  const rest=b.t.slice(Math.max(0,b.t.indexOf(s)));let m=rest.match(/\((?:\d|[a-h]|i{1,3}|iv|v|vi)\)/g);if(m&&m.length>=2)return m.length;
-  // 2) a list right after the paragraph
-  const nx=b.el&&b.el.nextElementSibling;if(nx&&/^(OL|UL)$/.test(nx.tagName)&&s===argSents(b.t).slice(-1)[0]&&/[:\u2014-]\s*$/.test(s))return nx.querySelectorAll(':scope>li').length;
-  // 3) a colon list in the same sentence: "...four factors: age, sex, sleep and diet."
-  const ci=s.indexOf(':');if(ci>=0&&ci>s.search(ARG_CNT)){let L=s.slice(ci+1).replace(/[.;]\s*$/,'');if(!/\([^)]*\d{4}/.test(L)&&L.length<260){const parts=L.split(/\s*(?:;|,|\band\b|\bor\b|और|तथा|एवं)\s*/).filter(x=>x.trim().length>1);if(parts.length>=2&&parts.every(x=>x.split(/\s+/).length<=9))return parts.length}}
-  // 4) First / Second / Third (and Finally) opening the sentences that follow, in this paragraph and the next few
+const ARG_CNT=new RegExp('(?:^|[^A-Za-z\\u0900-\\u097F\\d.,])(two|three|four|five|six|seven|eight|nine|ten|[2-9]|दो|तीन|चार|पाँच|पांच|छह|छः|सात|आठ|नौ|दस)\\s+(?:(?:main|major|key|specific|broad|important|distinct|separate|basic|research|मुख्य|प्रमुख|विशिष्ट)\\s+)?(reasons|factors|aims|objectives|questions|hypotheses|steps|stages|themes|ways|types|phases|components|dimensions|domains|parts|variables|groups|limitations|recommendations|approaches|levels|categories|features|principles|mechanisms|implications|contributions|strategies|goals|criteria|kinds|issues|points|कारण|कारक|उद्देश्य|प्रश्न|परिकल्पनाएँ|परिकल्पनाओं|चरण|तरीके|तरीक़े|प्रकार|भाग|आयाम|सीमाएँ|सुझाव|बिंदु|स्तर)(?![A-Za-z])','i');
+const ARG_ORD=[/^(?:first(?:ly)?\s*,|firstly\b|first of all\b|the first (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पहला|पहली(?!\s+(?:बार|दफ़ा|दफा))|प्रथम)(?=[\s,।:])/i,/^(?:second(?:ly)?\s*,|secondly\b|second of all\b|the second (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:दूसरा|दूसरी(?!\s+(?:ओर|तरफ़|तरफ|बार))|द्वितीय)(?=[\s,।:])/i,/^(?:third(?:ly)?\s*,|thirdly\b|third of all\b|the third (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:तीसरा|तीसरी(?!\s+(?:बार|ओर))|तृतीय)(?=[\s,।:])/i,/^(?:fourth(?:ly)?\s*,|fourthly\b|fourth of all\b|the fourth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:चौथा|चौथी)(?=[\s,।:])/i,/^(?:fifth(?:ly)?\s*,|fifthly\b|fifth of all\b|the fifth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:पाँचवाँ|पाँचवीं)(?=[\s,।:])/i,/^(?:sixth(?:ly)?\s*,|sixthly\b|sixth of all\b|the sixth (?:reason|factor|aim|objective|question|hypothesis|step|stage|theme|way|type|phase|component|dimension|domain|part|limitation|recommendation|approach|level|category|feature|principle|mechanism|implication|contribution|strategy|goal|criterion|issue|point)\b)|^(?:छठा|छठी)(?=[\s,।:])/i];
+const ARG_LASTW=/^(?:finally\s*,|lastly\b|finally\b|अंततः)/i;
+function argCountItems(s,b,nextBlocks){const at=s.search(ARG_CNT),tail=at>=0?s.slice(at):s;
+  // 1) numbered points in the promise sentence, after the promise, in sequence from 1, a or i; not χ2(2) or Figure 3(a)
+  const pts=[...tail.matchAll(/(?<![\w\u0900-\u097F)\]])\((\d|[a-h]|i{1,3}|iv|v|vi)\)/g)].map(m=>m[1]);
+  if(pts.length>=2){const seqs=[['1','2','3','4','5','6','7','8','9'],['a','b','c','d','e','f','g','h'],['i','ii','iii','iv','v','vi']];const q=seqs.find(x=>x[0]===pts[0]);
+    if(q&&pts.every((x,k)=>x===q[k]))return pts.length;return 0}
+  // 2) a list right after the paragraph, when the promise ends the paragraph with a colon or a dash
+  const nx=b.el&&b.el.nextElementSibling;if(nx&&/^(OL|UL)$/.test(nx.tagName)&&s===argSents(b.t).slice(-1)[0]&&/[:\u2014\u2013]\s*$/.test(s))return nx.querySelectorAll(':scope>li').length;
+  // 3) a colon list in the same sentence. Brackets are set aside; ";" splits first, else ","; "and"/"or" only before the last item.
+  //    If an item still holds "and" or "or", the count is unclear and nothing is said.
+  const ci=tail.indexOf(':');if(ci>=0){let L=tail.slice(ci+1).replace(/[.;\u0964]\s*$/,'').replace(/\([^()]*\)/g,'');
+    if(L.length<260&&!/\d{4}/.test(L)){let parts=/;/.test(L)?L.split(';'):L.split(',');parts=parts.map(x=>x.trim()).filter(Boolean);
+      if(parts.length){const last=parts.pop();if(parts.length&&/^(?:and|or|और|तथा|एवं|या)\s+/i.test(last))parts.push(last);else{const lm=last.split(/\s+(?:and|or|और|तथा|एवं|या)\s+/);if(lm.length===2)parts.push(lm[0],lm[1]);else parts.push(last)}}
+      parts=parts.map(x=>x.replace(/^(?:and|or|और|तथा|एवं|या)\s+/i,'').trim()).filter(x=>x.length>1);
+      if(parts.length>=2&&parts.every(x=>x.split(/\s+/).length<=9)&&!parts.some(x=>/\s(?:and|or|और|तथा|एवं|या)\s|\/|\band\/or\b/i.test(' '+x+' ')))return parts.length;if(parts.length>=2)return 0}}
+  // 4) First / Second / Third opening the sentences that follow; stops at a new promise or six sentences without the next one.
+  //    "Finally" counts only within three sentences of the last ordinal.
   const after=[],S=argSents(b.t),k=S.indexOf(s);S.slice(k+1).forEach(x=>after.push(x));
   for(const nb of nextBlocks){if(nb.h)break;argSents(nb.t).forEach(x=>after.push(x));if(after.length>40)break}
-  let n=0,fin=false;for(const x of after){const t=x.replace(/^[\s"'(]+/,'');if(n<ARG_ORD.length&&ARG_ORD[n].test(t)){n++;continue}if(n>=2&&ARG_LASTW.test(t)){fin=true;n++;break}}
+  let n=0,gap=0;for(const x of after){const t=x.replace(/^[\s"'(]+/,'');if(ARG_CNT.test(t))break;
+    if(n<ARG_ORD.length&&ARG_ORD[n].test(t)){n++;gap=0;continue}if(n>=2&&gap===0&&ARG_LASTW.test(t)){n++;break}gap++;if(gap>(n?3:6))break}
   return n>=2?n:0}
-function argSecNums(B){const ch=new Set(),sec=new Set();let chHeads=0;
-  B.forEach(b=>{if(!b.h)return;const t=b.t;let m=t.match(/^(?:chapter|अध्याय)\s+(\d+|[ivx]+)\b/i);if(m){const v=/^\d+$/.test(m[1])?+m[1]:({i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10})[m[1].toLowerCase()];if(v){ch.add(v);chHeads++}return}
-    m=t.match(/^(\d+(?:\.\d+){0,3})\.?\s+\S/);if(m){const parts=m[1].split('.');if(parts.length===1){ch.add(+parts[0]);chHeads++}else{sec.add(m[1]);ch.add(+parts[0])}}});
-  return{ch,sec,chHeads}}
+const ARG_ROM={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12},ARG_WNUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10};
+function argChNum(v){v=String(v||'').toLowerCase();return /^\d+$/.test(v)?+v:(ARG_ROM[v]||ARG_WNUM[v]||0)}
+function argSecNums(B){const ch=new Set(),sec=new Set();let chHeads=0,named=0,end=false;const num=[];
+  B.forEach(b=>{if(!b.h)return;const t=b.t;if(/\b(conclusions?|summary|references|bibliography)\b|निष्कर्ष|सारांश|संदर्भ/i.test(t))end=true;
+    let m=t.match(/^(?:chapter|अध्याय)\s*[-\u2013\u2014:.]?\s*(\d+|[ivxl]+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b/i);
+    if(m){const v=argChNum(m[1]);if(v){ch.add(v);chHeads++;named++}return}
+    m=t.match(/^(\d+(?:\.\d+){0,3})\.?\s+\S/);if(m)num.push({lv:b.lv,n:m[1]})});
+  // numbered headings count as chapters only at the highest level used for numbering, and only when no "Chapter" headings exist
+  const top=num.length?Math.min(...num.map(x=>x.lv)):0;
+  num.forEach(x=>{const parts=x.n.split('.');if(parts.length>1){sec.add(x.n);if(!named)ch.add(+parts[0])}else if(!named&&x.lv===top){ch.add(+parts[0]);chHeads++}});
+  return{ch,sec,chHeads,end,max:ch.size?Math.max(...ch):0}}
 function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design||{},type=ds.type||'',B=argBlocks(opts.root),R=[];
   const add=(id,el,q,det)=>{const m=ARG_MSG[id];R.push({id:id,kind:m[4],name:argL(m[0],m[1]),msg:argL(m[2],m[3]),q:String(q||'').slice(0,240),el:el,det:det||''})};
   const corr=['survey','correlational','qualitative','case-control','review','mixed'].indexOf(type)>=0||/cross|correl|survey/i.test(type),prepost=type==='pre-post';
@@ -16129,10 +16145,12 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
       // A12 the count does not match
       if(!cited[i]){const cm=s.match(ARG_CNT);if(cm){const want=ARG_NUMW[cm[1].toLowerCase()]||+cm[1];const bi=B.indexOf(b),got=argCountItems(s,b,B.slice(bi+1,bi+6));
         if(want&&got&&got!==want)add('A12',b.el,s,argL('Promised: '+want+'. Counted: '+got+'.','वादा: '+want+'। गिने गए: '+got+'।'))}}
-      // A13 points to a part that is not there
-      if(SN&&!cited[i]){const re=/\b(chapter|section|sec\.|§|अध्याय|खंड|खण्ड)\s*(\d+(?:\.\d+){0,3}|[ivx]+)\b/gi;let mm;while((mm=re.exec(s))){const w=mm[1].toLowerCase(),v=mm[2];
-          if(/^(?:chapter|अध्याय)$/.test(w)){const n=/^\d+$/.test(v)?+v:({i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10})[v.toLowerCase()];if(n&&SN.chHeads>=2&&!SN.ch.has(n)){add('A13',b.el,s,argL('This document has no Chapter '+n+'.','इस document में अध्याय '+n+' नहीं है।'));break}}
-          else if(v.indexOf('.')>0){const top=+v.split('.')[0];if(SN.ch.has(top)&&[...SN.sec].some(x=>x.split('.')[0]===String(top))&&!SN.sec.has(v)){add('A13',b.el,s,argL('This document has no section '+v+'.','इस document में section '+v+' नहीं है।'));break}}}}
+      // A13 points to a part that is not there (Act, ICD, DSM, guidelines and other documents are left alone)
+      if(!cited[i]&&!/\b(Act|ICD|DSM|guidelines?|manual|code|rules|regulations|handbook|textbook|book|report|policy|IPC|BNS|CrPC|Constitution)\b|अधिनियम|दिशानिर्देश|नियमावली/.test(s)){const re=/(?:^|[^\w\u0900-\u097F])(chapter|section|अध्याय|खंड|खण्ड)\s*[-\u2013]?\s*(\d+(?:\.\d+){0,3}|[ivxl]+|one|two|three|four|five|six|seven|eight|nine|ten)(?![\w\u0900-\u097F])(?!\.\d)(?!\s+of\b)/gi;let mm;const miss=[];
+          while((mm=re.exec(s))){const w=mm[1].toLowerCase(),v=mm[2];
+            if(/^(?:chapter|अध्याय)$/.test(w)){const n=argChNum(v);if(n&&SN.chHeads>=2&&!SN.ch.has(n)&&(n<SN.max||SN.end))miss.push(argL('Chapter '+n,'अध्याय '+n))}
+            else if(v.indexOf('.')>0){const top=+v.split('.')[0];if(SN.ch.has(top)&&[...SN.sec].some(x=>x.split('.')[0]===String(top))&&!SN.sec.has(v))miss.push(argL('section '+v,'section '+v))}}
+          if(miss.length)add('A13',b.el,s,argL('This document has no ','इस document में यह नहीं है: ')+[...new Set(miss)].join(', ')+argL('.','।'))}
     });
     // A2
     if(S.length>=3&&cited.every(Boolean)&&!ARG_LINK.test(b.t))add('A2',b.el,S[0]);
