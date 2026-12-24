@@ -21790,8 +21790,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=167;
-const APP_BUILD='2026.12.24f';
+const APP_VERSION=168;
+const APP_BUILD='2026.12.24g';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -23993,11 +23993,41 @@ async function shStatTake(id,i,j){const p=SH.papers.find(x=>x.id===id);if(!p)ret
   p.cells=p.cells||{};const add=h.text+' (p. '+h.page+')',cur=String(p.cells[c]||'').trim();if(cur.indexOf(add)>=0)return;p.cells[c]=cur?cur+'; '+add:add;await shPut(p);shRender()}
 function shStatChips(p,c,i){const s=shStatSuggest(p,c);if(!s.length)return'';
   return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The paper prints:</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;max-width:260px">'+s.slice(0,5).map((h,j)=>'<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" title="Add to the cell: '+escAttr(h.text)+' (page '+h.page+')" onclick="shStatTake(\''+jsq(p.id)+'\','+i+','+j+')">'+escHTML(h.text.length>34?h.text.slice(0,32)+'\u2026':h.text)+' <span style="color:var(--muted)">p.'+h.page+'</span></button>').join('')+(s.length>5?'<span style="font-size:12px;color:var(--muted)">+'+(s.length-5)+' more in the reader</span>':'')+'</div>'}
+/* Version 168: two matrix columns for the gap work: the limitations the authors report and what they say to study
+   next. Code finds candidate sentences in the paper's own text and offers them with their page; the student picks.
+   No AI. Idea from the gap-matrix video review of 23 Dec. */
+const SH_GAPCOLS=['Limitations the authors report','What they say to study next'];
+const SH_NOTSTATED='Not stated in the paper';
+function shGapKind(c){c=String(c||'');if(/limitation|weakness/i.test(c))return'lim';if(/study next|future|further research|next step|recommend/i.test(c))return'next';return''}
+const SH_LIM_RE=/\b(limitations?|limited by|weakness(?:es)?|should be interpreted with caution|interpreted cautiously|cannot be generali[sz]ed|generali[sz]ab(?:le|ility)|small sample|sample size was small|self-report(?:ed)? (?:measures?|data|questionnaires?)|cross-sectional (?:design|nature) (?:does not|did not|cannot|precludes?)|causal (?:inferences?|conclusions?) cannot)\b/i;
+const SH_NEXT_RE=/\b(future (?:research|studies|work|investigations?|trials?)|further (?:research|studies|work|investigation) (?:is|are|would be|will be) (?:needed|required|warranted|useful)|(?:should|could|need to) be (?:explored|examined|investigated|replicated|tested)|warrants? further|remains? to be (?:seen|established|explored|tested)|it would be (?:useful|valuable|interesting|worthwhile) to)\b/i;
+function shGapSentences(p,kind){const pages=Array.isArray(p&&p.pages)?p.pages:[];if(!pages.length)return[];
+  const key=p.id+':'+pages.length+':'+kind;SH.gapCache=SH.gapCache||{};if(SH.gapCache[key])return SH.gapCache[key];
+  const re=kind==='lim'?SH_LIM_RE:SH_NEXT_RE,out=[],seen={};let stop=false;
+  pages.forEach((tx,i)=>{if(stop)return;let t=String(tx||'');
+    // the reference list repeats other papers' titles; stop at its heading in the second half of the paper
+    if(i>=Math.floor(pages.length/2)){const m=t.search(/\n\s*(references|bibliography|works cited)\s*\n/i);if(m>=0){t=t.slice(0,m);stop=true}}
+    t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+(?=[A-Z(])/).forEach(se=>{se=se.trim();if(se.length<30||se.length>420||!re.test(se))return;
+      if(/^(keywords?|table|figure|fig\.)\b/i.test(se))return;const k=se.toLowerCase().slice(0,80);if(seen[k])return;seen[k]=1;out.push({text:se,page:i+1})})});
+  SH.gapCache[key]=out;return out}
+function shGapChips(p,c,i){const kind=shGapKind(c);if(!kind)return'';const cur=String((p.cells||{})[c]||'');
+  const notBtn='<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" aria-pressed="'+(cur===SH_NOTSTATED?'true':'false')+'" onclick="shGapNot(\''+jsq(p.id)+'\','+i+')">'+(cur===SH_NOTSTATED?'Marked: not stated':'Not stated in the paper')+'</button>';
+  if(!(p.pages&&p.pages.length))return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">No text for this paper yet; add its PDF to find the sentences.</div><div style="margin-top:2px">'+notBtn+'</div>';
+  const s=shGapSentences(p,kind);
+  if(!s.length)return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The app found no such sentence. Read the Discussion yourself before you mark it.</div><div style="margin-top:2px">'+notBtn+'</div>';
+  return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The paper says ('+s.length+'):</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:2px;max-width:320px">'+s.slice(0,4).map((h,j)=>'<button class="btn btn-ghost" style="padding:2px 6px;font-size:12px;text-align:left;white-space:normal;line-height:1.35" title="Add this sentence to the cell, with its page" onclick="shGapTake(\''+jsq(p.id)+'\','+i+','+j+')">'+escHTML(h.text.length>150?h.text.slice(0,148)+'\u2026':h.text)+' <span style="color:var(--muted)">p.'+h.page+'</span></button>').join('')+(s.length>4?'<span style="font-size:12px;color:var(--muted)">+'+(s.length-4)+' more in the reader</span>':'')+notBtn+'</div>'}
+async function shGapTake(id,i,j){const p=SH.papers.find(x=>x.id===id);if(!p)return;const c=shCols()[i],h=shGapSentences(p,shGapKind(c))[j];if(!h)return;
+  p.cells=p.cells||{};const add='"'+h.text+'" (p. '+h.page+')';let cur=String(p.cells[c]||'').trim();if(cur===SH_NOTSTATED)cur='';if(cur.indexOf(add)>=0)return;p.cells[c]=cur?cur+'\n'+add:add;await shPut(p);shRender()}
+async function shGapNot(id,i){const p=SH.papers.find(x=>x.id===id);if(!p)return;const c=shCols()[i];p.cells=p.cells||{};const cur=String(p.cells[c]||'').trim();
+  if(cur&&cur!==SH_NOTSTATED&&!confirm('Replace what is in this cell with "'+SH_NOTSTATED+'"?'))return;p.cells[c]=cur===SH_NOTSTATED?'':SH_NOTSTATED;await shPut(p);shRender()}
+function shGapCover(){const cols=shCols().filter(c=>shGapKind(c)),M=SH.papers.length;if(!cols.length||!M)return'';
+  return'<p style="font-size:13px;margin:6px 0 0;color:var(--muted)" id="shGapCover">'+cols.map(c=>{const n=SH.papers.filter(p=>String((p.cells||{})[c]||'').trim()).length;return escHTML(shGapKind(c)==='lim'?'Limitations':'What to study next')+' read in '+n+' of '+M+' papers'}).join(' · ')+'. A gap you find is a gap in these papers, not yet in the whole field.</p>'}
+function shGapColsAdd(){const c=shCols();SH_GAPCOLS.forEach(x=>{if(c.indexOf(x)<0)c.push(x)});LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
 function shMatrixRender(b){
   const cols=shCols();
   const head='<tr><th style="text-align:left;padding:4px">Paper</th>'+cols.map((c,i)=>'<th style="text-align:left;padding:4px">'+escHTML(c)+' <button class="btn btn-ghost" style="padding:0 6px" title="Remove column" onclick="shColDel('+i+')">×</button></th>').join('')+'</tr>';
-  const rows=SH.papers.map(p=>'<tr><td style="vertical-align:top;padding:4px;font-weight:700;min-width:140px">'+escHTML(p.title)+'</td>'+cols.map((c,i)=>'<td style="vertical-align:top;padding:4px"><textarea rows="3" style="width:100%;min-width:130px" onchange="shCell(\''+jsq(p.id)+'\','+i+',this.value)">'+escHTML((p.cells||{})[c]||'')+'</textarea>'+shStatChips(p,c,i)+'</td>').join('')+'</tr>').join('');
-  b.innerHTML='<p style="font-size:13.5px;margin:0 0 6px">One row per paper, one column per thing you compare. Fill it in from your reading. The cells are yours, not the AI\'s.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="shCol" placeholder="New column, for example: Sample size" style="flex:1"><button class="btn btn-ghost" onclick="shColAdd()">Add column</button><button class="btn btn-purple" onclick="shMatrixCsv()">Download as CSV</button><button class="btn btn-ghost" onclick="shMatrixPrint()">Print or save as PDF</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><button class="btn btn-ghost" onclick="readSheetPrint()">Print a blank reading sheet</button><label style="font-size:13px"><input type="checkbox" id="rsLogo" checked> Appuscholar logo on the sheet</label></div>'+(SH.papers.length?'<div style="overflow:auto;margin-top:8px"><table style="border-collapse:collapse;font-size:13px;width:100%">'+head+rows+'</table></div>':'<p style="font-size:13.5px">The shelf is empty.</p>');
+  const rows=SH.papers.map(p=>'<tr><td style="vertical-align:top;padding:4px;font-weight:700;min-width:140px">'+escHTML(p.title)+'</td>'+cols.map((c,i)=>'<td style="vertical-align:top;padding:4px"><textarea rows="3" style="width:100%;min-width:130px" onchange="shCell(\''+jsq(p.id)+'\','+i+',this.value)">'+escHTML((p.cells||{})[c]||'')+'</textarea>'+(shGapKind(c)?shGapChips(p,c,i):shStatChips(p,c,i))+'</td>').join('')+'</tr>').join('');
+  b.innerHTML='<p style="font-size:13.5px;margin:0 0 6px">One row per paper, one column per thing you compare. Fill it in from your reading. The cells are yours, not the AI\'s.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input type="text" id="shCol" placeholder="New column, for example: Sample size" style="flex:1"><button class="btn btn-ghost" onclick="shColAdd()">Add column</button>'+(SH_GAPCOLS.every(x=>cols.indexOf(x)>=0)?'':'<button class="btn btn-ghost" onclick="shGapColsAdd()">Add the two gap columns</button>')+'<button class="btn btn-purple" onclick="shMatrixCsv()">Download as CSV</button><button class="btn btn-ghost" onclick="shMatrixPrint()">Print or save as PDF</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><button class="btn btn-ghost" onclick="readSheetPrint()">Print a blank reading sheet</button><label style="font-size:13px"><input type="checkbox" id="rsLogo" checked> Appuscholar logo on the sheet</label></div>'+shGapCover()+(SH.papers.length?'<div style="overflow:auto;margin-top:8px"><table style="border-collapse:collapse;font-size:13px;width:100%">'+head+rows+'</table></div>':'<p style="font-size:13.5px">The shelf is empty.</p>');
 }
 function shColAdd(){const v=(document.getElementById('shCol').value||'').trim();if(!v)return;const c=shCols();if(c.indexOf(v)<0)c.push(v);LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
 function shColDel(i){const c=shCols();c.splice(i,1);LS.set('appu_shelf_cols',JSON.stringify(c));shRender()}
