@@ -23998,24 +23998,34 @@ function shStatChips(p,c,i){const s=shStatSuggest(p,c);if(!s.length)return'';
    No AI. Idea from the gap-matrix video review of 23 Dec. */
 const SH_GAPCOLS=['Limitations the authors report','What they say to study next'];
 const SH_NOTSTATED='Not stated in the paper';
-function shGapKind(c){c=String(c||'');if(/limitation|weakness/i.test(c))return'lim';if(/study next|future|further research|next step|recommend/i.test(c))return'next';return''}
-const SH_LIM_RE=/\b(limitations?|limited by|weakness(?:es)?|should be interpreted with caution|interpreted cautiously|cannot be generali[sz]ed|generali[sz]ab(?:le|ility)|small sample|sample size was small|self-report(?:ed)? (?:measures?|data|questionnaires?)|cross-sectional (?:design|nature) (?:does not|did not|cannot|precludes?)|causal (?:inferences?|conclusions?) cannot)\b/i;
-const SH_NEXT_RE=/\b(future (?:research|studies|work|investigations?|trials?)|further (?:research|studies|work|investigation) (?:is|are|would be|will be) (?:needed|required|warranted|useful)|(?:should|could|need to) be (?:explored|examined|investigated|replicated|tested)|warrants? further|remains? to be (?:seen|established|explored|tested)|it would be (?:useful|valuable|interesting|worthwhile) to)\b/i;
+function shGapKind(c){c=String(c||'').trim();if(c===SH_GAPCOLS[0]||/\blimitations?\b|\bweakness/i.test(c))return'lim';if(c===SH_GAPCOLS[1]||/study next|future (?:research|studies|work)|further (?:research|studies)/i.test(c))return'next';return''}
+const SH_LIM_RE=/\b(limitations?|limited by|shortcomings?|drawbacks?|weakness(?:es)?|should be interpreted with caution|interpreted cautiously|(?:cannot|may not|might not|do not) (?:be )?generali[sz](?:e|ed)|generali[sz]ab(?:le|ility)|small sample|sample size was (?:small|modest|limited)|convenience sample|(?:may|might) not be representative|lack(?:ed)? (?:of )?a control group|self-report(?:ed)? (?:measures?|data|questionnaires?)|cross-sectional (?:design|nature) (?:does not|did not|cannot|precludes?)|causal (?:inferences?|conclusions?) cannot)\b/i;
+const SH_NEXT_RE=/\b(future (?:\w+ ){0,2}(?:research|studies|work|investigations?|trials?)|further (?:\w+ ){0,2}(?:research|studies|work|investigation)|more (?:\w+ ){0,1}(?:research|studies) (?:is|are) (?:needed|required|warranted)|(?:should|could|need to) be (?:explored|examined|investigated|replicated|tested)|warrants? further|remains? to be (?:seen|established|explored|tested)|it would be (?:useful|valuable|interesting|worthwhile) to)\b/i;
+/* Sentences are ranked so the authors' own Discussion lines come first: on a Discussion or Conclusion page, about
+   "this study" or "we", and not about cited work. Methods wording such as "completed self-report questionnaires"
+   scores low. */
 function shGapSentences(p,kind){const pages=Array.isArray(p&&p.pages)?p.pages:[];if(!pages.length)return[];
-  const key=p.id+':'+pages.length+':'+kind;SH.gapCache=SH.gapCache||{};if(SH.gapCache[key])return SH.gapCache[key];
+  const tot=pages.reduce((a,t)=>a+String(t||'').length,0),key=p.id+':'+pages.length+':'+tot+':'+kind;SH.gapCache=SH.gapCache||{};if(SH.gapCache[key])return SH.gapCache[key];
+  const sec=Array.isArray(p.sections)?p.sections:[],pg=k=>{const x=sec.find(z=>z.kind===k);return x&&x.page?x.page:0};
+  const dS=pg('discussion')||pg('conclusion'),rS=pg('references');
   const re=kind==='lim'?SH_LIM_RE:SH_NEXT_RE,out=[],seen={};let stop=false;
-  pages.forEach((tx,i)=>{if(stop)return;let t=String(tx||'');
-    // the reference list repeats other papers' titles; stop at its heading in the second half of the paper
-    if(i>=Math.floor(pages.length/2)){const m=t.search(/\n\s*(references|bibliography|works cited)\s*\n/i);if(m>=0){t=t.slice(0,m);stop=true}}
+  pages.forEach((tx,i)=>{if(stop)return;const n=i+1;if(rS&&n>rS)return;let t=String(tx||'');const tb=t.indexOf('\uE012');if(tb>=0)t=t.slice(0,tb);t=t.replace(/[\uE012-\uE014]/g,' ');
+    if(i>=Math.floor(pages.length/2)||(rS&&n===rS)){const m=t.search(/\n\s*(?:\d+\.?\s*)?(references|reference list|bibliography|works cited|literature cited)\s*:?\s*\n/i);if(m>=0){t=t.slice(0,m);stop=true}}
     t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+(?=[A-Z(])/).forEach(se=>{se=se.trim();if(se.length<30||se.length>420||!re.test(se))return;
-      if(/^(keywords?|table|figure|fig\.)\b/i.test(se))return;const k=se.toLowerCase().slice(0,80);if(seen[k])return;seen[k]=1;out.push({text:se,page:i+1})})});
-  SH.gapCache[key]=out;return out}
+      if(/^(keywords?|table|figure|fig\.)\b/i.test(se))return;const k=se.toLowerCase().slice(0,80);if(seen[k])return;seen[k]=1;
+      let sc=0;if(dS&&n>=dS)sc+=2;else if(!dS&&n>pages.length/2)sc+=1;if(/\b(this|our|the present|the current) (study|studies|research|sample|findings|results|trial|design)\b|\bwe\b/i.test(se))sc+=1;
+      if(/et al\.|\(\s*[A-Z][^()]{1,60}\d{4}[a-z]?\s*\)|\[\d+(?:[,\u2013-]\s*\d+)*\]/.test(se))sc-=2;if(kind==='lim'&&/\b(completed|filled (?:in|out)|administered|were (?:asked|given))\b/i.test(se))sc-=2;
+      out.push({text:se,page:n,sc:sc})})});
+  out.sort((a,b)=>b.sc-a.sc||a.page-b.page);SH.gapCache[key]=out;return out}
 function shGapChips(p,c,i){const kind=shGapKind(c);if(!kind)return'';const cur=String((p.cells||{})[c]||'');
-  const notBtn='<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" aria-pressed="'+(cur===SH_NOTSTATED?'true':'false')+'" onclick="shGapNot(\''+jsq(p.id)+'\','+i+')">'+(cur===SH_NOTSTATED?'Marked: not stated':'Not stated in the paper')+'</button>';
+  const notBtn='<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" aria-pressed="'+(cur===SH_NOTSTATED?'true':'false')+'" onclick="shGapNot(\''+jsq(p.id)+'\','+i+')">'+SH_NOTSTATED+'</button>';
   if(!(p.pages&&p.pages.length))return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">No text for this paper yet; add its PDF to find the sentences.</div><div style="margin-top:2px">'+notBtn+'</div>';
   const s=shGapSentences(p,kind);
   if(!s.length)return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The app found no such sentence. Read the Discussion yourself before you mark it.</div><div style="margin-top:2px">'+notBtn+'</div>';
-  return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The paper says ('+s.length+'):</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:2px;max-width:320px">'+s.slice(0,4).map((h,j)=>'<button class="btn btn-ghost" style="padding:2px 6px;font-size:12px;text-align:left;white-space:normal;line-height:1.35" title="Add this sentence to the cell, with its page" onclick="shGapTake(\''+jsq(p.id)+'\','+i+','+j+')">'+escHTML(h.text.length>150?h.text.slice(0,148)+'\u2026':h.text)+' <span style="color:var(--muted)">p.'+h.page+'</span></button>').join('')+(s.length>4?'<span style="font-size:12px;color:var(--muted)">+'+(s.length-4)+' more in the reader</span>':'')+notBtn+'</div>'}
+  SH.gapAll=SH.gapAll||{};const ak=p.id+'|'+kind,all=!!SH.gapAll[ak],show=all?s:s.slice(0,4);
+  return'<div style="margin-top:3px;font-size:12px;color:var(--muted)">The paper says ('+s.length+'), Discussion first:</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:2px;max-width:320px">'+show.map((h,j)=>'<button class="btn btn-ghost" style="padding:2px 6px;font-size:12px;text-align:left;white-space:normal;line-height:1.35" title="Add this sentence to the cell, with its page" onclick="shGapTake(\''+jsq(p.id)+'\','+i+','+j+')">'+escHTML(h.text.length>150?h.text.slice(0,148)+'\u2026':h.text)+' <span style="color:var(--muted)">p.'+h.page+'</span></button>').join('')+
+   (s.length>4?'<button class="btn btn-ghost" style="padding:1px 6px;font-size:12px" aria-expanded="'+(all?'true':'false')+'" onclick="shGapAllToggle(\''+jsq(ak)+'\')">'+(all?'Show fewer':'Show all '+s.length)+'</button>':'')+notBtn+'</div>'}
+function shGapAllToggle(k){SH.gapAll=SH.gapAll||{};SH.gapAll[k]=!SH.gapAll[k];shRender()}
 async function shGapTake(id,i,j){const p=SH.papers.find(x=>x.id===id);if(!p)return;const c=shCols()[i],h=shGapSentences(p,shGapKind(c))[j];if(!h)return;
   p.cells=p.cells||{};const add='"'+h.text+'" (p. '+h.page+')';let cur=String(p.cells[c]||'').trim();if(cur===SH_NOTSTATED)cur='';if(cur.indexOf(add)>=0)return;p.cells[c]=cur?cur+'\n'+add:add;await shPut(p);shRender()}
 async function shGapNot(id,i){const p=SH.papers.find(x=>x.id===id);if(!p)return;const c=shCols()[i];p.cells=p.cells||{};const cur=String(p.cells[c]||'').trim();
