@@ -46,7 +46,9 @@ with sync_playwright() as p:
     J("subOpen('review','F3');logAdd('supervisor');logCell('supervisor',0,'c','Add the response rate to the abstract')")
     ok(J("subState('F3').s")!='dn','open supervisor comment keeps F3 open')
     J("logCell('supervisor',0,'st','Done')")
-    ok(J("subState('F3').s")=='dn','all comments closed: F3 done')
+    ok(J("subState('F3').s")!='dn','closed with no reply or place: F3 not yet done (183)')
+    J("logCell('supervisor',0,'where','Abstract, line 4')")
+    ok(J("subState('F3').s")=='dn','all comments closed with a place: F3 done')
     J("logDel('supervisor',0)")
     ok(J("logRows(studyGet(),'supervisor').length")==0,'row can be removed')
     # CSV
