@@ -1508,7 +1508,7 @@ body.ol-tint-on #editor h2[data-tint="5"],body.ol-tint-on #editor h3[data-tint="
 .mp-tools select{font:inherit;font-size:12.5px;border:1px solid #D9D4C8;border-radius:6px}
 .mp-sw{display:flex;gap:4px;margin:4px 0 6px}.mp-pill{border:1px solid #D9D4C8;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:30px}
 .mp-pill.on{background:#EDF2F8;border-color:#2E5B8A;color:#2E5B8A}
-#skDlg .sk-h{font-weight:700;margin:14px 0 4px}#skDlg .sk-h1{font-size:17px}#skDlg .sk-h3{font-weight:600;font-size:13px}#skDlg .sk-p{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid #D9D4C7;border-radius:0;padding:6px 10px;margin:8px 0;font:inherit;color:inherit;cursor:pointer;min-height:44px;overflow-wrap:anywhere}#skDlg .sk-p span{display:block}#skDlg .sk-z{margin-top:4px;opacity:.85}.sk-flash{background:#FDF0D5}
+#skDlg .sk-note{font-size:13px;margin:2px 0 6px;padding:5px 10px;background:#FDF0D5;color:#5A3D05;border-radius:8px}#skDlg .sk-h{font-weight:700;margin:14px 0 4px}#skDlg .sk-h1{font-size:17px}#skDlg .sk-h3{font-weight:600;font-size:13px}#skDlg .sk-p{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid #D9D4C7;border-radius:0;padding:6px 10px;margin:8px 0;font:inherit;color:inherit;cursor:pointer;min-height:44px;overflow-wrap:anywhere}#skDlg .sk-p span{display:block}#skDlg .sk-z{margin-top:4px;opacity:.85}.sk-flash{background:#FDF0D5}
 .mp-th{margin:2px 0 8px;padding:8px 10px;border:1px solid #EEEAE1;border-radius:10px;font-size:13px}.mp-th ul{margin:4px 0;padding-left:18px;overflow-wrap:anywhere}.mp-thin{display:block;width:100%;box-sizing:border-box;min-height:36px;padding:6px 8px;border:1px solid #d6d3cc;border-radius:8px;font:inherit;background:var(--card,#fff);color:inherit}
 .mp-row{border-bottom:1px solid #EEEAE1;padding:4px 0}.mp-top{display:flex;align-items:flex-start;gap:4px}
 .mp-name{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;font-size:13px;padding:4px;border-radius:6px;cursor:pointer;color:inherit}
@@ -16175,12 +16175,23 @@ let ARG_LAST=[];
 /* Version 178: skeleton view. First and last sentence of every paragraph, to read the argument on its own. Shown in a box;
    the document is never changed and nothing is scored. */
 function skItems(root){return argBlocks(root).filter(b=>b.h||(b.el.tagName==='P'&&!b.el.closest('table,figure'))).map(b=>{if(b.h)return{h:true,lv:b.lv,t:b.t,el:b.el};const S=argSents(b.t);return{h:false,a:S[0]||'',z:S.length>1?S[S.length-1]:'',n:S.length,el:b.el}}).filter(x=>x.h||x.a)}
+/* Version 180: chapter signposts (idea: Golding 2017, p. 54). A rough phrase check in the skeleton view; the student writes. */
+const SK_SELF=/\b(this|the present)\s+(chapter|section)\b|इस\s+(अध्याय|chapter)|(यह|प्रस्तुत)\s+(अध्याय|chapter)/i;
+const SK_NEXT=/\b(next|following|subsequent)\s+(chapter|section)\b|\bchapter\s+(\d+|two|three|four|five|six|seven)\b|(अगले|अगला|आगामी)\s+(अध्याय|chapter)|अध्याय\s+[\d०-९]/i;
+const SK_SKIP=/^(\d+[.)]?\s*)?(abstract|acknowledge?ments?|declaration|certificate|appendix|appendices|annexure|contents|list of|सार|सारांश|आभार|घोषणा|परिशिष्ट|अनुक्रम)/i;
+function skSigns(items){const ch=[],out={};let c=null;
+  items.forEach((x,i)=>{if(x.h){if(x.lv===1){c=SK_SKIP.test(x.t)?null:{i:i,p:[]};if(c)ch.push(c)}}else if(c)c.p.push(x.el.textContent.replace(/\s+/g,' '))});
+  const real=ch.filter(x=>x.p.length>=3);
+  real.forEach(x=>{const n=[];if(!SK_SELF.test(x.p[0]))n.push('open');if(x!==ch[ch.length-1]&&!SK_NEXT.test(x.p[x.p.length-1]))n.push('close');if(n.length)out[x.i]=n});
+  return out}
 let SK_EL=[];
 function skOpen(){const hi=studyHi(),L=(a,b)=>hi?b:a,d=document.getElementById('skDlg'),items=skItems();SK_EL=items.map(x=>x.el);
-  const paras=items.filter(x=>!x.h).length;
+  const paras=items.filter(x=>!x.h).length,signs=skSigns(items);
+  const note=i=>(signs[i]||[]).map(k=>'<p class="sk-note">'+(k==='open'?L('Look at this: the first paragraph does not seem to say what this chapter does.','इसे देखिए: पहले paragraph में यह लिखा नहीं दिखता कि यह अध्याय क्या करता है।')
+    :L('Look at this: the last paragraph does not seem to say what comes next.','इसे देखिए: आख़िरी paragraph में यह लिखा नहीं दिखता कि आगे क्या आएगा।'))+'</p>').join('');
   d.innerHTML='<div class="spd-head"><h3 id="skH">'+L('Skeleton view','ढाँचा देखें')+'</h3><button type="button" class="spd-x" aria-label="'+L('Close','बंद करें')+'" onclick="document.getElementById(\'skDlg\').close()">×</button></div>'+
    '<div class="spd-body"><p class="desc">'+L('Only the first and last sentence of each paragraph. Read them in order. Do they tell your argument on their own? Tap a paragraph to go to it. Your document is not changed.','हर paragraph का सिर्फ़ पहला और आख़िरी वाक्य। क्रम से पढ़िए। क्या इतने से ही आपका तर्क समझ आता है? किसी paragraph पर जाने के लिए उसे दबाइए। आपका document नहीं बदलता।')+'</p>'+
-   (paras?items.map((x,i)=>x.h?'<div class="sk-h sk-h'+Math.min(x.lv,3)+'">'+escHTML(x.t)+'</div>':'<button type="button" class="sk-p" onclick="skGo('+i+')"><span>'+escHTML(x.a)+'</span>'+(x.z?'<span class="sk-z">'+(x.n>2?'<i>… </i>':'')+escHTML(x.z)+'</span>':'')+'</button>').join('')
+   (paras?items.map((x,i)=>x.h?'<div class="sk-h sk-h'+Math.min(x.lv,3)+'">'+escHTML(x.t)+'</div>'+note(i):'<button type="button" class="sk-p" onclick="skGo('+i+')"><span>'+escHTML(x.a)+'</span>'+(x.z?'<span class="sk-z">'+(x.n>2?'<i>… </i>':'')+escHTML(x.z)+'</span>':'')+'</button>').join('')
      :'<p>'+L('No paragraphs yet. Write first, then look.','अभी कोई paragraph नहीं है। पहले लिखिए, फिर देखिए।')+'</p>')+'</div>';
   d.showModal()}
 function skGo(i){const el=SK_EL[i];document.getElementById('skDlg').close();if(!el||!el.isConnected)return;try{if(window.matchMedia('(max-width:760px)').matches)calmPhGo('write')}catch(e){}
@@ -21927,8 +21938,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=179;
-const APP_BUILD='2026.12.24r';
+const APP_VERSION=180;
+const APP_BUILD='2026.12.24s';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
