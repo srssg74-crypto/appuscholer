@@ -21954,8 +21954,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=181;
-const APP_BUILD='2026.12.24t';
+const APP_VERSION=182;
+const APP_BUILD='2026.12.24u';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -27667,7 +27667,17 @@ function mpSetTab(t){LS.set('appu_ol_tab',t==='papers'?'papers':'outline');bbOut
 function mpHi(){try{return studyHi()}catch(e){return false}}
 function mpL(en,hi){return mpHi()?hi:en}
 function mpInList(d){const st=d&&d.scr&&d.scr.st;return st!=='excluded'}
-function mpItems(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&(MP_TOREAD?d.scr&&d.scr.st==='toread':!(d.scr&&d.scr.st==='toread')))}
+/* Version 182: a shelf for papers that are interesting but not for this study (idea: Golding 2017, p. 55). A shelved paper
+   stays in the library and in citations; it only leaves the working list and its counts. */
+let MP_SHELF=false;
+function mpShelve(cid,v){mpPaperSave(cid,{mp_shelf:!!v});if(MP_OPEN===cid)MP_OPEN=null;bbOutlineRender();
+  showToast(v?mpL('Moved to the shelf, at the foot of My papers.','Shelf पर रख दिया, मेरे papers के नीचे।'):mpL('Back in your papers.','वापस आपके papers में।'))}
+function mpShelfHTML(){const a=citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&d.mp_shelf);if(!a.length)return'';
+  return'<details class="mp-watch mp-shelf"'+(MP_SHELF?' open':'')+' ontoggle="MP_SHELF=this.open"><summary>'+mpL('Interesting, but not for this study','दिलचस्प, पर इस study के लिए नहीं')+' ('+a.length+')</summary>'+
+   a.map(d=>'<div class="mp-new" data-cid="'+escAttr(d.cid)+'"><b>'+escHTML(mpWho(d))+(d.year?' ('+escHTML(String(d.year))+')':'')+'</b> <span class="desc">'+escHTML(String(d.title||'').slice(0,90))+'</span> '+
+    '<button type="button" class="btn btn-ghost btn-sm" onclick="mpOpenLink(\''+jsq(d.cid)+'\')">'+mpL('Open','खोलें')+'</button> '+
+    '<button type="button" class="btn btn-ghost btn-sm" onclick="mpShelve(\''+jsq(d.cid)+'\',false)">'+mpL('Bring back','वापस लाएँ')+'</button></div>').join('')+'</details>'}
+function mpItems(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!d.mp_shelf&&(MP_TOREAD?d.scr&&d.scr.st==='toread':!(d.scr&&d.scr.st==='toread')))}
 /* Which chapters cite each source: walk the document once, counting level-1 headings as chapters. */
 function mpChapters(){const out={},names=[];let c=-1;
   if(typeof editor==='undefined'||!editor)return{map:out,names};
@@ -27694,12 +27704,12 @@ function mpThNames(v){const seen={},out=[];String(v||'').split(/[;\n]+/).forEach
 function mpThCount(items){const m=new Map();let noted=0,none=0;items.forEach(d=>{const all=mpThNames(d.mp_theory);if(!all.length)return;noted++;const t=all.filter(n=>MP_TH_NONE.indexOf(n.toLowerCase())<0);if(!t.length){none++;return}
   t.forEach(n=>{const k=n.toLowerCase(),r=m.get(k)||{name:n,n:0};r.n++;m.set(k,r)})});
   return{noted,none,total:items.length,list:[...m.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}}
-function mpThInc(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!(d.scr&&d.scr.st==='toread'))}
+function mpThInc(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!d.mp_shelf&&!(d.scr&&d.scr.st==='toread'))}
 function mpThSum(){const c=mpThCount(mpThInc());if(!c.noted)return'';
   return'<div class="mp-th"><b>'+mpL('Theories your papers used','आपके papers में इस्तेमाल हुई theories')+'</b>'+
    (c.list.length?'<ul>'+c.list.map(r=>'<li>'+escHTML(r.name)+': '+mpL(r.n+' of '+c.total+(c.total===1?' paper':' papers'),c.total+' में से '+r.n+' paper')+'</li>').join('')+'</ul>':'')+
    '<div class="desc">'+mpL('Theory noted for '+c.noted+' of '+c.total+'.'+(c.none?' Authors name no theory in '+c.none+'.':'')+' A theory that keeps coming up is a lead. Check that it fits your own question.','कुल '+c.total+' में से '+c.noted+' papers की theory लिखी गई है।'+(c.none?' '+c.none+' में लेखकों ने कोई theory नहीं बताई।':'')+' बार-बार दिखने वाली theory सिर्फ़ एक सुराग है। देखिए कि वह आपके सवाल पर ठीक बैठती है या नहीं।')+'</div></div>'}
-function mpThOpts(){const names=mpThCount(citGetLib().filter(d=>d&&d.cid&&mpInList(d))).list.map(r=>r.name);
+function mpThOpts(){const names=mpThCount(citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!d.mp_shelf)).list.map(r=>r.name);
   try{const t=((designGet('x')||{}).th)||{};if(t.name&&!t.none&&!names.some(n=>n.toLowerCase()===String(t.name).trim().toLowerCase()))names.push(String(t.name).trim())}catch(e){}
   return names.map(n=>'<option value="'+escAttr(n)+'"></option>').join('')}
 const _mpThT={};
@@ -27723,7 +27733,8 @@ function mpRowHTML(d,ch,names){const hi=mpHi(),set=ch[d.cid],cited=set&&set.size
    '<span class="mp-dots">'+(cited?dots:'<span class="mp-none">'+mpL('not cited yet','अभी cite नहीं')+'</span>')+(d.mp_read?' <span class="mp-readmark" title="'+escAttr(mpL('You marked this as read','आपने इसे पढ़ा हुआ mark किया'))+'">✓</span>':'')+'</span></div>';
   if(open){h+='<div class="mp-body">'+
     '<div class="mp-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="mpOpenLink(\''+jsq(d.cid)+'\')">'+mpL('Open the paper','Paper खोलें')+'</button>'+
-    '<button type="button" class="btn btn-purple btn-sm" onmousedown="event.preventDefault()" onclick="mpCite(\''+jsq(d.cid)+'\')"'+(d.mp_read?'':' aria-disabled="true"')+'>'+mpL('Cite at cursor','Cursor पर cite करें')+'</button></div>'+
+    '<button type="button" class="btn btn-purple btn-sm" onmousedown="event.preventDefault()" onclick="mpCite(\''+jsq(d.cid)+'\')"'+(d.mp_read?'':' aria-disabled="true"')+'>'+mpL('Cite at cursor','Cursor पर cite करें')+'</button>'+
+    '<button type="button" class="btn btn-ghost btn-sm mp-park" onclick="mpShelve(\''+jsq(d.cid)+'\',true)">'+mpL('Not for this study','इस study के लिए नहीं')+'</button></div>'+
     '<label class="mp-chk"><input type="checkbox" '+(d.mp_read?'checked ':'')+'onchange="mpMarkRead(\''+jsq(d.cid)+'\',this.checked)"> '+mpL('I have read it','मैंने पढ़ लिया')+'</label>'+
     '<label class="mp-lab">'+mpL('For my question this paper','मेरे प्रश्न के लिए यह paper')+' <select onchange="mpAgree(\''+jsq(d.cid)+'\',this.value)">'+MP_AGREE.map(a=>'<option value="'+a[0]+'"'+((d.mp_agree||'')===a[0]?' selected':'')+'>'+escHTML(hi?a[2]:a[1])+'</option>').join('')+'</select></label>'+
     '<label class="mp-lab">'+mpL('Theory this paper used','इस paper में कौन-सी theory ली गई')+'<input type="text" class="mp-thin" list="mpThOpts" value="'+escAttr(d.mp_theory||'')+'" placeholder="'+escAttr(mpL('Name it, or write None','नाम लिखिए, न हो तो None'))+'" oninput="mpTheory(\''+jsq(d.cid)+'\',this.value)" onchange="mpTheory(\''+jsq(d.cid)+'\',this.value,true)"></label>'+
@@ -27737,20 +27748,21 @@ function mpSorted(items,ch){const a=items.slice();
   else a.sort((x,y)=>mpWho(x).localeCompare(mpWho(y)));return a}
 function mpFilter(items){if(!MP_Q)return items;return items.filter(d=>(String(d.author||'')+' '+(d.year||'')+' '+(d.title||'')+' '+(d.mp_note||'')+' '+(d.mp_theory||'')).toLowerCase().indexOf(MP_Q)>=0)}
 function mpListOnly(){const box=document.getElementById('mpList');if(!box)return;const {map,names}=mpChapters();const items=mpSorted(mpFilter(mpItems()),map);
-  box.innerHTML=items.length?items.map(d=>mpRowHTML(d,map,names)).join(''):'<p class="desc">'+(MP_Q?mpL('No paper matches.','कोई paper नहीं मिला।'):MP_TOREAD?mpL('Nothing marked "to read".','"पढ़ना है" में कुछ नहीं।'):mpL('No papers yet. Add papers from Research (search), or from the citation tool.','अभी कोई paper नहीं। Research (search) से या citation tool से papers जोड़ें।'))+'</p>'}
+  box.innerHTML=items.length?items.map(d=>mpRowHTML(d,map,names)).join(''):'<p class="desc">'+(MP_Q?mpL('No paper matches.','कोई paper नहीं मिला।'):citGetLib().some(d=>d&&d.cid&&mpInList(d)&&d.mp_shelf&&!!(d.scr&&d.scr.st==='toread')===MP_TOREAD)?mpL('Your papers here are on the shelf below.','यहाँ के papers नीचे shelf पर हैं।'):MP_TOREAD?mpL('Nothing marked "to read".','"पढ़ना है" में कुछ नहीं।'):mpL('No papers yet. Add papers from Research (search), or from the citation tool.','अभी कोई paper नहीं। Research (search) से या citation tool से papers जोड़ें।'))+'</p>'}
 function mpWarnHTML(){const {map}=mpChapters(),inc=citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!(d.scr&&d.scr.st==='toread'));
-  const notCited=inc.filter(d=>!(map[d.cid]&&map[d.cid].size)),unread=inc.filter(d=>map[d.cid]&&map[d.cid].size&&!d.mp_read),ret=inc.filter(d=>map[d.cid]&&map[d.cid].size&&mpRetracted(d));
+  const parked=inc.filter(d=>d.mp_shelf&&map[d.cid]&&map[d.cid].size),notCited=inc.filter(d=>!d.mp_shelf&&!(map[d.cid]&&map[d.cid].size)),unread=inc.filter(d=>map[d.cid]&&map[d.cid].size&&!d.mp_read),ret=inc.filter(d=>map[d.cid]&&map[d.cid].size&&mpRetracted(d));
   const lib=citGetLib(),known=new Set(lib.map(d=>d.cid));const orphan=new Set();Object.keys(map).forEach(id=>{if(!known.has(id))orphan.add(id)});
   const out=[];
   if(ret.length)out.push('<li class="mp-w-red">'+mpL((ret.length===1?'1 cited paper is':ret.length+' cited papers are')+' listed as retracted.',ret.length+' cite किए गए paper retracted दिखाए गए हैं।')+'</li>');
   if(unread.length)out.push('<li>'+mpL((unread.length===1?'1 cited paper is':unread.length+' cited papers are')+' not marked "I have read it".',unread.length+' cite किए गए paper "मैंने पढ़ लिया" mark नहीं हैं।')+'</li>');
   if(notCited.length)out.push('<li>'+mpL((notCited.length===1?'1 included paper is':notCited.length+' included papers are')+' not cited anywhere yet.',notCited.length+' शामिल paper अभी कहीं cite नहीं हुए।')+'</li>');
+  if(parked.length)out.push('<li>'+mpL((parked.length===1?'1 paper on the shelf is':parked.length+' papers on the shelf are')+' still cited in your text.',parked.length+' shelf वाले paper अब भी आपके text में cite हैं।')+'</li>');
   if(orphan.size)out.push('<li>'+mpL((orphan.size===1?'1 citation in the text points':orphan.size+' citations in the text point')+' to a source no longer in your library.','Text में '+orphan.size+' citation ऐसे source की ओर इशारा करते हैं जो अब library में नहीं है।')+'</li>');
   return out.length?'<ul class="mp-warn">'+out.join('')+'</ul>':''}
 /* Evidence table: one row per paper, from what the student entered. Opens in Excel or Google Sheets. */
 function mpExport(){const {map,names}=mpChapters(),items=mpSorted(citGetLib().filter(d=>d&&d.cid&&mpInList(d)),map);
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',ag={s:'Supports',a:'Against',m:'Mixed',n:'Not about my question'};
-  const rows=[['Authors','Year','Title','Journal','DOI','Status','Read on','My mark','Theory used','Cited in chapters','My note']].concat(items.map(d=>[d.author,d.year,d.title,d.source||d.container||'',d.doi||'',(d.scr&&d.scr.st)||'added',d.mp_read||'',ag[d.mp_agree]||'',d.mp_theory||'',map[d.cid]?[...map[d.cid]].sort((a,b)=>a-b).map(c=>c<0?'-':(names[c]||'Chapter '+(c+1))).join('; '):'',d.mp_note||'']));
+  const rows=[['Authors','Year','Title','Journal','DOI','Status','Read on','My mark','Theory used','Cited in chapters','My note']].concat(items.map(d=>[d.author,d.year,d.title,d.source||d.container||'',d.doi||'',d.mp_shelf?'shelf':(d.scr&&d.scr.st)||'added',d.mp_read||'',ag[d.mp_agree]||'',d.mp_theory||'',map[d.cid]?[...map[d.cid]].sort((a,b)=>a-b).map(c=>c<0?'-':(names[c]||'Chapter '+(c+1))).join('; '):'',d.mp_note||'']));
   const csv=rows.map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download='appuscholar-my-papers.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   showToast(mpL('Evidence table saved. It opens in Excel or Google Sheets.','Evidence table save हुई। यह Excel या Google Sheets में खुलती है।'))}
@@ -27779,7 +27791,7 @@ function mpWatchHTML(){const w=mpWatchGet();
       '<button type="button" class="btn btn-ghost btn-sm" onclick="mpWatchSeen()">'+mpL('I have seen these','ये देख लिए')+'</button>'}
     else h+='<p class="desc">'+(w.at?mpL('Nothing new yet.','अभी कुछ नया नहीं।'):mpL('Checking…','देख रहे हैं…'))+' <a href="#" onclick="mpWatchCheck(true);return false">'+mpL('Check now','अभी देखें')+'</a></p>'}
   return h+'</details>'}
-function mpRender(box){const hi=mpHi(),all=citGetLib().filter(d=>d&&d.cid&&mpInList(d)),inc=all.filter(d=>!(d.scr&&d.scr.st==='toread')),tr=all.length-inc.length;
+function mpRender(box){const hi=mpHi(),all=citGetLib().filter(d=>d&&d.cid&&mpInList(d)&&!d.mp_shelf),inc=all.filter(d=>!(d.scr&&d.scr.st==='toread')),tr=all.length-inc.length;
   box.insertAdjacentHTML('beforeend','<div id="mpRoot">'+
    mpTallyHTML(inc)+'<div id="mpTh">'+mpThSum()+'</div><datalist id="mpThOpts">'+mpThOpts()+'</datalist>'+mpWarnHTML()+
    '<div class="mp-tools"><input type="search" id="mpQ" placeholder="'+escAttr(mpL('Search author, year, title, note','Author, साल, title, note खोजें'))+'" value="'+escAttr(MP_Q)+'" oninput="mpSearch(this.value)" aria-label="'+escAttr(mpL('Search my papers','मेरे papers खोजें'))+'">'+
@@ -27787,7 +27799,7 @@ function mpRender(box){const hi=mpHi(),all=citGetLib().filter(d=>d&&d.cid&&mpInL
    '<div class="mp-sw"><button type="button" class="mp-pill'+(MP_TOREAD?'':' on')+'" onclick="mpToRead(false)">'+mpL('Included','शामिल')+' ('+inc.length+')</button><button type="button" class="mp-pill'+(MP_TOREAD?' on':'')+'" onclick="mpToRead(true)">'+mpL('To read','पढ़ना है')+' ('+tr+')</button></div>'+
    '<div id="mpList"></div>'+
    '<div class="mp-foot"><a href="#" onclick="mpExport();return false">⤓ '+mpL('Evidence table (Excel)','Evidence table (Excel)')+'</a></div>'+
-   mpWatchHTML()+'</div>');
+   mpShelfHTML()+mpWatchHTML()+'</div>');
   mpListOnly();setTimeout(()=>mpWatchCheck(false),300)}
 function mpTabsHTML(){const p=mpTab()==='papers',hi=mpHi();return'<div class="mp-tabs" role="tablist"><button type="button" role="tab" aria-selected="'+(!p)+'" class="'+(p?'':'on')+'" onclick="mpSetTab(\'outline\')">'+(hi?'रूपरेखा':'Outline')+'</button><button type="button" role="tab" aria-selected="'+p+'" class="'+(p?'on':'')+'" onclick="mpSetTab(\'papers\')">'+(hi?'मेरे papers':'My papers')+'</button></div>'}
 (function(){const _r=bbOutlineRender;bbOutlineRender=function(){const box=document.getElementById('bbOutline');if(!box||box.style.display==='none')return;
