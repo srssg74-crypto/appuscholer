@@ -16153,7 +16153,8 @@ async function psychTool(kind){
    Check my argument (code, no AI): A1 unsupported claim, A2 evidence without reasoning, A3 summary not
    argument, A4 claim stronger than the design, A4b "no effect" from a non-significant result, A5 needless
    hedging, A6 drifting paragraph, A10 aim comes as a surprise, A11 introduction moves, A12 count does not match and A13 points
-   to a part that is not there (179), A14 an aim the conclusion does not answer (186).
+   to a part that is not there (179), A14 an aim the conclusion does not answer (186), A15 praise word with nothing behind it and A16 abstract sentence with none of
+   the study's terms, no number and no finding (187).
    Challenge my argument (AI opinion, opt-in): claim, evidence, warrant, backing, qualifier, conditions where
    the claim fails, at most three objections, one question. Every quote is checked by code against the
    passage; items whose quotes are not in the text are dropped and counted.
@@ -16275,6 +16276,19 @@ function argAimsMet(B){const secs=[];let cur=null,front=false,conc=null,inConc=n
   const out=[];aims.slice(0,12).forEach((a,k1)=>{const k=k1+1,ws=argAimWords(a.t),raw=argAimWords(a.t,true);if(ws.length<2)return;const n=ws.filter(hit).length,need=Math.min(3,Math.max(2,Math.ceil(ws.length/2)));
     if(n<need)out.push({a:a,i:k-1,miss:ws.filter(w=>!hit(w)).map(w=>raw[w]||w)})});
   return out}
+/* Version 187: two checks of our own, no source claimed. A15: a praise word with no number, source or reason in the
+   same sentence. A16: a sentence in the abstract with no term from the study plan, no number and no finding. */
+ARG_MSG.A15=['A praise word with nothing behind it','तारीफ़ का शब्द, पर आधार नहीं','Words like novel, holistic or comprehensive tell the reader what to think. Show what makes it so, or leave the word out.','"अनूठा", "समग्र" या "व्यापक" जैसे शब्द पढ़ने वाले को बताते हैं कि क्या सोचे। दिखाइए कि ऐसा क्यों है, या शब्द हटा दीजिए।','L'];
+ARG_MSG.A16=['Could sit in any abstract','किसी भी abstract में आ सकता है','This sentence has none of your study\'s terms, no number and no finding. Ask: could it stand in another paper\'s abstract?','इस वाक्य में आपकी study का कोई शब्द, कोई संख्या या कोई नतीजा नहीं है। पूछिए: क्या यह किसी और paper के abstract में भी चल जाएगा?','L'];
+const ARG_PRAISE=/\b(nuanced|holistic(?:ally)?|shed(?:s|ding)? (?:new )?light|(?:comprehensive|novel|unique|in-depth|integrated|integrative) (?:study|research|analysis|review|approach|understanding|account|picture|overview|assessment|contribution|insights?|perspective|framework|method|finding)s?)\b|(?:^|[^\u0900-\u097F])(?:अनूठ[ाीे]|अनोख[ाीे]|समग्र|व्यापक)\s+(?:अध्ययन|शोध|दृष्टिकोण|योगदान|समझ|विश्लेषण|चित्र)/i;
+const ARG_BECAUSE=/\b(because|since it|in that it|as it|by (?:combining|including|using|adding|comparing|following|measuring))\b|:|क्योंकि|इसलिए कि/i;
+const ARG_ABSH=/^(?:\d+[.)]?\s*)?(?:structured\s+)?(?:abstract|सार|सारांश|शोध\s+सार)\s*:?\s*$/i;
+const ARG_FOUND=/\b(found|show(?:s|ed|n)?|reveal(?:s|ed)?|higher|lower|more|less|greater|fewer|increased?|decreased?|associat\w+|correlat\w+|related|predict\w*|differ\w*|significant\w*|themes?|no (?:relationship|association|difference|effect))\b|पाया|पाई|पाए|अधिक|कम|ज़्यादा|संबंध|अंतर/i;
+function argEmpty(B,o,add){const keys=argKeyTerms(o);let abs=0;
+  B.forEach(b=>{if(b.h){abs=ARG_ABSH.test(b.t)?b.lv:(abs&&b.lv>abs?abs:0);return}
+    argSents(b.t).forEach(x=>{if(ARG_PRAISE.test(x)&&!/\d/.test(x)&&!ARG_CITE.test(x)&&!ARG_BECAUSE.test(x))add('A15',b.el,x);
+      if(abs&&keys.length>=2){const lo=x.toLowerCase();
+        if(x.split(/\s+/).length>=8&&!/^(?:key\s?words|मुख्य शब्द)/i.test(x)&&!/[0-9०-९]/.test(x)&&!ARG_FOUND.test(x)&&!keys.some(k=>lo.indexOf(k)>=0))add('A16',b.el,x)}})})}
 function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design||{},type=ds.type||'',B=argBlocks(opts.root),R=[];
   const add=(id,el,q,det)=>{const m=ARG_MSG[id];R.push({id:id,kind:m[4],name:argL(m[0],m[1]),msg:argL(m[2],m[3]),q:String(q||'').slice(0,240),el:el,det:det||''})};
   const corr=['survey','correlational','qualitative','case-control','review','mixed'].indexOf(type)>=0||/cross|correl|survey/i.test(type),prepost=type==='pre-post';
@@ -16325,6 +16339,7 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
     if(miss.length)add('A11',ps[0].el,argSents(ps[0].t)[0],argL('Found: ','मिला: ')+miss.join('; ')+'.')}
   // A14 an aim the conclusion does not answer
   try{argAimsMet(B).forEach(x=>add('A14',x.a.el,x.a.t,argL('Aim '+(x.i+1)+'. Words not found in the conclusion: ','उद्देश्य '+(x.i+1)+'। निष्कर्ष में नहीं मिले शब्द: ')+x.miss.slice(0,5).join(', ')+argL('.','।')))}catch(e){}
+  argEmpty(B,o,add);
   R.sort((a,b)=>(a.kind===b.kind?0:a.kind==='E'?-1:1));return R}
 let ARG_LAST=[];
 /* Version 178: skeleton view. First and last sentence of every paragraph, to read the argument on its own. Shown in a box;
@@ -22093,8 +22108,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=186;
-const APP_BUILD='2026.12.25b';
+const APP_VERSION=187;
+const APP_BUILD='2026.12.25c';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
