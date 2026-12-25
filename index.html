@@ -16437,8 +16437,9 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
   });
   // A10 and A11 on the introduction
   window._argIntro=null;
-  if(intro&&intro.ps.length>=2){const ps=intro.ps,last=ps[ps.length-1];{const t0=ps.map(p=>p.t).join('\n');window._argIntro={c:t0.search(ARG_CITE),g:t0.search(ARG_GAP),a:t0.search(ARG_AIM),end:ARG_AIM.test(last.t)}}
-    if(!ARG_AIM.test(last.t))add('A10',last.el,argSents(last.t).slice(-1)[0]);
+  if(intro&&intro.ps.length>=2){const ps=intro.ps,last=ps[ps.length-1];{const t0=ps.map(p=>p.t).join('\n');window._argIntro={t:t0,c:t0.search(ARG_CITE),g:t0.search(ARG_GAP),a:t0.search(ARG_AIM),end:ARG_AIM.test(last.t)}}
+    // Version 191: a journal article goes on after the aim to its contribution, so it need not end on the aim
+    if(o.argDoc!=='article'&&!ARG_AIM.test(last.t))add('A10',last.el,argSents(last.t).slice(-1)[0]);
     const txt=ps.map(p=>p.t).join('\n'),ci=txt.search(ARG_CITE),gi=txt.search(ARG_GAP),ai=txt.search(ARG_AIM),miss=[];
     if(ci<0)miss.push(argL('no source for what is known','जो पता है उसका कोई स्रोत नहीं'));
     if(gi<0)miss.push(argL('no sentence on what is not yet known','जो अभी पता नहीं उस पर कोई वाक्य नहीं'));
@@ -16476,13 +16477,31 @@ function skGo(i){const el=SK_EL[i];document.getElementById('skDlg').close();if(!
   setTimeout(()=>{el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('sk-flash');setTimeout(()=>{el.classList.remove('sk-flash');if(!el.getAttribute('class'))el.removeAttribute('class')},1600)},60)}
 function argOpen(){argRun();document.getElementById('argDlg').showModal()}
 /* Version 157: the introduction's moves as a path map (what is known, what is not yet known, the aim). */
-function argIntroMap(){const m=window._argIntro;if(!m)return'';const has=[m.c>=0,m.g>=0,m.a>=0],order=has.every(Boolean)&&m.c<m.g&&m.g<m.a;
+/* Version 191: a journal article's introduction has four moves (our own map, after the desk-reject review of 16 Dec).
+   The student says which kind of document this is; nothing is guessed. */
+const ARG_FIND=/\b(we (?:find|found|show|showed)|(?:our |the )?(?:results?|findings) (?:show|showed|indicate|indicated|suggest|suggested|reveal|revealed)|(?:this|the present|the current) study (?:found|finds|showed|shows))\b|हमने पाया|नतीजे(?:\s+\S+){0,2}\s+(?:दिखाते|बताते)/i;
+const ARG_CONTRIB=/\b(contribut\w+|adds? to (?:the |this )?(?:literature|research|evidence|knowledge|understanding)|extends? (?:the |this |earlier |previous |prior )?(?:literature|research|work|findings|studies|theory|model)|implications? (?:for|of))\b|योगदान/i;
+function argSetDoc(v){const o=studyGet();o.argDoc=v?'article':'';studySet(o);argRun()}
+function argDocPick(){const a=studyGet().argDoc==='article',b=(v,on,l)=>'<button type="button" class="btn btn-sm '+(on?'btn-purple':'btn-ghost')+'" aria-pressed="'+on+'" onclick="argSetDoc('+(v?1:0)+')">'+escHTML(l)+'</button>';
+  return'<div class="row" id="argDocPick" role="group" aria-label="'+escAttr(pmL('Kind of document','Document किस तरह का है'))+'" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'+b('',!a,pmL('Thesis or synopsis','Thesis या synopsis'))+b('article',a,pmL('Journal article','Journal article'))+'</div>'}
+function argArticleMap(m){const t=m.t||'',has=[m.c>=0,m.g>=0,m.a>=0,ARG_CONTRIB.test(t)],first=has.indexOf(false),st=i=>has[i]?'done':(i===first?'now':'next');
+  const found=ARG_FIND.test(t);
+  const lab=[[pmL('What is known','जो पता है'),pmL('The conversation so far, with sources','अब तक की बातचीत, स्रोतों के साथ')],[pmL('The problem','समस्या'),pmL('What is missing, unclear or disputed','क्या छूटा है, धुँधला है या विवाद में है')],
+    [pmL('How this study tackles it','यह study उससे कैसे निपटती है'),pmL('Your aim and, where the journal expects it, the main finding','आपका aim और, जहाँ journal चाहे, मुख्य नतीजा')],[pmL('What it adds','इससे क्या जुड़ता है'),pmL('The contribution, then the order of the paper if the journal uses one','योगदान, फिर paper का क्रम, अगर journal में चलन हो')]];
+  const whys=[pmL('A reader has to see the field, with sources, before a problem can mean anything.','पाठक को पहले स्रोतों के साथ क्षेत्र दिखे, तभी समस्या का मतलब बनता है।'),
+    pmL('An editor looks early for the reason this paper exists. Say what earlier studies leave open.','Editor शुरू में ही देखता है कि यह paper क्यों लिखा गया। बताइए पहले की studies क्या खुला छोड़ती हैं।'),
+    pmL('Say what this study does about that problem.','बताइए कि यह study उस समस्या के लिए क्या करती है।'),
+    pmL('Say who learns what from this paper that they did not know before. Write it in your own words.','बताइए इस paper से किसे क्या नया पता चलता है। अपने शब्दों में लिखिए।')];
+  let why=first>=0?whys[first]:(m.c<m.g&&m.g<m.a?pmL('All four moves are there.','चारों हिस्से हैं।'):pmL('All four are there, but the first three are not in the order known, problem, this study.','चारों हैं, पर पहले तीन इस क्रम में नहीं: जो पता है, समस्या, यह study।'));
+  if(has[2]&&!found)why+=' '+pmL('No main finding is stated here. Some journals want it in the introduction and many psychology journals do not; look at recent articles in yours.','यहाँ मुख्य नतीजा नहीं लिखा है। कुछ journal इसे introduction में चाहते हैं, psychology के कई journal नहीं; अपने journal के हाल के लेख देखिए।');
+  return pmapHTML(lab.map((l,i)=>({label:l[0],state:st(i),steps:[{text:l[1],state:st(i)}]})),why,pmL('Your introduction: the four moves of an article','आपकी introduction: article के चार हिस्से'))}
+function argIntroMap(){const m=window._argIntro;if(!m)return'';if(studyGet().argDoc==='article')return argDocPick()+argArticleMap(m);const has=[m.c>=0,m.g>=0,m.a>=0],order=has.every(Boolean)&&m.c<m.g&&m.g<m.a;
   const first=has.indexOf(false),st=i=>has[i]?'done':(i===first?'now':'next');
   const lab=[[pmL('What is known','जो पता है'),pmL('Claims about the field, each with a source','क्षेत्र के बारे में बातें, हर एक स्रोत के साथ')],[pmL('What is not yet known','जो अभी पता नहीं'),pmL('The gap: what earlier studies leave open','कमी: पहले की studies क्या खुला छोड़ती हैं')],[pmL('Your aim','आपका aim'),pmL('What this study sets out to do, at the end','यह study क्या करेगी, अंत में')]];
   const why=first>=0?[pmL('An examiner needs to see the field first, with sources, before a gap can mean anything.','Examiner को पहले स्रोतों के साथ क्षेत्र दिखना चाहिए, तभी कमी का कोई मतलब बनता है।'),pmL('Without a gap the reader cannot see why the study is needed. Say what earlier studies leave open.','कमी के बिना पाठक नहीं देख पाता कि यह study क्यों ज़रूरी है। बताइए पहले की studies क्या खुला छोड़ती हैं।'),pmL('The introduction should end on what this study will do, so the reader arrives at the aim already expecting it.','Introduction का अंत इस पर हो कि यह study क्या करेगी, ताकि पाठक aim तक पहुँचे तो उसकी उम्मीद पहले से हो।')][first]
     :(order&&m.end?pmL('All three moves are there, in order, and the introduction ends on the aim. Examiners form a first view in the opening chapters, so polish this part last.','तीनों हिस्से हैं, सही क्रम में, और introduction aim पर ख़त्म होती है। Examiners शुरुआती अध्यायों में ही राय बना लेते हैं, इसलिए इस हिस्से को सबसे अंत में फिर से सँवारिए।')
     :pmL('All three moves are there, but not in the order known, not yet known, aim. A reader follows the argument more easily in that order.','तीनों हिस्से हैं, पर इस क्रम में नहीं: जो पता है, जो पता नहीं, aim। इस क्रम में पाठक तर्क आसानी से पकड़ता है।'));
-  return pmapHTML(lab.map((l,i)=>({label:l[0],state:st(i),steps:[{text:l[1],state:st(i)}]})),why,pmL('Your introduction: the three moves','आपकी introduction: तीन हिस्से'))}
+  return argDocPick()+pmapHTML(lab.map((l,i)=>({label:l[0],state:st(i),steps:[{text:l[1],state:st(i)}]})),why,pmL('Your introduction: the three moves','आपकी introduction: तीन हिस्से'))}
 function argRun(){const out=document.getElementById('argOut');if(!out)return;let R=[];try{R=argCheck()}catch(e){R=[]}ARG_LAST=R;const E=escHTML;
   const nE=R.filter(r=>r.kind==='E').length,nL=R.length-nE;
   if(!getEditorText().trim()){out.innerHTML='<p class="desc">'+E(argL('Write or open a document first.','पहले कोई document लिखें या खोलें।'))+'</p>';return}
@@ -22250,8 +22269,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=190;
-const APP_BUILD='2026.12.25f';
+const APP_VERSION=191;
+const APP_BUILD='2026.12.25g';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
