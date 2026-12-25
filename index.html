@@ -6297,7 +6297,7 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{}
      '<table id="spVars" class="ph-skip"><thead><tr><th>'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
      vars.map(v=>spRowHTML(v,opt,scales)).join('')+'</tbody></table>'+
      '<button type="button" class="btn btn-ghost" id="spAddBtn" onclick="spAddRow()">+ '+(hi?'एक variable और':'Add a variable')+'</button>')+
-   sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+hypNoteHTML())+
+   sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+hypNoteHTML(Object.assign({},o,{design:Object.assign({},o.design||{},{hyp:ds.hyp||''})})))+
    sec('spSecTheory',5,hi?'Theory':'Theory',hi?'वह theory जिस पर आपकी hypotheses खड़ी हैं। Descriptive या qualitative study में "अभी नहीं" चुन सकते हैं।':'The theory your hypotheses stand on. A descriptive or qualitative study can say it has none yet.',spTheoryHTML(ds,hi))+
    '<div id="spPrev"></div></div>'+
    '<div class="spd-foot"><span class="spd-note" id="spDraftNote">'+(hi?'बदलाव सहेजने तक draft में रहते हैं।':'Changes stay as a draft until you save.')+'</span><button type="button" class="btn btn-ghost" onclick="spClose()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-ghost" onclick="spPrint()">'+(hi?'Print करें या PDF सहेजें':'Print or save as PDF')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
@@ -7315,7 +7315,7 @@ function stageLabel(id){return t('stage_'+id)}
 function setActiveProject(id,opts){
   /* A new project starts its study record from what was in the scratch space, if it has none yet. */
   try{if(id&&!LS.get('appu_study_'+id)){const scRaw=LS.get('appu_study_scratch')||(LS.get('appu_idea_intake')?JSON.stringify({idea:JSON.parse(LS.get('appu_idea_intake'))}):'');
-    if(scRaw){let sc=scRaw;try{const parsed=JSON.parse(scRaw);if(parsed&&(parsed.alloc||parsed.cr)){delete parsed.alloc;delete parsed.cr;sc=JSON.stringify(parsed)}}catch(e){}
+    if(scRaw){let sc=scRaw;try{const parsed=JSON.parse(scRaw);if(parsed&&(parsed.alloc||parsed.cr||parsed.hypLock)){delete parsed.alloc;delete parsed.cr;delete parsed.hypLock;sc=JSON.stringify(parsed)}}catch(e){}
     LS.set('appu_study_'+id,sc)}}}catch(e){}
   const _oldPid=getActiveProjectId()||'';
   if(_oldPid!==(id||''))studyBeforeSwitch();
@@ -17444,27 +17444,30 @@ function rtRegister(data){
    The first time a study's data are opened in the Statistics Lab, the app keeps a dated copy of the hypotheses as they
    stand. If they change later, the study plan, the Statistics Lab and the Submission step say so and ask the student to
    state it in the paper. It never blocks anything and the copy cannot be edited. All on the device. */
-function hypNorm(x){return String(x||'').toLowerCase().replace(/^\s*(?:h\s*\d+[a-z]?|hypothesis\s*\d+)\s*[:.)-]?\s*/i,'').replace(/[^\w\u0900-\u097F]+/g,' ').trim()}
+function hypNorm(x){return String(x||'').toLowerCase().replace(/^\s*(?:[-*•]\s*)?(?:h\s*[0-9०-९]+[a-z]?|hypothesis\s*[0-9०-९]+|परिकल्पना\s*[0-9०-९]+|\(?[0-9०-९]+[.)]|\(?[a-z][.)])\s*[:.)-]?\s*/i,'').replace(/[^\w\u0900-\u097F]+/g,' ').trim()}
 function hypLines(t){return String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)}
-function hypLockTake(){try{const o=studyGet();if(!o||o.hypLock)return;const d=new Date(),at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  o.hypLock={at:at,hyp:String((o.design||{}).hyp||''),ds:String((document.getElementById('statsDsName')||{}).value||'').slice(0,60)};studySet(o)}catch(e){}}
+function hypLockTake(late){try{const o=studyGet();if(!o||o.hypLock)return;const d=new Date(),at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const saved=String((o.design||{}).hyp||''),draft=String((o.designDraft||{}).hyp||'');
+  o.hypLock={at:at,hyp:saved.trim()?saved:draft};if(late)o.hypLock.late=true;studySet(o)}catch(e){}}
 /* Returns null when nothing changed, else {at, added:[i], changed:[i], removed:[text], before} (i = 1-based line now). */
 function hypDiff(o){o=o||studyGet();const L=o&&o.hypLock;if(!L)return null;const was=hypLines(L.hyp),now=hypLines((o.design||{}).hyp);
   const wn=was.map(hypNorm),nn=now.map(hypNorm),out={at:L.at,added:[],changed:[],removed:[],before:was,noneBefore:!was.length};
   const sim=(a,b)=>{const A=new Set(a.split(' ')),B=b.split(' ');if(!A.size||!B.length)return 0;return B.filter(w=>A.has(w)).length/Math.max(A.size,B.length)};
-  const used=new Set();nn.forEach((x,i)=>{const k=wn.indexOf(x);if(k>=0&&!used.has(k)){used.add(k);return}
+  const used=new Set(),exact=new Set();nn.forEach((x,i)=>{const k=wn.findIndex((w,j)=>w===x&&!used.has(j));if(k>=0){used.add(k);exact.add(i)}});
+  nn.forEach((x,i)=>{if(exact.has(i))return;
     let best=-1,bs=0;wn.forEach((w,j)=>{if(used.has(j))return;const v=sim(w,x);if(v>bs){bs=v;best=j}});
     if(best>=0&&bs>=0.5){used.add(best);out.changed.push(i+1)}else out.added.push(i+1)});
   wn.forEach((w,j)=>{if(!used.has(j))out.removed.push(was[j])});
   return out.added.length||out.changed.length||out.removed.length?out:null}
 function hypDateShow(d){try{const x=new Date(d+'T00:00:00');return x.toLocaleDateString(studyHi()?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}}
-function hypNoteHTML(o){o=o||studyGet();const D=hypDiff(o),hi=studyHi(),L=(en,h)=>hi?h:en;if(!o||!o.hypLock)return'';const when=hypDateShow(o.hypLock.at);
-  if(!D)return'<p class="desc" id="hypNote">🔒 '+L('Your hypotheses were kept with the date '+when+', when you first opened your data. They have not changed since.','आपकी hypotheses '+when+' की तारीख़ के साथ रखी गईं, जब आपने पहली बार data खोला। तब से वे नहीं बदलीं।')+'</p>';
-  const parts=[];if(D.noneBefore)parts.push(L('there were no hypotheses yet when you first opened the data','पहली बार data खोलते समय कोई hypothesis नहीं थी'));
+function hypNoteHTML(o){o=o||studyGet();if(!o||!o.hypLock)return'';const D=hypDiff(o),hi=studyHi(),L=(en,h)=>hi?h:en,late=!!o.hypLock.late,when=escHTML(hypDateShow(o.hypLock.at));
+  if(!D){if(!hypLines(o.hypLock.hyp).length)return'';
+    return'<p class="desc hypNote">🔒 '+(late?L('A copy of your hypotheses was kept on '+when+'. Your data were opened before that, so this copy cannot show what they were then. They have not changed since '+when+'.','आपकी hypotheses की एक copy '+when+' को रखी गई। आपका data उससे पहले खुल चुका था, इसलिए यह copy नहीं बता सकती कि तब hypotheses क्या थीं। '+when+' से वे नहीं बदलीं।'):L('Your hypotheses were kept with the date '+when+', when you first opened your data. They have not changed since.','आपकी hypotheses '+when+' की तारीख़ के साथ रखी गईं, जब आपने पहली बार data खोला। तब से वे नहीं बदलीं।'))+'</p>'}
+  const parts=[];if(D.noneBefore)parts.push(late?L('there were no hypotheses in your plan on '+when,when+' को आपकी योजना में कोई hypothesis नहीं थी'):L('there were no hypotheses yet when you first opened the data','पहली बार data खोलते समय कोई hypothesis नहीं थी'));
   if(D.added.length&&!D.noneBefore)parts.push(L('new since then: '+D.added.map(i=>'line '+i).join(', '),'तब से नई: '+D.added.map(i=>'पंक्ति '+i).join(', ')));
   if(D.changed.length)parts.push(L('reworded: '+D.changed.map(i=>'line '+i).join(', '),'शब्द बदले: '+D.changed.map(i=>'पंक्ति '+i).join(', ')));
   if(D.removed.length)parts.push(L(D.removed.length+' dropped','हटाई गईं: '+D.removed.length));
-  return'<div class="sub-box" id="hypNote" style="border-left:4px solid #c98f14"><b>'+L('Your hypotheses changed after you first opened your data on '+when,'आपकी hypotheses '+when+' को पहली बार data खोलने के बाद बदलीं')+'</b><p class="desc" style="margin:4px 0">'+escHTML(parts.join('; '))+'.</p>'+
+  return'<div class="sub-box hypNote" style="border-left:4px solid #c98f14"><b>'+(late?L('Your hypotheses changed after '+when+'. Your data were already open by then','आपकी hypotheses '+when+' के बाद बदलीं। तब तक आपका data खुल चुका था'):L('Your hypotheses changed after you first opened your data on '+when,'आपकी hypotheses '+when+' को पहली बार data खोलने के बाद बदलीं'))+'</b><p class="desc" style="margin:4px 0">'+escHTML(parts.join('; '))+'.</p>'+
    '<p class="desc" style="margin:4px 0">'+L('That is allowed, but say it in your paper, so a reader can tell a test you planned from one you found. For example: "Hypothesis 2 was added after the data were first examined." Changing hypotheses to fit the results, without saying so, is called HARKing (Kerr, 1998).','ऐसा करना मना नहीं है, पर इसे अपने paper में लिखिए, ताकि पढ़ने वाला पहले से तय test और बाद में मिले test में फ़र्क कर सके। जैसे: "Hypothesis 2 data पहली बार देखने के बाद जोड़ी गई।" Results के हिसाब से hypotheses बदलकर यह न बताना HARKing कहलाता है (Kerr, 1998)।')+'</p>'+
    '<details><summary>'+L('The hypotheses as they were on '+when,when+' को hypotheses ऐसी थीं')+'</summary>'+(D.before.length?'<ol>'+D.before.map(x=>'<li>'+escHTML(x)+'</li>').join('')+'</ol>':'<p class="desc">'+L('(none written yet)','(तब कोई नहीं लिखी थी)')+'</p>')+'</details></div>'}
 function statsParse(){
@@ -17476,7 +17479,7 @@ function statsParse(){
     const msg=bad||(data&&data.cols.length?(studyHi()?'केवल heading की पंक्ति मिली। उसके नीचे data की पंक्तियाँ जोड़िए।':'Only a heading row was found. Add your rows of data below it.'):'Paste some data first — one header row, then your rows');
     document.getElementById('statsCols').innerHTML='<p class="desc"><b>'+escHTML(msg)+'</b></p>';showToast(msg);return}
   window._statsData=data;
-  try{if(!window._sdLoading)hypLockTake()}catch(e){}
+  try{if(!window._rtSkip&&!window._pgPractice)hypLockTake(!!window._sdLoading)}catch(e){}
   try{rtRegister(data)}catch(e){}
   try{if(!window._rtSkip&&!window._sdLoading)sdPut(docPid(),window._sfLoading?{sf:true,ts:Date.now()}:{text:text,ts:Date.now()})}catch(e){}
   try{pdRender(data)}catch(e){}
@@ -22176,7 +22179,7 @@ function pgRandom(){document.getElementById('pgSeed').value=1+Math.floor(Math.ra
 function pgStartRun(){const v=parseInt(document.getElementById('pgSeed').value,10);if(!(v>=1)){pgRandom();return pgStartRun()}const pl=document.getElementById('pgPlanOn').checked?parseInt(document.getElementById('pgPlanN').value,10):0;if(document.getElementById('pgPlanOn').checked&&!(pl>=5)){showToast(pgT('Enter how many students you plan per group (at least 5).','प्रति समूह कितने विद्यार्थी चाहिए, लिखिए (कम से कम 5)।'));return}
   pgSet({seed:v,scen:document.getElementById('pgScen').value||'hostel_sleep',plan:pl||0,q:'',claim:'',revealed:false});pgRender()}
 function pgSaveText(){const s=pgState();if(!s.seed)return;s.q=document.getElementById('pgQ').value;s.claim=document.getElementById('pgClaim').value;pgSet(s);pgGateRender()}
-function pgOpenStats(){const g=pgGen();if(!g)return;showTool('stats');setTimeout(()=>{document.getElementById('statsPaste').value=pgCsv(g);try{statsParse()}catch(e){}},50)}
+function pgOpenStats(){const g=pgGen();if(!g)return;showTool('stats');setTimeout(()=>{document.getElementById('statsPaste').value=pgCsv(g);window._pgPractice=true;try{statsParse()}catch(e){}finally{window._pgPractice=false}},50)}
 function pgDownload(){const g=pgGen();if(!g)return;const b=new Blob([pgCsv(g)],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='practice-'+g.key.seed+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function pgGateOk(){const s=pgState();return(s.q||'').trim().length>=15&&(s.claim||'').trim().length>=40}
 function pgGateRender(){const b=document.getElementById('pgReveal'),h=document.getElementById('pgGate');if(!b)return;const ok=pgGateOk()||pgState().revealed;b.disabled=!ok;h.textContent=ok?'':pgT('Write your question and your findings first. The key opens after you have tried.','पहले अपना सवाल और अपने निष्कर्ष लिखिए। कोशिश के बाद ही उत्तर-कुंजी खुलेगी।')}
