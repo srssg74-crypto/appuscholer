@@ -16246,26 +16246,34 @@ function argSecNums(B){const ch=new Set(),sec=new Set();let chHeads=0,named=0,en
    The aims are the items under a heading such as "Objectives" or "Research questions"; the conclusion is the section under
    "Conclusion", "Summary and conclusions" or "निष्कर्ष". An aim counts as met when most of its own content words come back.
    Nothing is said when either part is missing. */
-const ARG_AIMH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:aims?(?:\s+and\s+objectives)?|objectives?(?:\s+of\s+the\s+study)?|specific\s+objectives|research\s+questions?|hypothes[ie]s|उद्देश्य|शोध\s+प्रश्न|परिकल्पना(?:एँ)?)(?![\w\u0900-\u097F])/i;
-const ARG_CONCH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*\w+\s*[-\u2013:.]?\s*)?(?:summary\s+and\s+conclusions?|conclusions?(?:\s+and\s+(?:recommendations|implications|suggestions))?|निष्कर्ष|सारांश\s+(?:और|एवं)\s+निष्कर्ष)(?![\w\u0900-\u097F])/i;
-const ARG_AIMSTOP=new Set(('to the a an of in on for and or with by from at as is are be this that these those their its into whether which what how why who among between within study research assess examine explore determine find out compare evaluate measure identify investigate understand know relationship association associated effect effects impact influence role level levels extent nature status pattern patterns factors factor present current given selected various different respective also any each there will would can may using use based over under about than then such both other own well more most less among').split(' '));
-const ARG_AIMSTOP_HI=new Set('का की के में और को से पर है हैं था थे करना करने जानना जानने अध्ययन बीच प्रति लिए एक यह वह क्या कैसे कितना तथा एवं या भी साथ द्वारा संबंध प्रभाव स्तर'.split(' '));
-function argStem(w){w=w.toLowerCase().replace(/[^a-z\u0900-\u097f-]/g,'');if(/^[a-z]/.test(w)){w=w.replace(/(?:ies)$/,'y').replace(/(?:ing|ed|es|s)$/,'');return w.slice(0,6)}return w}
-function argAimWords(t,raw){const ws=String(t).replace(/^(?:\(?\d+[.)]|[a-z][.)]|rq\s*\d+[:.]?|h\d+[:.]?|o\d+[:.]?)\s*/i,'').split(/[\s,;:()\/\u2013-]+/).filter(w=>{const l=w.toLowerCase();
-  if(/[\u0900-\u097f]/.test(w))return w.length>=3&&!ARG_AIMSTOP_HI.has(w);return l.length>=4&&!ARG_AIMSTOP.has(l)&&!/^\d+$/.test(l)});if(raw){const m={};ws.forEach(w=>{const k=argStem(w);if(k&&!m[k])m[k]=w.replace(/[^\w\u0900-\u097f'-]/g,'')});return m}return[...new Set(ws.map(argStem).filter(Boolean))]}
-function argAimsMet(B){let aims=[],conc=null,mode=null,lv=0,aimTag='';
-  for(const b of B){if(b.h){if(mode==='aim'&&b.lv<=lv)mode=null;if(mode==='conc'&&b.lv<=lv)mode=null;
-      if(!aims.length&&ARG_AIMH.test(b.t)){mode='aim';lv=b.lv;aimTag=b.t;continue}
-      if(ARG_CONCH.test(b.t)){mode='conc';lv=b.lv;conc=conc||{el:b.el,t:''};continue}continue}
-    if(mode==='aim'){if(b.el.tagName==='LI')aims.push(b);
-      else if(/\b(?:RQ|H|O)\s*\d+\s*[.:)]/.test(b.t))b.t.split(/(?=\b(?:RQ|H|O)\s*\d+\s*[.:)])/).map(x=>x.trim()).filter(x=>/^(?:RQ|H|O)\s*\d/.test(x)).forEach(x=>aims.push({t:x,el:b.el}));
-      else argSents(b.t).forEach(x=>{if(/^(?:\(?\d+[.)]|to\s)/i.test(x.trim()))aims.push({t:x,el:b.el})})}
-    else if(mode==='conc')conc.t+=' '+b.t}
+const ARG_AIMH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*[\divxl]+\s*[-\u2013:.]?\s*)?(?:(?:general|primary|secondary|specific|main)\s+)?(?:aims?|objectives?|research\s+questions?|research\s+hypothes[ie]s|hypothes[ie]s)(?:\s*(?:and|&)\s*(?:objectives?|hypothes[ie]s|research\s+questions?))?(?:\s+of\s+the\s+(?:present\s+)?(?:study|research))?\s*:?\s*$|^(?:\d+[.)]?\s*)?(?:उद्देश्य|शोध\s+प्रश्न|परिकल्पना(?:एँ|ाएँ)?|अध्ययन\s+के\s+उद्देश्य)\s*:?\s*$/i;
+const ARG_CONCH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*\w+\s*[-\u2013:.]?\s*)?(?:(?:summary|discussion|limitations)\s+(?:and|&)\s+)?conclusions?(?:\s+(?:and|&)\s+(?:recommendations|implications|suggestions|limitations))?\s*:?\s*$|^(?:\d+[.)]?\s*)?(?:summary\s+(?:and|&)\s+conclusions?|निष्कर्ष|सारांश\s+(?:और|एवं)\s+निष्कर्ष)(?![\w\u0900-\u097F])/i;
+const ARG_FRONT=/^(?:\d+[.)]?\s*)?(?:abstract|synopsis|structured\s+abstract|summary|executive\s+summary|सार|सारांश|शोध\s+सार)\s*:?\s*$/i;
+const ARG_AIMSTOP=new Set(('to the a an of in on for and or with by from at as is are be this that these those their its into whether which what how why who among between within study research assess examine explore determine find out compare evaluate estimate measure identify investigate understand know correlate correlates relationship association associated effect effects impact influence role level levels extent nature status pattern patterns factors factor present current given selected various different respective also any each there will would can may using use based over under about than then such both other own well more most less no not null alternative significant significantly statistically difference differences correlation scores score mean means students subjects participants respondents patients sample people group groups population india indian government college colleges university hospital tertiary care centre center city district rural urban jaipur rajasthan delhi').split(' '));
+const ARG_AIMSTOP_HI=new Set('का की के में और को से पर है हैं था थे करना करने जानना जानने ज्ञात मूल्यांकन तुलना आकलन लगाना पता अध्ययन बीच प्रति लिए एक यह वह क्या कैसे कितना तथा एवं या भी साथ द्वारा संबंध प्रभाव स्तर छात्रों छात्र लोगों'.split(' '));
+function argStem(w){w=String(w).replace(/[^A-Za-z0-9\u0900-\u097f-]/g,'');if(/^[A-Z0-9-]{2,6}$/.test(w)&&/[A-Z]/.test(w))return w.toLowerCase().replace(/-/g,'');w=w.toLowerCase();
+  if(/^[a-z]/.test(w)){w=w.replace(/ies$/,'y').replace(/((?:s|x|z|ch|sh))es$/,'$1').replace(/(?:ing|ed)$/,'').replace(/([^s])s$/,'$1');return w.slice(0,6)}return w}
+function argAimWords(t,raw){const ws=String(t).replace(/^\s*(?:\(?(?:\d{1,2}|[ivx]{1,4}|[a-h])[.)]|(?:rq|ho|h0|h|o)\s*\d+[a-z]?\s*[:.)]?)\s*/i,'').split(/[\s,;:()\/\u2013\u0964.?!"']+/).map(w=>w.replace(/^[^A-Za-z0-9\u0900-\u097f]+|[^A-Za-z0-9\u0900-\u097f-]+$/g,'')).filter(w=>{if(!w)return false;const l=w.toLowerCase();
+  if(/[\u0900-\u097f]/.test(w))return w.length>=3&&!ARG_AIMSTOP_HI.has(w);if(/^[A-Z][A-Z0-9-]{1,6}$/.test(w))return true;return l.length>=4&&!ARG_AIMSTOP.has(l)&&!/^\d+$/.test(l)});
+  if(raw){const m={};ws.forEach(w=>{const k=argStem(w);if(k&&!m[k])m[k]=w});return m}return[...new Set(ws.map(argStem).filter(Boolean))]}
+/* The aims list is the last aims section before the conclusion, outside the abstract or synopsis. It ends at the next heading. */
+function argAimsMet(B){const secs=[];let cur=null,front=false,conc=null,inConc=null;
+  for(const b of B){if(b.h){cur=null;if(inConc&&b.lv<=inConc.lv)inConc=null;if(b.lv<=2)front=ARG_FRONT.test(b.t)||(front&&b.lv===2&&!/^(?:\d+[.)]?\s*)?(?:chapter|introduction|भूमिका|परिचय)/i.test(b.t));
+      if(ARG_FRONT.test(b.t))front=true;
+      if(ARG_AIMH.test(b.t)&&!front&&!conc){cur={items:[]};secs.push(cur);continue}
+      if(ARG_CONCH.test(b.t)&&!conc){conc={el:b.el,t:'',lv:b.lv};inConc=conc;continue}continue}
+    if(inConc){inConc.t+=' '+b.t;continue}
+    if(!cur)continue;
+    if(b.el.tagName==='LI'){if(b.el.querySelector('ol,ul'))continue;const t=(b.el.textContent||'').replace(/\s+/g,' ').trim();if(t)cur.items.push({t:t,el:b.el});continue}
+    const mk=/(?:^|\s)(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]\s+|(?:RQ|Ho|H0|H|O)\s*\d+[a-z]?\s*[.:)])/;
+    if(mk.test(b.t)){b.t.split(/(?=(?:^|\s)(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]\s+|(?:RQ|Ho|H0|H|O)\s*\d+[a-z]?\s*[.:)]))/).map(x=>x.trim()).filter(x=>/^(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]|(?:RQ|Ho|H0|H|O)\s*\d)/i.test(x)).forEach(x=>cur.items.push({t:x,el:b.el}));continue}
+    argSents(b.t).forEach(x=>{const y=x.trim();if(/^to\s/i.test(y)&&!/^to\s+(?:achieve|meet|address|fulfil|fulfill|this\s+end|do\s+this|that\s+end|date)\b/i.test(y))cur.items.push({t:y,el:b.el})})}
+  const aims=(secs.filter(x=>x.items.length).pop()||{items:[]}).items;
   if(!aims.length||!conc||conc.t.trim().split(/\s+/).length<15)return[];
-  const have=new Set(conc.t.split(/[\s,;:().\/\u2013\u0964-]+/).map(argStem).filter(Boolean)),haveArr=[...have];
-  const hit=w=>have.has(w)||(w.length>=5&&haveArr.some(x=>x.length>=5&&(x.startsWith(w.slice(0,5))||w.startsWith(x.slice(0,5)))));
-  const out=[];aims.slice(0,12).forEach((a,i)=>{const ws=argAimWords(a.t),raw=argAimWords(a.t,true);if(ws.length<2)return;const n=ws.filter(hit).length;
-    if(n<Math.max(2,Math.ceil(ws.length/2)))out.push({a:a,i:i,miss:ws.filter(w=>!hit(w)).map(w=>raw[w]||w)})});
+  const have=new Set(conc.t.split(/[\s,;:()\/\u2013\u0964.?!"']+/).map(argStem).filter(Boolean)),haveArr=[...have];
+  const hit=w=>have.has(w)||(/^[a-z]/.test(w)&&w.length>=5&&haveArr.some(x=>x.length>=5&&(x.startsWith(w.slice(0,5))||w.startsWith(x.slice(0,5)))));
+  const out=[];aims.slice(0,12).forEach((a,k1)=>{const k=k1+1,ws=argAimWords(a.t),raw=argAimWords(a.t,true);if(ws.length<2)return;const n=ws.filter(hit).length,need=Math.min(3,Math.max(2,Math.ceil(ws.length/2)));
+    if(n<need)out.push({a:a,i:k-1,miss:ws.filter(w=>!hit(w)).map(w=>raw[w]||w)})});
   return out}
 function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design||{},type=ds.type||'',B=argBlocks(opts.root),R=[];
   const add=(id,el,q,det)=>{const m=ARG_MSG[id];R.push({id:id,kind:m[4],name:argL(m[0],m[1]),msg:argL(m[2],m[3]),q:String(q||'').slice(0,240),el:el,det:det||''})};

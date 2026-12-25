@@ -35,6 +35,24 @@ with sync_playwright() as p:
     HI = '<h1>परिचय</h1><h2>उद्देश्य</h2><ol><li>प्रथम वर्ष के छात्रों में परीक्षा चिंता का प्रसार जानना।</li><li>छात्रावास और घर से आने वाले छात्रों की नींद की तुलना करना।</li></ol><h1>निष्कर्ष</h1><p>प्रथम वर्ष के छात्रों में परीक्षा चिंता आम थी, लगभग 42% छात्र सीमा से ऊपर थे। कॉलेज पहले सत्र में शांत घंटे तय कर सकते हैं और नींद की आदतें सिखा सकते हैं, ताकि चिंता कम हो।</p>'
     r = run(HI)
     ok(len(r) == 1 and 'छात्रावास' in r[0][0], 'Hindi: the objective about hostels is pointed out: %s' % r)
+    ok(len(r) == 1 and '।' not in r[0][1].split(':',1)[1].rstrip('।') and 'करना' not in r[0][1], 'Hindi missing words have no danda or study verbs: %s' % r)
+    # cases from the independent review of 186: none of these may be flagged
+    CONC_LONG = '<h1>Conclusion</h1><p>Depression, anxiety and stress were common among the students, and their correlates were family income, hostel stay and year of study. Higher BMI went with higher PHQ-9 scores. Female students reported more anxiety than males. Yoga lowered blood pressure in the elderly.</p>'
+    NEG = {
+      'subheadings under Objectives': '<h1>Materials and methods</h1><h2>Objectives</h2><ol><li>To estimate depression and anxiety among students.</li></ol><h3>Inclusion criteria</h3><ul><li>Students aged 18 to 25 years who gave consent</li></ul><h3>Exclusion criteria</h3><ul><li>Students on psychiatric treatment in the last year</li></ul>' + CONC_LONG,
+      'Hypothesis testing heading': '<h1>Introduction</h1><p>We studied anxiety.</p><h2>Hypothesis testing</h2><p>Chi-square test was used for categorical variables.</p><h2>Objective assessment of sleep</h2><p>Polysomnography records brain waves all night.</p>' + CONC_LONG,
+      'synopsis objectives first': '<h1>Synopsis</h1><h2>Objectives</h2><ol><li>To study yoga and blood pressure in elderly hypertensives of old-age homes.</li></ol><h1>Introduction</h1><h2>Objectives</h2><ol><li>To estimate depression and anxiety among students.</li></ol>' + CONC_LONG,
+      'abbreviations': '<h2>Objectives</h2><ol><li>To correlate BMI with PHQ-9 scores.</li></ol>' + CONC_LONG,
+      'null hypothesis': '<h2>Hypotheses</h2><p>Ho1: There is no significant difference in anxiety scores between male and female students.</p>' + CONC_LONG,
+      'long MD objective': '<h2>Objectives</h2><ol><li>To estimate the prevalence and socio-demographic correlates of depression, anxiety and stress using DASS-21 among undergraduate medical students of a government medical college in Jaipur, Rajasthan.</li></ol>' + CONC_LONG,
+      'stopword with full stop': '<h2>Objectives</h2><ol><li>To assess anxiety and its relationship.</li><li>To estimate depression among students.</li></ol>' + CONC_LONG,
+      'To achieve these aims': '<h2>Aims and objectives</h2><p>To achieve these aims, the following objectives were framed.</p><ol><li>To estimate depression and anxiety among students.</li></ol>' + CONC_LONG,
+      'nested list': '<h2>Objectives</h2><ol><li>General objective: mental health of students<ol><li>To estimate depression and anxiety.</li><li>To find the correlates of stress.</li></ol></li></ol>' + CONC_LONG}
+    bad = {k: run(v) for k, v in NEG.items()}
+    bad = {k: v for k, v in bad.items() if v}
+    ok(not bad, 'realistic theses: no false aims: %s' % bad)
+    r = run('<h2>Objectives</h2><p>1. To assess anxiety among students. 2. To compare sleep duration between hostel residents and day scholars.</p>' + CONC_MISS)
+    ok(len(r) == 1 and 'Aim 2' in r[0][1], 'numbered aims in a paragraph are numbered right: %s' % r)
     J("(h=>{editor.innerHTML=h;editor.dispatchEvent(new Event('input',{bubbles:true}))})(%s)" % json.dumps('<h1>Introduction</h1>' + AIMS + CONC_MISS))
     J("argOpen()"); pg.wait_for_timeout(300)
     t = J("document.getElementById('argOut').innerText")
