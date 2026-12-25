@@ -1047,7 +1047,7 @@ function tmRead(){const L=(en,h)=>studyHi()?h:en,t=(document.getElementById('tmT
   const hi=rdHi(t),v=rdVoice(hi,/[\u0900-\u097F]/.test(t)&&/[A-Za-z]{3}/.test(t));
   if(!v){showToast(L('No offline voice on this device for this language yet. Try again in a moment, or add one in the device settings.','इस device पर इस भाषा की offline आवाज़ अभी नहीं है। थोड़ी देर में फिर कोशिश करें, या device settings में आवाज़ जोड़ें।'));return}
   window._tmOn=true;argSents(t).forEach(x=>{const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}
-function tmOpen(){const hi=studyHi(),L=(en,h)=>hi?h:en;let d=document.getElementById('tmDlg');if(d)d.remove();d=document.createElement('dialog');d.id='tmDlg';d.style.cssText='width:min(620px,94vw)';
+function tmOpen(){const hi=studyHi(),L=(en,h)=>hi?h:en;let d=document.getElementById('tmDlg');if(d)d.remove();d=document.createElement('dialog');d.id='tmDlg';d.style.cssText='width:min(620px,94vw);padding:20px;box-sizing:border-box';
   d.innerHTML='<h3>'+L('Your study in two minutes','दो मिनट में आपकी study')+'</h3><p class="desc">'+L('Tell a friend who has never studied psychology: what you want to know, why it matters, whom you will ask and how. Write it the way you would say it. Nothing here is sent anywhere.','किसी ऐसे दोस्त को बताइए जिसने psychology नहीं पढ़ी: आप क्या जानना चाहते हैं, यह क्यों ज़रूरी है, किससे पूछेंगे और कैसे। जैसे बोलेंगे वैसे लिखिए। यहाँ से कुछ भी कहीं नहीं जाता।')+'</p>'
     +'<textarea id="tmText" rows="9" style="width:100%;box-sizing:border-box" aria-label="'+escAttr(L('Your study in your own words','आपकी study आपके शब्दों में'))+'" oninput="tmType()">'+escHTML(studyGet().story||'')+'</textarea>'
     +'<div class="row" style="margin:8px 0"><button type="button" class="btn btn-purple btn-sm" id="tmPlay" onclick="tmRead()">🔊 '+L('Read it to me','पढ़कर सुनाइए')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="tmStop()">⏹ '+L('Stop','बंद करें')+'</button><button type="button" class="btn btn-ghost btn-sm" id="tmClose">'+L('Close','बंद करें')+'</button></div><div id="tmOut" aria-live="polite"></div>';
@@ -2178,7 +2178,6 @@ body.ph-home #stageBar{display:none!important}
       <h3 data-i18n="tab_design">⚖ Design &amp; Ethics</h3>
       <p class="desc" data-i18n="design_panel_desc">Plan your method, pick the right regulatory path, and prepare consent, ethics committee and registration paperwork before data collection starts. Everything below is a starting checklist, not a legal ruling — confirm the final requirement with your own institution's Ethics Committee.</p>
       <div class="row"><button class="btn btn-gold" style="flex:1" onclick="spOpen()" data-i18n="study_plan_btn">📐 My study plan: design, variables, hypotheses</button></div>
-      <div class="row"><button class="btn btn-ghost" style="flex:1" id="tmBtn" onclick="tmOpen()">🗣 Explain my study in two minutes · दो मिनट में अपनी study समझाएँ</button></div>
       <div id="designDash" style="margin-bottom:14px"></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('regDlg').showModal();regRender()" data-i18n="design_btn_reg">🧭 Which approvals do I need?</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('protoDlg').showModal();protoLoad()" data-i18n="design_btn_proto">📄 Protocol for the ethics committee</button></div>
@@ -2188,6 +2187,7 @@ body.ph-home #stageBar{display:none!important}
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('piDlg').showModal();piRender()" data-i18n="design_btn_pi">🎓 PI eligibility &amp; training</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('budgetDlg').showModal();budgetRender()" data-i18n="design_btn_budget">💰 Trial budget estimator</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="aiuOpen()" data-i18n="x_aiu">🤖 AI-use statement</button></div>
+          <div class="row"><button class="btn btn-ghost" style="flex:1" id="tmBtn" onclick="tmOpen()">🗣 Explain my study in two minutes · दो मिनट में अपनी study समझाएँ</button></div>
     </div></section>
 
     <section class="card tool-panel" data-panel="stats"><div class="panel">
