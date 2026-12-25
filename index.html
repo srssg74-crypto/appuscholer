@@ -3125,6 +3125,7 @@ body.ph-home #stageBar{display:none!important}
           <option value="cochran">Cochran's Q (same people, yes/no, 3+ times)</option>
         </optgroup>
         <optgroup label="Scales and reliability">
+          <option value="blandalt">Bland-Altman agreement (two methods, same people)</option>
           <option value="alpha">Cronbach's alpha and McDonald's omega</option>
         </optgroup>
       </select>
@@ -16855,7 +16856,7 @@ function stkAssumpFor(key){
     }else if(key==='anova2'){
       var c=stkAnova2Cells();if(!c)return '';
       items=[{label:'Residuals (all cells)',vals:c.resid}];spread=c.cellVals;what='Variable';
-    }else if(key==='ttestPaired'){
+    }else if(key==='ttestPaired'||key==='blandalt'){
       var a=parseInt(gv('v1'),10),b=parseInt(gv('v2'),10),df=[];
       d.rows.forEach(function(r){var x=parseFloat(r[a]),y=parseFloat(r[b]);if(r[a]!==''&&r[b]!==''&&r[a]!==undefined&&r[b]!==undefined&&isFinite(x)&&isFinite(y))df.push(x-y)});
       what='Variable';items=[{label:'Differences ('+d.cols[a].name+' − '+d.cols[b].name+')',vals:df}];
@@ -17936,7 +17937,7 @@ B,8</pre>Then press <b>Which test fits my data?</b> and read why it picks what i
 <p><b>Erase the log</b> removes it from this computer.</p>`},
 {id:'stats',g:'Tools',t:'Statistics Lab',k:'statistics stats test paste data parse csv t-test anova correlation chi regression alpha omega welch kruskal mann whitney spearman',h:`
 <p>Paste a table from Excel, SPSS or Google Sheets, or upload a .csv. The first row holds column names. Press <b>Parse data</b>, pick a test, and the lab computes the result and writes an APA sentence. Everything is calculated in your browser.</p>
-<p><b>Tests available.</b> Descriptives, one-sample, independent and paired t-tests, one-way ANOVA (Welch with a Games-Howell follow-up is the default, classic ANOVA and Tukey are there too), Kruskal-Wallis with a Dunn follow-up, Mann-Whitney, Wilcoxon, Pearson and Spearman correlation, simple regression, chi-square, Fisher's exact test, and Cronbach's alpha with McDonald's omega.</p>
+<p><b>Tests available.</b> Descriptives, one-sample, independent and paired t-tests, one-way ANOVA (Welch with a Games-Howell follow-up is the default, classic ANOVA and Tukey are there too), Kruskal-Wallis with a Dunn follow-up, Mann-Whitney, Wilcoxon, Pearson and Spearman correlation, simple regression, chi-square, Fisher's exact test, and Cronbach's alpha with McDonald's omega, and Bland-Altman agreement between two methods.</p>
 <p><b>Which test fits my data?</b> A guide that asks about your design and explains why it picks a test. Each answer has a short demo.</p>
 <p><b>Personal-data scan.</b> When you parse, the lab flags columns that look like names, phone numbers, emails, roll numbers or birth dates, and offers to remove them or replace them with codes. See <i>Handling participant data</i>.</p>
 <p><b>Worked example.</b> Two groups, ten scores each. Choose the independent-samples t-test. The lab reports a Welch t, the degrees of freedom, p, Hedges' g, and a sentence you can paste into your results.</p>
@@ -22375,7 +22376,7 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=195;
+const APP_VERSION=196;
 const APP_BUILD='2026.12.26a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
@@ -24809,6 +24810,7 @@ const STAT_TESTS={
   regression:{label:'Simple linear regression',fields:[{id:'iv',label:'Predictor (X)',type:'numeric'},{id:'dv',label:'Outcome (Y)',type:'numeric'}]},
   mannwhitney:{label:'Mann-Whitney U',fields:[{id:'dv',label:'Dependent variable',type:'numeric'},{id:'iv',label:'Grouping variable (exactly 2 groups)',type:'categorical'}]},
   wilcoxon:{label:'Wilcoxon signed-rank',fields:[{id:'v1',label:'Variable 1 (e.g. pre)',type:'numeric'},{id:'v2',label:'Variable 2 (e.g. post)',type:'numeric'}]},
+  blandalt:{label:'Bland-Altman agreement',fields:[{id:'v1',label:'Method A (usually the new one)',type:'numeric'},{id:'v2',label:'Method B (usually the accepted one)',type:'numeric'}]},
   pearson:{label:'Pearson correlation',fields:[{id:'v1',label:'Variable 1',type:'numeric'},{id:'v2',label:'Variable 2',type:'numeric'}]},
   mcnemar:{label:'McNemar test (same people, a yes/no answer at two times)',fields:[{id:'v1',label:'First time (a column with exactly two different answers)',type:'binary'},{id:'v2',label:'Second time (same two answers)',type:'binary'}],extra:[{id:'pos',label:'Which answer counts as yes (optional)',placeholder:'e.g. Yes. Empty: 1, yes, true or present, else the later answer in the alphabet'}]},
   cochran:{label:"Cochran's Q (same people, a yes/no answer at three or more times)",fields:[{id:'items',label:'One column per time or condition (tick each; every row is one person)',type:'binary',multi:true,unchecked:true}],extra:[{id:'pos',label:'Which answer counts as yes (optional)',placeholder:'e.g. Yes. Empty: 1, yes, true or present, else the later answer in the alphabet'}]},
@@ -25055,6 +25057,32 @@ function statsChartScatter(points,fit,title,xLabel,yLabel){
   _statsChartInstance=new Chart(ctx,{type:'scatter',data:{datasets},
     options:{plugins:{title:{display:!!title,text:title||''}},
       scales:{x:{type:'linear',title:{display:!!xLabel,text:xLabel||''}},y:{title:{display:!!yLabel,text:yLabel||''}}}}});
+}
+/* Bland and Altman (1986). Limits: mean difference +/- 1.96 SD; variance of a limit taken as 3 s^2 / n. */
+function stkBlandAltman(pairs){
+  const n=pairs.length,d=pairs.map(p=>p[0]-p[1]),m=pairs.map(p=>(p[0]+p[1])/2),bias=smean(d),sd=ssd(d),t=stkTCrit(n-1,0.05);
+  const hb=t*sd/Math.sqrt(n),hl=t*sd*Math.sqrt(3/n),lo=bias-1.96*sd,hi=bias+1.96*sd;
+  let slope=null,slopeCI=null;
+  const mm=smean(m);let sxx=0,sxy=0;m.forEach((x,i)=>{sxx+=(x-mm)*(x-mm);sxy+=(x-mm)*(d[i]-bias)});
+  if(n>3&&sxx>1e-12){
+    slope=sxy/sxx;const a=bias-slope*mm;let sse=0;m.forEach((x,i)=>{const e=d[i]-a-slope*x;sse+=e*e});
+    const h=stkTCrit(n-2,0.05)*Math.sqrt(sse/(n-2)/sxx);slopeCI=[slope-h,slope+h];
+  }
+  return{n,bias,sd,lo,hi,biasCI:[bias-hb,bias+hb],loCI:[lo-hl,lo+hl],hiCI:[hi-hl,hi+hl],slope,slopeCI,points:m.map((x,i)=>({x,y:d[i]}))};
+}
+function statsChartBlandAltman(B,aN,bN){
+  if(!statsChartAvailable())return statsChartNoLib();
+  const box=document.getElementById('statsChartBox');
+  box.innerHTML='<canvas id="statsChartCanvas" height="260"></canvas>';
+  const xs=B.points.map(p=>p.x),x0=Math.min(...xs),x1=Math.max(...xs);
+  const line=(label,y,color,dash)=>({type:'line',label,data:[{x:x0,y},{x:x1,y}],borderColor:color,borderWidth:2,borderDash:dash,pointRadius:0,fill:false});
+  _statsChartInstance=new Chart(document.getElementById('statsChartCanvas').getContext('2d'),{type:'scatter',
+    data:{datasets:[{type:'scatter',label:'One person',data:B.points,backgroundColor:'#7c3aed'},
+      line('Mean difference '+B.bias.toFixed(2),B.bias,'#f59e0b',[]),
+      line('Limits of agreement '+B.lo.toFixed(2)+' and '+B.hi.toFixed(2),B.hi,'#dc2626',[6,4]),
+      line('',B.lo,'#dc2626',[6,4])]},
+    options:{plugins:{title:{display:true,text:'Bland-Altman plot: '+aN+' and '+bN},legend:{position:'bottom',labels:{filter:i=>!!i.text}}},
+      scales:{x:{type:'linear',title:{display:true,text:'Mean of the two methods'}},y:{title:{display:true,text:aN+' minus '+bN}}}}});
 }
 function statsChartHistogram(values,title){
   if(!statsChartAvailable())return statsChartNoLib();
@@ -25641,6 +25669,7 @@ const TG_EXTRA={
   wilcoxon:{assume:`Each person has two scores that belong together. The test works on the ranks of the differences.`,watch:`Most people having exactly the same score at both times, which leaves few differences to rank.`},
   anova1:{assume:`Each person appears in one group only and the scores are independent. Welch's version tolerates different spreads.`,watch:`Tiny groups with skew or extreme values (use Kruskal-Wallis), or the same people in every group (repeated-measures design).`},
   kruskal:{assume:`Each person appears in one group only. The test works on ranks.`,watch:`The same people in every group.`},
+  blandalt:{assume:`Both methods measured the same people, in the same units, once each, and the differences are roughly normal with similar spread across the range.`,watch:`Two scales with different score ranges, repeated readings from one person entered as separate rows, or a gap that widens as the values rise.`},
   pearson:{assume:`Both variables are numbers and the link looks like a straight line on a scatterplot. A few extreme points can create or hide a correlation.`,watch:`A curved pattern or clear outliers (look at the plot, and consider Spearman).`},
   spearman:{assume:`The link rises or falls steadily, though not necessarily in a straight line. Ties are handled.`,watch:`A pattern that rises and then falls, which no rank correlation can describe.`},
   regression:{assume:`The link is roughly a straight line, the scatter around the line is similar all along it, and each person appears once.`,watch:`A curved pattern, a fan-shaped scatter, or one point pulling the whole line.`},
@@ -25773,7 +25802,7 @@ function tgMapHTML(a,n){
   const why=n.ask?L(TG_WHY[n.ask]||TG_WHY.goal):pmL('A p-value alone says only whether chance is a likely explanation. The interval shows how precise the estimate is, and the effect size shows how big it is. The plain sentence is what the reader will remember.','अकेला p-value बस इतना बताता है कि संयोग एक संभावित वजह है या नहीं। अंतराल बताता है कि अनुमान कितना सटीक है, और effect size बताता है कि असर कितना बड़ा है। सीधा वाक्य वह है जो पाठक को याद रहेगा।');
   return pmapHTML([g,t,r],why,pmL('Which test fits my data: your path','कौन सा test: आपका रास्ता'))}
 /* --- After every Statistics Lab result: what is in this result, and what the student still writes --- */
-function pmReportHTML(html,apa){const s=String(html)+' '+String(apa||'');
+function pmReportHTML(html,apa){if(/Bland-Altman/.test(String(apa||'')))return '';const s=String(html)+' '+String(apa||'');
   const hasP=/\bp\s*(=|<|&lt;)\s*\.?\d/.test(s),hasT=/\b(t|F|z|U|W|H|Q|χ²|χ2|r|rs|ρ|b|B|OR)\s*(\([^)]{0,20}\))?\s*=\s*[-−]?\.?\d/.test(s),hasCI=/\b(CI|confidence interval)\b|\[\s*[-−]?\d/.test(s),
     hasES=/(Cohen's d|Hedges' g|\bd\s*=|\bg\s*=|η|ω|eta squared|omega squared|epsilon|Cramér|\bV\s*=|R²|R2|\br\s*=|odds ratio|\bOR\s*=|rank-biserial|Kendall's W|rate ratio)/i.test(s);
   const it=(ok,en,hi,mEn,mHi)=>({text:pmL(en,hi),state:ok?'done':'now',note:ok?pmL(' (in this result)',' (इस नतीजे में है)'):' '+pmL(mEn,mHi)});
@@ -26093,6 +26122,29 @@ function statsRunNow(){
         const v1s=pairs.map(p=>p[0]),v2s=pairs.map(p=>p[1]);
         statsChartBarMeans([n1name,n2name],[smedian(v1s),smedian(v2s)],null,n1name+' vs '+n2name+' — medians','');
       }
+
+    }else if(key==='blandalt'){
+      const i1=parseInt(gv('v1'),10),i2=parseInt(gv('v2'),10);
+      if(i1===i2){showToast('Choose two different columns, one for each method');return}
+      const aN=d.cols[i1].name,bN=d.cols[i2].name;
+      const pairs=d.rows.map(r=>[r[i1],r[i2]]).filter(p=>p[0]!==undefined&&p[0]!==''&&p[1]!==undefined&&p[1]!=='').map(p=>[statsNum(p[0]),statsNum(p[1])]).filter(p=>{const ok=isFinite(p[0])&&isFinite(p[1]);if(!ok)window._statsSkipped=(window._statsSkipped||0)+1;return ok});
+      window._statsEmpty=d.rows.filter(r=>r[i1]===undefined||r[i1]===''||r[i2]===undefined||r[i2]==='').length;
+      if(pairs.length<3){showToast('Need at least 3 complete pairs');return}
+      const B=stkBlandAltman(pairs);
+      if(!(B.sd>1e-9*Math.max(1,Math.abs(B.bias)))){showToast('Every pair differs by exactly the same amount, so limits of agreement cannot be calculated.');return}
+      const f=x=>x.toFixed(2),ci=c=>'['+f(c[0])+', '+f(c[1])+']';
+      const html='<table class="stats-table"><tr><th></th><th>Estimate</th><th>95% CI</th></tr>'+
+        '<tr><td>Mean difference (bias)</td><td>'+f(B.bias)+'</td><td>'+ci(B.biasCI)+'</td></tr>'+
+        '<tr><td>Lower limit of agreement</td><td>'+f(B.lo)+'</td><td>'+ci(B.loCI)+'</td></tr>'+
+        '<tr><td>Upper limit of agreement</td><td>'+f(B.hi)+'</td><td>'+ci(B.hiCI)+'</td></tr></table>'+
+        '<p class="desc">'+B.n+' pairs. Difference = '+escHTML(aN)+' minus '+escHTML(bN)+', SD of the differences '+f(B.sd)+'. Limits are the mean difference ± 1.96 SD: about 95 in 100 differences are expected to fall between them if the differences are roughly normal.</p>'+
+        '<p class="desc"><b>Do the two agree well enough?</b> The numbers cannot say. Decide, from the clinical or practical meaning of the score, how large a difference could be accepted, best before looking at the data, and see whether both limits (with their intervals) stay inside it. A high correlation does not show agreement.</p>'+
+        (B.slope===null?'':'<p class="desc">Slope of the differences on the pair means: '+f(B.slope)+', 95% CI '+ci(B.slopeCI)+'.'+(B.slopeCI[0]>0||B.slopeCI[1]<0?' <b>The gap changes with the size of the measurement</b>, so one pair of limits does not describe the whole range. Look at the plot, and ask your guide about a log transformation or limits that change with the level.':'')+'</p>')+
+        (studyHi()?'<p class="desc">सरल शब्दों में: औसत अंतर बताता है कि एक तरीका दूसरे से लगातार कितना ऊपर या नीचे पढ़ता है। दोनों limits बताती हैं कि किसी एक व्यक्ति में यह अंतर कहाँ तक जा सकता है। इतना अंतर चलेगा या नहीं, यह आपको विषय की समझ से तय करना है।</p>':'')+
+        '<p class="desc">Method: Bland, J. M., &amp; Altman, D. G. (1986). Statistical methods for assessing agreement between two methods of clinical measurement. <i>Lancet, 327</i>(8476), 307–310.</p>';
+      const apa='Agreement between '+aN+' and '+bN+' was examined with the Bland-Altman method (N = '+B.n+'). The mean difference ('+aN+' minus '+bN+') was '+f(B.bias)+' (SD = '+f(B.sd)+'), 95% CI '+ci(B.biasCI)+'. The 95% limits of agreement ran from '+f(B.lo)+', 95% CI '+ci(B.loCI)+', to '+f(B.hi)+', 95% CI '+ci(B.hiCI)+'.';
+      statsResultsShow(html,apa);
+      statsChartBlandAltman(B,aN,bN);
 
     }else if(key==='pearson'){
       const i1=parseInt(gv('v1'),10),i2=parseInt(gv('v2'),10),n1name=d.cols[i1].name,n2name=d.cols[i2].name;
