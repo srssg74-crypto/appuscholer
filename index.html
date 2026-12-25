@@ -929,7 +929,7 @@ function cfListenPlace(b){try{const ph=window.innerWidth<760,hdr=document.queryS
   else{if(b.parentNode!==document.body)document.body.appendChild(b);b.classList.remove('in-hdr');document.body.classList.add('has-listen')}}catch(e){}}
 window.addEventListener('resize',()=>{const b=document.getElementById('listenBtn');if(b)cfListenPlace(b)});
 function cfListenBtn(c){c=c||cfGet();let b=document.getElementById('listenBtn');
- if(!c.audio){if(b)b.remove();document.body.classList.remove('has-listen');try{cfStop()}catch(e){}return}
+ if(!c.audio){if(b)b.remove();document.body.classList.remove('has-listen');if(CF_SPEAKING)try{cfStop()}catch(e){}return}
  const T=cfT();
  if(!b){b=document.createElement('button');b.id='listenBtn';b.type='button';b.onclick=cfListenToggle}cfListenPlace(b)
  b.textContent='🔊 '+(CF_SPEAKING?T.stop:T.listen);b.setAttribute('aria-label',CF_SPEAKING?T.stop:T.listen)}
@@ -1026,6 +1026,32 @@ function rdStart(){const hi=studyHi(),L=(en,h)=>hi?h:en;let ok=false;try{ok=!!(w
   try{speechSynthesis.addEventListener('voiceschanged',ready,{once:true})}catch(e){}
   setTimeout(()=>{if(gave||!RDA.on)return;let n=[];try{n=speechSynthesis.getVoices()}catch(e){}if(n.length)ready();else{rdStop();rdTell(L('The voices have not loaded yet. Try again in a moment.','आवाज़ें अभी लोड नहीं हुईं। थोड़ी देर में फिर कोशिश कीजिए।'))}},4000)}
 document.addEventListener('keydown',e=>{if(RDA.on&&e.key==='Escape'&&!document.querySelector('dialog[open]'))rdStop()});
+/* Version 193: explain your study to someone outside psychology in two minutes (item 8 of the desk-reject review,
+   16 Dec). The student writes it. Code only marks long words and short forms and estimates the time; reading aloud
+   uses the device's own voices, so the text stays on the device. */
+function tmSyl(w){w=String(w).toLowerCase().replace(/[^a-z]/g,'');if(w.length<4)return 1;w=w.replace(/(?:[^laeiouy]es|[^laeiouytd]ed|[^laeiouy]e)$/,'x').replace(/^y/,'');return(w.match(/[aeiouy]+/g)||[]).length||1}
+function tmKind(w){const x=w.replace(/[^A-Za-z-]/g,'');if(/^[A-Z]{2,}s?$/.test(x))return'short';return x.split('-').some(p=>tmSyl(p)>=4)?'long':''}
+function tmWords(t){return String(t||'').split(/\s+/).filter(w=>/[A-Za-z0-9\u0900-\u097F]/.test(w))}
+function tmShow(){const a=document.getElementById('tmText'),out=document.getElementById('tmOut');if(!a||!out)return;const hi=studyHi(),L=(en,h)=>hi?h:en,t=a.value,n=tmWords(t).length;
+  if(!n){out.innerHTML='';return}
+  const secs=Math.round(n/130*60),time=secs<60?L(secs+' seconds',secs+' सेकंड'):L(Math.floor(secs/60)+' min '+(secs%60)+' s',Math.floor(secs/60)+' मिनट '+(secs%60)+' सेकंड');
+  let k=0;const marked=t.split(/(\s+)/).map(w=>{const kind=tmKind(w);if(!kind)return escHTML(w);k++;return'<mark class="tm-'+kind+'">'+escHTML(w)+'</mark>'}).join('');
+  out.innerHTML='<p class="desc" id="tmTime">'+escHTML(L(n+' words, about '+time+' at an unhurried 130 words a minute.',n+' शब्द, आराम से 130 शब्द प्रति मिनट बोलें तो लगभग '+time+'।'))+(secs>130?' <b>'+escHTML(L('That is over two minutes.','यह दो मिनट से ज़्यादा है।'))+'</b>':'')+'</p>'
+    +(k?'<p class="desc">'+escHTML(L('Marked: short forms, and English words of four or more syllables (a rough count). Would your listener know each one? Some you must keep; say what they mean.','निशान लगे हैं: short forms, और चार या ज़्यादा syllables वाले English शब्द (मोटी गिनती)। क्या सुनने वाला हर एक को समझेगा? कुछ रखने पड़ेंगे; उनका मतलब बताइए।'))+'</p><div id="tmMarked" style="white-space:pre-wrap;line-height:1.8">'+marked+'</div>':'')}
+function tmType(){const o=studyGet();o.story=document.getElementById('tmText').value;studySet(o);tmStop();tmShow()}
+function tmStop(){if(window._tmOn){window._tmOn=false;try{speechSynthesis.cancel()}catch(e){}}}
+function tmRead(){const L=(en,h)=>studyHi()?h:en,t=(document.getElementById('tmText')||{}).value||'';tmStop();
+  if(!t.trim()){showToast(L('Write it first.','पहले लिखिए।'));return}
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){showToast(L('This browser cannot read aloud.','यह browser पढ़कर नहीं सुना सकता।'));return}
+  try{rdStop()}catch(e){}try{cfStop()}catch(e){}try{apVoiceStop()}catch(e){}
+  const hi=rdHi(t),v=rdVoice(hi,/[\u0900-\u097F]/.test(t)&&/[A-Za-z]{3}/.test(t));
+  if(!v){showToast(L('No offline voice on this device for this language yet. Try again in a moment, or add one in the device settings.','इस device पर इस भाषा की offline आवाज़ अभी नहीं है। थोड़ी देर में फिर कोशिश करें, या device settings में आवाज़ जोड़ें।'));return}
+  window._tmOn=true;argSents(t).forEach(x=>{const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}
+function tmOpen(){const hi=studyHi(),L=(en,h)=>hi?h:en;let d=document.getElementById('tmDlg');if(d)d.remove();d=document.createElement('dialog');d.id='tmDlg';d.style.cssText='width:min(620px,94vw);padding:20px;box-sizing:border-box';
+  d.innerHTML='<h3>'+L('Your study in two minutes','दो मिनट में आपकी study')+'</h3><p class="desc">'+L('Tell a friend who has never studied psychology: what you want to know, why it matters, whom you will ask and how. Write it the way you would say it. Nothing here is sent anywhere.','किसी ऐसे दोस्त को बताइए जिसने psychology नहीं पढ़ी: आप क्या जानना चाहते हैं, यह क्यों ज़रूरी है, किससे पूछेंगे और कैसे। जैसे बोलेंगे वैसे लिखिए। यहाँ से कुछ भी कहीं नहीं जाता।')+'</p>'
+    +'<textarea id="tmText" rows="9" style="width:100%;box-sizing:border-box" aria-label="'+escAttr(L('Your study in your own words','आपकी study आपके शब्दों में'))+'" oninput="tmType()">'+escHTML(studyGet().story||'')+'</textarea>'
+    +'<div class="row" style="margin:8px 0"><button type="button" class="btn btn-purple btn-sm" id="tmPlay" onclick="tmRead()">🔊 '+L('Read it to me','पढ़कर सुनाइए')+'</button><button type="button" class="btn btn-ghost btn-sm" onclick="tmStop()">⏹ '+L('Stop','बंद करें')+'</button><button type="button" class="btn btn-ghost btn-sm" id="tmClose">'+L('Close','बंद करें')+'</button></div><div id="tmOut" aria-live="polite"></div>';
+  document.body.appendChild(d);d.querySelector('#tmClose').onclick=()=>d.close();d.addEventListener('close',tmStop);tmShow();d.showModal()}
 function openComfort(){let d=document.getElementById('comfortDlg');if(d)d.remove();d=document.createElement('dialog');d.id='comfortDlg';document.body.appendChild(d);cfDraw(d);
  try{document.getElementById('helpDlg').close()}catch(e){}d.showModal()}
 function cfDraw(d){const T=cfT(),c=cfGet();
@@ -2161,6 +2187,7 @@ body.ph-home #stageBar{display:none!important}
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('piDlg').showModal();piRender()" data-i18n="design_btn_pi">🎓 PI eligibility &amp; training</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="document.getElementById('budgetDlg').showModal();budgetRender()" data-i18n="design_btn_budget">💰 Trial budget estimator</button></div>
       <div class="row"><button class="btn btn-purple" style="flex:1" onclick="aiuOpen()" data-i18n="x_aiu">🤖 AI-use statement</button></div>
+          <div class="row"><button class="btn btn-ghost" style="flex:1" id="tmBtn" onclick="tmOpen()">🗣 Explain my study in two minutes · दो मिनट में अपनी study समझाएँ</button></div>
     </div></section>
 
     <section class="card tool-panel" data-panel="stats"><div class="panel">
@@ -22305,8 +22332,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=192;
-const APP_BUILD='2026.12.25h';
+const APP_VERSION=193;
+const APP_BUILD='2026.12.25i';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
