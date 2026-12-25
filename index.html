@@ -16363,7 +16363,8 @@ const ARG_GAP=/\b(however|little is known|few studies|no (?:study|studies|resear
 const ARG_STOP={the:1,and:1,of:1,in:1,on:1,a:1,an:1,to:1,for:1,among:1,between:1,with:1,from:1,their:1,study:1,effect:1,effects:1,role:1,relationship:1,level:1,levels:1,scale:1,score:1,scores:1,students:1,'और':1,'का':1,'की':1,'के':1,'में':1,'पर':1};
 function argBlocks(root){root=root||editor;const out=[];let stop=false;
   root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote').forEach(el=>{if(stop)return;if(el.closest('.draft-ph')&&!el.textContent.trim())return;
-    if(el.tagName==='LI'&&el.querySelector('p'))return;if(el.tagName==='P'&&el.closest('li,blockquote'))return;
+    /* Version 195: a list pasted from Word wraps each item in <p>; the item is read as one block (it was dropped before). */
+    if(el.tagName==='P'&&el.closest('li,blockquote'))return;
     const tx=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();if(!tx)return;const h=/^H[1-6]$/.test(el.tagName);
     if(h&&/^(\d+[.)]?\s*)?(references|bibliography|works cited|सन्दर्भ|संदर्भ|ग्रंथ सूची)\b/i.test(tx)){stop=true;return}
     out.push({h:h,lv:h?+el.tagName[1]:0,t:tx,el:el})});return out}
@@ -22367,8 +22368,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=194;
-const APP_BUILD='2026.12.25j';
+const APP_VERSION=195;
+const APP_BUILD='2026.12.26a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
