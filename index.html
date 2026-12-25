@@ -639,6 +639,10 @@ body.at-home main>.split-row,body.at-home main>.dock-tabs,body.at-home main>.too
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 @media (min-width:761px) and (max-width:1320px){#docPane .docbar{flex-wrap:wrap!important}}
+
+#editor .rd-now{background:#fff5cc;outline:2px solid #e2b33c;outline-offset:2px;border-radius:3px}
+#rdBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:900;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;background:var(--card,#fff);color:var(--text,#1d1633);border:1px solid var(--border,#ccc);border-radius:12px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+@media (max-width:760px){#rdBar{bottom:calc(70px + env(safe-area-inset-bottom))}}
 </style>
 <script src="firebase-config.js"></script>
 <style>#tourOv{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none}#tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,10,30,.55);outline:3px solid #a78bfa;transition:all .25s}#tourCard{position:fixed;pointer-events:auto;background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;padding:14px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:15px;line-height:1.6;transition:top .25s,left .25s}#tourCard .tour-bar{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted,#666)}.why-line{font-size:12.5px;color:var(--muted,#555);margin:4px 0 2px;line-height:1.5}.why-line a{font-size:12px}.why-line details summary{cursor:pointer;color:var(--purple-600,#6d28d9)}</style>
@@ -950,6 +954,49 @@ function cfListenToggle(){if(CF_SPEAKING){cfStop();return}
  const run=++CF_RUN;CF_SPEAKING=true;cfListenBtn();speechSynthesis.cancel();
  parts.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);if(v){u.voice=v;u.lang=v.lang}else u.lang=hi?'hi-IN':'en-IN';u.rate=rate;
   if(i===parts.length-1)u.onend=u.onerror=()=>{if(CF_RUN===run){CF_SPEAKING=false;cfListenBtn()}};speechSynthesis.speak(u)})}
+/* Version 188: read my writing aloud, on this device only. Paragraph by paragraph from the cursor (or the selection),
+   with the paragraph being read marked. Only voices the device itself provides (SpeechSynthesisVoice.localService) are
+   used: an online voice would send the student's text to a server, so when no offline voice exists for the language
+   nothing is read and the student is told why. Typing, Escape or Stop ends it. */
+const RDA={on:false,run:0,items:[],i:0,j:0,rate:1,paused:false};
+function rdHi(t){const d=(String(t).match(/[\u0900-\u097F]/g)||[]).length,l=(String(t).match(/[A-Za-z]/g)||[]).length;return d>l}
+function rdVoice(hi){let vs=[];try{vs=speechSynthesis.getVoices()||[]}catch(e){}
+  const loc=vs.filter(v=>v.localService),want=hi?/^hi/i:/^en/i,pref=hi?/hi[-_]IN/i:/en[-_]IN/i;
+  return loc.find(v=>pref.test(v.lang))||loc.find(v=>want.test(v.lang))||null}
+function rdItems(){const ed=document.getElementById('editor'),sel=window.getSelection(),all=[...ed.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote')].filter(el=>{if(el.tagName==='LI'&&el.querySelector('p'))return false;if(el.tagName==='P'&&el.closest('li,blockquote'))return false;return(el.textContent||'').trim()});
+  if(sel&&sel.rangeCount&&!sel.isCollapsed&&ed.contains(sel.anchorNode)){const t=sel.toString().replace(/\s+/g,' ').trim();if(t){const r=sel.getRangeAt(0);const el=all.find(x=>r.intersectsNode(x))||null;return[{el:el,t:t}]}}
+  let start=0;if(sel&&sel.rangeCount&&ed.contains(sel.anchorNode)){const n=sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement,k=all.findIndex(x=>x===n||x.contains(n));if(k>=0)start=k}
+  return all.slice(start).map(el=>({el:el,t:(el.textContent||'').replace(/\s+/g,' ').trim()}))}
+function rdBar(){let b=document.getElementById('rdBar');const hi=studyHi(),L=(en,h)=>hi?h:en;
+  if(!RDA.on){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='rdBar';b.setAttribute('role','region');document.body.appendChild(b)}
+  b.setAttribute('aria-label',L('Reading aloud','पढ़कर सुनाया जा रहा है'));
+  b.innerHTML='<span>🔊 '+L('Reading aloud on this device','इसी device पर पढ़कर सुनाया जा रहा है')+' · '+(RDA.i+1)+'/'+RDA.items.length+'</span>'+
+   '<button type="button" class="btn btn-ghost btn-sm" onclick="rdPause()">'+(RDA.paused?'▶ '+L('Go on','आगे'):'⏸ '+L('Pause','रोकें'))+'</button>'+
+   '<label class="desc" for="rdRate">'+L('Speed','गति')+'</label><select id="rdRate" onchange="rdSetRate(this.value)">'+[[0.8,L('Slow','धीमी')],[1,L('Normal','सामान्य')],[1.2,L('Quick','तेज़')]].map(x=>'<option value="'+x[0]+'"'+(RDA.rate==x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>'+
+   '<button type="button" class="btn btn-purple btn-sm" onclick="rdStop()">⏹ '+L('Stop','बंद करें')+'</button>'}
+function rdMark(){document.querySelectorAll('#editor .rd-now').forEach(x=>{x.classList.remove('rd-now');if(!x.getAttribute('class'))x.removeAttribute('class')});
+  const it=RDA.items[RDA.i];if(RDA.on&&it&&it.el){it.el.classList.add('rd-now');try{it.el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
+function rdStop(){RDA.on=false;RDA.paused=false;RDA.run++;try{speechSynthesis.cancel()}catch(e){}rdMark();rdBar()}
+function rdSetRate(v){RDA.rate=+v||1;try{localStorage.setItem('appu_rdrate',String(RDA.rate))}catch(e){}if(RDA.on&&!RDA.paused){RDA.run++;try{speechSynthesis.cancel()}catch(e){}rdNext()}}
+function rdPause(){if(!RDA.on)return;if(RDA.paused){RDA.paused=false;rdNext()}else{RDA.paused=true;RDA.run++;try{speechSynthesis.cancel()}catch(e){}}rdBar()}
+function rdNext(){if(!RDA.on||RDA.paused)return;const it=RDA.items[RDA.i];if(!it){rdStop();return}
+  const hi=rdHi(it.t),v=rdVoice(hi);
+  if(!v){const L=(en,h)=>studyHi()?h:en;rdStop();showToast(hi?L('This device has no Hindi voice that reads offline. Your text is never sent anywhere to be read, so nothing was read. You can add a Hindi voice in the phone or computer settings.','इस device पर offline पढ़ने वाली Hindi आवाज़ नहीं है। आपका text पढ़वाने के लिए कहीं नहीं भेजा जाता, इसलिए कुछ नहीं पढ़ा गया। Phone या computer की settings में Hindi आवाज़ जोड़ सकते हैं।'):L('This device has no English voice that reads offline. Your text is never sent anywhere to be read, so nothing was read. You can add a voice in the phone or computer settings.','इस device पर offline पढ़ने वाली English आवाज़ नहीं है। आपका text पढ़वाने के लिए कहीं नहीं भेजा जाता, इसलिए कुछ नहीं पढ़ा गया। Settings में आवाज़ जोड़ सकते हैं।'));return}
+  rdMark();rdBar();const S=argSents(it.t),run=++RDA.run;let k=RDA.j||0;
+  const say=()=>{if(run!==RDA.run||!RDA.on)return;if(k>=S.length){RDA.i++;RDA.j=0;rdNext();return}RDA.j=k;
+    const u=new SpeechSynthesisUtterance(S[k]);u.voice=v;u.lang=v.lang;u.rate=RDA.rate;u.onend=()=>{if(run!==RDA.run)return;k++;say()};u.onerror=()=>{if(run!==RDA.run)return;k++;say()};
+    try{speechSynthesis.speak(u)}catch(e){rdStop()}};
+  say()}
+function rdStart(){const hi=studyHi(),L=(en,h)=>hi?h:en;let ok=false;try{ok=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}catch(e){}
+  if(!ok){showToast(L('This browser cannot read aloud.','यह browser पढ़कर नहीं सुना सकता।'));return}
+  try{document.querySelectorAll('dialog[open]').forEach(d=>d.close())}catch(e){}try{apHomeHide()}catch(e){}try{if(window.matchMedia('(max-width:760px)').matches)calmPhGo('write')}catch(e){}
+  const items=rdItems();if(!items.length){showToast(L('Nothing to read yet.','अभी पढ़ने को कुछ नहीं है।'));return}
+  try{RDA.rate=parseFloat(localStorage.getItem('appu_rdrate'))||1}catch(e){}
+  rdStop();RDA.items=items;RDA.i=0;RDA.j=0;RDA.on=true;
+  const go=()=>rdNext();let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
+  if(vs&&vs.length)go();else{let done=false;const f=()=>{if(done)return;done=true;go()};try{speechSynthesis.addEventListener('voiceschanged',f,{once:true})}catch(e){}setTimeout(f,800)}}
+document.addEventListener('keydown',e=>{if(RDA.on&&e.key==='Escape')rdStop()});
 function openComfort(){let d=document.getElementById('comfortDlg');if(d)d.remove();d=document.createElement('dialog');d.id='comfortDlg';document.body.appendChild(d);cfDraw(d);
  try{document.getElementById('helpDlg').close()}catch(e){}d.showModal()}
 function cfDraw(d){const T=cfT(),c=cfGet();
@@ -5013,7 +5060,7 @@ function c8Ok(o){const c=wGet(o).C8||{};return !!((c.syn&&synGaps(o)===0)||c.pro
    the student ticks each pass. Nothing is scored and nothing blocks submission. */
 const F4_READ=[['ref','References','References','Every in-text citation has its reference and the other way round.','हर text citation का reference है, और हर reference का citation।','ccOpen()','Check citations','Citations जाँचें'],
  ['terms','Spelling and the same terms','Spelling और एक जैसे शब्द','Each key term is spelt one way and named the same way throughout. Use Find to look for the other spellings.','हर मुख्य शब्द की एक ही spelling और एक ही नाम पूरे text में। दूसरी spellings Find से खोजिए।','f4ReadFind()','Open Find','Find खोलें'],
- ['say','Does it say what you mean?','क्या यह वही कहता है जो आप कहना चाहते हैं?','Read it aloud yourself, slowly, or to a friend. Mark every sentence you stumble on.','इसे ख़ुद धीरे-धीरे बोलकर पढ़िए, या किसी दोस्त को सुनाइए। जिस वाक्य पर अटकें, उसे चिह्नित कीजिए।','','',''],
+ ['say','Does it say what you mean?','क्या यह वही कहता है जो आप कहना चाहते हैं?','Hear it read aloud, or read it aloud yourself. Mark every sentence you stumble on. The app reads only with a voice on this device; your text is not sent anywhere.','इसे पढ़कर सुनिए, या ख़ुद बोलकर पढ़िए। जिस वाक्य पर अटकें, उसे चिह्नित कीजिए। App सिर्फ़ इसी device की आवाज़ से पढ़ता है; आपका text कहीं नहीं भेजा जाता।','rdStart()','Read my writing aloud','मेरा लिखा पढ़कर सुनाएँ'],
  ['first','Chapters 1 and 2, once more','Chapter 1 और 2, एक बार और','Examiners form their first view in the opening chapters, often the ones written first. Read them again last.','Examiners की पहली राय शुरू के chapters से बनती है, जो अक्सर सबसे पहले लिखे जाते हैं। इन्हें सबसे आख़िर में फिर पढ़िए।','','','']];
 function f4ReadTick(k,v){const o=studyGet();o.write=o.write||{};const f=o.write.F4=o.write.F4||{};f.read=Object.assign({},f.read||{},{[k]:!!v});studySet(o);subRenderSide();try{wRedraw()}catch(e){}try{document.querySelector('#f4Read input[data-k="'+k+'"]').focus({preventScroll:true})}catch(e){}}
 function f4ReadFind(){try{document.getElementById('subDlg').close()}catch(e){}try{apHomeHide()}catch(e){}try{if(window.matchMedia('(max-width:760px)').matches)calmPhGo('write')}catch(e){}setTimeout(()=>{try{openFindReplace()}catch(e){}},50)}
@@ -9556,6 +9603,7 @@ editor.addEventListener('click',e=>{
 window.addEventListener('scroll',()=>{if(IE.sel)ieBtnPlace()},true);
 window.addEventListener('resize',()=>{if(IE.sel)ieBtnPlace()});
 editor.addEventListener('input',()=>{if(IE.sel)ieBtnPlace()});
+editor.addEventListener('input',()=>{if(RDA.on)rdStop()});
 function ieOpenSel(){if(IE.sel)ieOpenFor(IE.sel)}
 function ieOpenFor(img){
   const im=new Image();
@@ -22108,8 +22156,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=187;
-const APP_BUILD='2026.12.25c';
+const APP_VERSION=188;
+const APP_BUILD='2026.12.25d';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
