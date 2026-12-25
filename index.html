@@ -16361,11 +16361,15 @@ const ARG_HEDGE=/\b(may|might|could|suggests?|suggested|indicates?|seems?|seemed
 const ARG_AIM=/\b(aims?|objectives?|purpose|the present study|this study (?:will|seeks|sets out|aims|examines|explores|investigates|assesses|compares)|we (?:aim|will|examine|investigate|explore)|the current study)\b|उद्देश्य|यह (?:अध्ययन|study|शोध)|प्रस्तुत (?:अध्ययन|शोध)/i;
 const ARG_GAP=/\b(however|little is known|few studies|no (?:study|studies|research)|not (?:been )?(?:studied|examined|explored|investigated|addressed)|remains? (?:unclear|unknown|limited)|gap|lack of|limited (?:research|evidence|data|studies)|yet to be|unknown|unexplored|scarce)\b|बहुत कम|अभी तक नहीं|स्पष्ट नहीं|कमी|नहीं हुआ|अज्ञात/i;
 const ARG_STOP={the:1,and:1,of:1,in:1,on:1,a:1,an:1,to:1,for:1,among:1,between:1,with:1,from:1,their:1,study:1,effect:1,effects:1,role:1,relationship:1,level:1,levels:1,scale:1,score:1,scores:1,students:1,'और':1,'का':1,'की':1,'के':1,'में':1,'पर':1};
+/* A list item that states an aim: "To assess …", "(a) to compare …", or a Hindi item ending in -ना / -नी. */
+const ARG_TOAIM=/^(?:\(?(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s*)?to\s+[a-z]|(?:ना|नी)\s*[।.]?\s*$/i;
 function argBlocks(root){root=root||editor;const out=[];let stop=false;
   root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote').forEach(el=>{if(stop)return;if(el.closest('.draft-ph')&&!el.textContent.trim())return;
     /* Version 195: a list pasted from Word wraps each item in <p>; the item is read as one block (it was dropped before). */
-    if(el.tagName==='P'&&el.closest('li,blockquote'))return;
-    const tx=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();if(!tx)return;const h=/^H[1-6]$/.test(el.tagName);
+    if(el.tagName==='P'&&el.closest('li,blockquote'))return;if(el.tagName==='LI'&&el.closest('blockquote'))return;
+    /* An item holding its own sub-list is read without the sub-list, which is read item by item. */
+    const sub=el.tagName==='LI'&&el.querySelector('ol,ul');
+    const tx=(sub?[...el.childNodes].filter(n=>!(n.nodeType===1&&/^(OL|UL)$/.test(n.tagName))).map(n=>n.nodeType===1?(n.innerText||n.textContent):n.textContent).join(' '):(el.innerText||el.textContent||'')).replace(/\s+/g,' ').trim();if(!tx)return;const h=/^H[1-6]$/.test(el.tagName);
     if(h&&/^(\d+[.)]?\s*)?(references|bibliography|works cited|सन्दर्भ|संदर्भ|ग्रंथ सूची)\b/i.test(tx)){stop=true;return}
     out.push({h:h,lv:h?+el.tagName[1]:0,t:tx,el:el})});return out}
 function argSents(tx){const prot=tx.replace(/\b(et al|e\.g|i\.e|vs|cf|Dr|Mr|Mrs|Ms|Prof|Fig|No|p|approx|etc)\./gi,m=>m.replace(/\./g,'․')).replace(/(\d)\.(\d)/g,'$1․$2');
@@ -16469,7 +16473,7 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
     const S=argSents(b.t),cited=S.map(s=>ARG_CITE.test(s));
     S.forEach((s,i)=>{const own=ARG_OWN.test(s);
       // A1
-      if(!cited[i]&&!(i+1<S.length&&cited[i+1])&&!own&&(ARG_CLAIM.test(s)||ARG_CLAIM_HI.test(s)))add('A1',b.el,s);
+      if(!cited[i]&&!(i+1<S.length&&cited[i+1])&&!own&&!(b.el.tagName==='LI'&&ARG_TOAIM.test(b.t))&&(ARG_CLAIM.test(s)||ARG_CLAIM_HI.test(s)))add('A1',b.el,s);
       // A3 run of narrative citations
       if(ARG_NARR.test(s)){run.push({s:s,el:b.el});if(run.length===3)add('A3',run[0].el,run[0].s,argL('Three sentences in a row begin with an author and a year.','लगातार तीन वाक्य लेखक और वर्ष से शुरू होते हैं।'))}else run=[];
       // A4
@@ -16500,9 +16504,12 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
   });
   // A10 and A11 on the introduction
   window._argIntro=null;
-  if(intro&&intro.ps.length>=2){const ps=intro.ps,last=ps[ps.length-1];{const t0=ps.map(p=>p.t).join('\n');window._argIntro={t:t0,c:t0.search(ARG_CITE),g:t0.search(ARG_GAP),a:t0.search(ARG_AIM),end:ARG_AIM.test(last.t)}}
+  if(intro&&intro.ps.length>=2){const ps=intro.ps;
+    /* Version 195: an introduction that ends on a list of aims ("To assess …") ends on its aim. */
+    let k=ps.length-1;while(k>0&&ps[k].el.tagName==='LI')k--;const last=ps[k],aimList=k<ps.length-1&&ps.slice(k+1).every(p=>ARG_TOAIM.test(p.t)||ARG_AIM.test(p.t)),endAim=ARG_AIM.test(last.t)||aimList;
+    {const t0=ps.map(p=>p.t).join('\n');window._argIntro={t:t0,c:t0.search(ARG_CITE),g:t0.search(ARG_GAP),a:t0.search(ARG_AIM),end:endAim}}
     // Version 191: a journal article goes on after the aim to its contribution, so it need not end on the aim
-    if(o.argDoc!=='article'&&!ARG_AIM.test(last.t))add('A10',last.el,argSents(last.t).slice(-1)[0]);
+    if(o.argDoc!=='article'&&!endAim)add('A10',(k<ps.length-1?ps[ps.length-1]:last).el,argSents((k<ps.length-1?ps[ps.length-1]:last).t).slice(-1)[0]);
     const txt=ps.map(p=>p.t).join('\n'),ci=txt.search(ARG_CITE),gi=txt.search(ARG_GAP),ai=txt.search(ARG_AIM),miss=[];
     if(ci<0)miss.push(argL('no source for what is known','जो पता है उसका कोई स्रोत नहीं'));
     if(gi<0)miss.push(argL('no sentence on what is not yet known','जो अभी पता नहीं उस पर कोई वाक्य नहीं'));
