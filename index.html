@@ -16153,7 +16153,7 @@ async function psychTool(kind){
    Check my argument (code, no AI): A1 unsupported claim, A2 evidence without reasoning, A3 summary not
    argument, A4 claim stronger than the design, A4b "no effect" from a non-significant result, A5 needless
    hedging, A6 drifting paragraph, A10 aim comes as a surprise, A11 introduction moves, A12 count does not match and A13 points
-   to a part that is not there (179).
+   to a part that is not there (179), A14 an aim the conclusion does not answer (186).
    Challenge my argument (AI opinion, opt-in): claim, evidence, warrant, backing, qualifier, conditions where
    the claim fails, at most three objections, one question. Every quote is checked by code against the
    passage; items whose quotes are not in the text are dropped and counted.
@@ -16174,6 +16174,7 @@ const ARG_MSG={
  A10:['Aim comes as a surprise','Aim अचानक आता है','Your introduction does not end on your aim. A reader should finish it knowing what this study sets out to do.','आपकी introduction आपके aim पर ख़त्म नहीं होती। इसे पढ़कर पाठक को पता होना चाहिए कि यह study क्या करने जा रही है।','E'],
  A12:['The count does not match','गिनती मेल नहीं खाती','You promise a number of items here, and then give a different number. A reader counts. Make the number and the list agree.','यहाँ आप कुछ गिनी हुई बातों का वादा करते हैं, फिर उतनी नहीं देते। पढ़ने वाला गिनता है। संख्या और सूची को एक जैसा कीजिए।','E'],
  A13:['Points to a part that is not there','ऐसे हिस्से का हवाला जो है ही नहीं','This sentence sends the reader to a chapter or section this document does not have. Check the number, or the heading it should point to.','यह वाक्य पढ़ने वाले को ऐसे अध्याय या section पर भेजता है जो इस document में नहीं है। संख्या देखिए, या वह शीर्षक जिसकी ओर इशारा होना चाहिए।','L'],
+ A14:['An aim the conclusion does not answer','ऐसा उद्देश्य जिसका निष्कर्ष में जवाब नहीं','This aim, objective or question from the start does not seem to come back in the conclusion. Examiners look for an answer to each one, even if the answer is "we could not show this".','शुरू का यह उद्देश्य या प्रश्न निष्कर्ष में लौटता नहीं दिखता। Examiners हर एक का जवाब ढूँढते हैं, चाहे जवाब यह हो कि "हम यह नहीं दिखा पाए"।','L'],
  A11:['Introduction moves','Introduction का क्रम','A reader expects what is known (with sources), then what is not yet known, then your aim.','पढ़ने वाला उम्मीद करता है: जो पता है (स्रोतों के साथ), फिर जो अभी पता नहीं, फिर आपका aim।','L']
 };
 const ARG_CITE=/\([^()]*?\b(1[89]\d{2}|20\d{2})[a-z]?\b[^()]*?\)|\[\d+(?:\s*[,–-]\s*\d+)*\]|\b[A-Z][A-Za-z'’-]+(?:\s+et\s+al\.?|\s+(?:and|&)\s+[A-Z][A-Za-z'’-]+)?\s*\((?:1[89]|20)\d{2}[a-z]?\)/;
@@ -16241,6 +16242,39 @@ function argSecNums(B){const ch=new Set(),sec=new Set();let chHeads=0,named=0,en
   const top=num.length?Math.min(...num.map(x=>x.lv)):0;
   num.forEach(x=>{const parts=x.n.split('.');if(parts.length>1){sec.add(x.n);if(!named)ch.add(+parts[0])}else if(!named&&x.lv===top){ch.add(+parts[0]);chHeads++}});
   return{ch,sec,chHeads,end,max:ch.size?Math.max(...ch):0}}
+/* Version 186: each aim, objective or research question is met again in the conclusion (Golding 2017, p. 54).
+   The aims are the items under a heading such as "Objectives" or "Research questions"; the conclusion is the section under
+   "Conclusion", "Summary and conclusions" or "निष्कर्ष". An aim counts as met when most of its own content words come back.
+   Nothing is said when either part is missing. */
+const ARG_AIMH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*[\divxl]+\s*[-\u2013:.]?\s*)?(?:(?:general|primary|secondary|specific|main)\s+)?(?:aims?|objectives?|research\s+questions?|research\s+hypothes[ie]s|hypothes[ie]s)(?:\s*(?:and|&)\s*(?:objectives?|hypothes[ie]s|research\s+questions?))?(?:\s+of\s+the\s+(?:present\s+)?(?:study|research))?\s*:?\s*$|^(?:\d+[.)]?\s*)?(?:उद्देश्य|शोध\s+प्रश्न|परिकल्पना(?:एँ|ाएँ)?|अध्ययन\s+के\s+उद्देश्य)\s*:?\s*$/i;
+const ARG_CONCH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*\w+\s*[-\u2013:.]?\s*)?(?:(?:summary|discussion|limitations)\s+(?:and|&)\s+)?conclusions?(?:\s+(?:and|&)\s+(?:recommendations|implications|suggestions|limitations))?\s*:?\s*$|^(?:\d+[.)]?\s*)?(?:summary\s+(?:and|&)\s+conclusions?|निष्कर्ष|सारांश\s+(?:और|एवं)\s+निष्कर्ष)(?![\w\u0900-\u097F])/i;
+const ARG_FRONT=/^(?:\d+[.)]?\s*)?(?:abstract|synopsis|structured\s+abstract|summary|executive\s+summary|सार|सारांश|शोध\s+सार)\s*:?\s*$/i;
+const ARG_AIMSTOP=new Set(('to the a an of in on for and or with by from at as is are be this that these those their its into whether which what how why who among between within study research assess examine explore determine find out compare evaluate estimate measure identify investigate understand know correlate correlates relationship association associated effect effects impact influence role level levels extent nature status pattern patterns factors factor present current given selected various different respective also any each there will would can may using use based over under about than then such both other own well more most less no not null alternative significant significantly statistically difference differences correlation scores score mean means students subjects participants respondents patients sample people group groups population india indian government college colleges university hospital tertiary care centre center city district rural urban jaipur rajasthan delhi').split(' '));
+const ARG_AIMSTOP_HI=new Set('का की के में और को से पर है हैं था थे करना करने जानना जानने ज्ञात मूल्यांकन तुलना आकलन लगाना पता अध्ययन बीच प्रति लिए एक यह वह क्या कैसे कितना तथा एवं या भी साथ द्वारा संबंध प्रभाव स्तर छात्रों छात्र लोगों'.split(' '));
+function argStem(w){w=String(w).replace(/[^A-Za-z0-9\u0900-\u097f-]/g,'');if(/^[A-Z0-9-]{2,6}$/.test(w)&&/[A-Z]/.test(w))return w.toLowerCase().replace(/-/g,'');w=w.toLowerCase();
+  if(/^[a-z]/.test(w)){w=w.replace(/ies$/,'y').replace(/((?:s|x|z|ch|sh))es$/,'$1').replace(/(?:ing|ed)$/,'').replace(/([^s])s$/,'$1');return w.slice(0,6)}return w}
+function argAimWords(t,raw){const ws=String(t).replace(/^\s*(?:\(?(?:\d{1,2}|[ivx]{1,4}|[a-h])[.)]|(?:rq|ho|h0|h|o)\s*\d+[a-z]?\s*[:.)]?)\s*/i,'').split(/[\s,;:()\/\u2013\u0964.?!"']+/).map(w=>w.replace(/^[^A-Za-z0-9\u0900-\u097f]+|[^A-Za-z0-9\u0900-\u097f-]+$/g,'')).filter(w=>{if(!w)return false;const l=w.toLowerCase();
+  if(/[\u0900-\u097f]/.test(w))return w.length>=3&&!ARG_AIMSTOP_HI.has(w);if(/^[A-Z][A-Z0-9-]{1,6}$/.test(w))return true;return l.length>=4&&!ARG_AIMSTOP.has(l)&&!/^\d+$/.test(l)});
+  if(raw){const m={};ws.forEach(w=>{const k=argStem(w);if(k&&!m[k])m[k]=w});return m}return[...new Set(ws.map(argStem).filter(Boolean))]}
+/* The aims list is the last aims section before the conclusion, outside the abstract or synopsis. It ends at the next heading. */
+function argAimsMet(B){const secs=[];let cur=null,front=false,conc=null,inConc=null;
+  for(const b of B){if(b.h){cur=null;if(inConc&&b.lv<=inConc.lv)inConc=null;if(b.lv<=2)front=ARG_FRONT.test(b.t)||(front&&b.lv===2&&!/^(?:\d+[.)]?\s*)?(?:chapter|introduction|भूमिका|परिचय)/i.test(b.t));
+      if(ARG_FRONT.test(b.t))front=true;
+      if(ARG_AIMH.test(b.t)&&!front&&!conc){cur={items:[]};secs.push(cur);continue}
+      if(ARG_CONCH.test(b.t)&&!conc){conc={el:b.el,t:'',lv:b.lv};inConc=conc;continue}continue}
+    if(inConc){inConc.t+=' '+b.t;continue}
+    if(!cur)continue;
+    if(b.el.tagName==='LI'){if(b.el.querySelector('ol,ul'))continue;const t=(b.el.textContent||'').replace(/\s+/g,' ').trim();if(t)cur.items.push({t:t,el:b.el});continue}
+    const mk=/(?:^|\s)(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]\s+|(?:RQ|Ho|H0|H|O)\s*\d+[a-z]?\s*[.:)])/;
+    if(mk.test(b.t)){b.t.split(/(?=(?:^|\s)(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]\s+|(?:RQ|Ho|H0|H|O)\s*\d+[a-z]?\s*[.:)]))/).map(x=>x.trim()).filter(x=>/^(?:\(?(?:\d{1,2}|[ivx]{1,4})[.)]|(?:RQ|Ho|H0|H|O)\s*\d)/i.test(x)).forEach(x=>cur.items.push({t:x,el:b.el}));continue}
+    argSents(b.t).forEach(x=>{const y=x.trim();if(/^to\s/i.test(y)&&!/^to\s+(?:achieve|meet|address|fulfil|fulfill|this\s+end|do\s+this|that\s+end|date)\b/i.test(y))cur.items.push({t:y,el:b.el})})}
+  const aims=(secs.filter(x=>x.items.length).pop()||{items:[]}).items;
+  if(!aims.length||!conc||conc.t.trim().split(/\s+/).length<15)return[];
+  const have=new Set(conc.t.split(/[\s,;:()\/\u2013\u0964.?!"']+/).map(argStem).filter(Boolean)),haveArr=[...have];
+  const hit=w=>have.has(w)||(/^[a-z]/.test(w)&&w.length>=5&&haveArr.some(x=>x.length>=5&&(x.startsWith(w.slice(0,5))||w.startsWith(x.slice(0,5)))));
+  const out=[];aims.slice(0,12).forEach((a,k1)=>{const k=k1+1,ws=argAimWords(a.t),raw=argAimWords(a.t,true);if(ws.length<2)return;const n=ws.filter(hit).length,need=Math.min(3,Math.max(2,Math.ceil(ws.length/2)));
+    if(n<need)out.push({a:a,i:k-1,miss:ws.filter(w=>!hit(w)).map(w=>raw[w]||w)})});
+  return out}
 function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design||{},type=ds.type||'',B=argBlocks(opts.root),R=[];
   const add=(id,el,q,det)=>{const m=ARG_MSG[id];R.push({id:id,kind:m[4],name:argL(m[0],m[1]),msg:argL(m[2],m[3]),q:String(q||'').slice(0,240),el:el,det:det||''})};
   const corr=['survey','correlational','qualitative','case-control','review','mixed'].indexOf(type)>=0||/cross|correl|survey/i.test(type),prepost=type==='pre-post';
@@ -16289,6 +16323,8 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
     if(ai<0)miss.push(argL('no aim','कोई aim नहीं'));
     if(!miss.length&&!(ci<gi&&gi<ai))miss.push(argL('the parts come in a different order','हिस्से अलग क्रम में आते हैं'));
     if(miss.length)add('A11',ps[0].el,argSents(ps[0].t)[0],argL('Found: ','मिला: ')+miss.join('; ')+'.')}
+  // A14 an aim the conclusion does not answer
+  try{argAimsMet(B).forEach(x=>add('A14',x.a.el,x.a.t,argL('Aim '+(x.i+1)+'. Words not found in the conclusion: ','उद्देश्य '+(x.i+1)+'। निष्कर्ष में नहीं मिले शब्द: ')+x.miss.slice(0,5).join(', ')+argL('.','।')))}catch(e){}
   R.sort((a,b)=>(a.kind===b.kind?0:a.kind==='E'?-1:1));return R}
 let ARG_LAST=[];
 /* Version 178: skeleton view. First and last sentence of every paragraph, to read the argument on its own. Shown in a box;
@@ -22057,8 +22093,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=185;
-const APP_BUILD='2026.12.25a';
+const APP_VERSION=186;
+const APP_BUILD='2026.12.25b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
