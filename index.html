@@ -16449,7 +16449,34 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
   // A14 an aim the conclusion does not answer
   try{argAimsMet(B).forEach(x=>add('A14',x.a.el,x.a.t,argL('Aim '+(x.i+1)+'. Words not found in the conclusion: ','उद्देश्य '+(x.i+1)+'। निष्कर्ष में नहीं मिले शब्द: ')+x.miss.slice(0,5).join(', ')+argL('.','।')))}catch(e){}
   argEmpty(B,o,add);
+  try{const x=argLimPlace(B);if(x)add('A17',x.el,x.t||argL('Limitations','सीमाएँ'),argL(x.n+' limitations at the end; none named in the Methods.','अंत में '+x.n+' सीमाएँ; Methods में एक भी नहीं।'))}catch(e){}
   R.sort((a,b)=>(a.kind===b.kind?0:a.kind==='E'?-1:1));return R}
+/* Version 192: A17, limitations only at the end (idea from a summary of Beugelsdijk and Bird's editorial on desk rejection,
+   JIBS 2025, item 10 of claude/appuscholar-desk-reject-jibs-review-2026-12-16.md; the editorial itself was not read, so the
+   check is labelled as ours). Methods section with no word about limits or what was done about them, and three or more
+   limitations listed later. One "Look at this"; the student decides. */
+ARG_MSG.A17=['Every limitation waits for the end','सारी सीमाएँ अंत में','Your Methods say nothing about limits, and the end of the paper lists several. Where a limitation came from a choice in your method (one college, a self-report scale, a convenience sample), you can name it in the Methods next to what you did about it, and keep the Discussion for what is left.','आपकी Methods में किसी सीमा की बात नहीं है, और paper के अंत में कई सीमाएँ गिनाई गई हैं। जो सीमा आपके method के किसी फ़ैसले से आई (एक ही college, self-report scale, convenience sample), उसे Methods में वहीं लिखिए जहाँ वह फ़ैसला है, साथ में यह भी कि आपने उसके लिए क्या किया। Discussion में वही रखिए जो फिर भी बाक़ी रह गया।','L'];
+const ARG_METHH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*[\divxl]+\s*[-\u2013:.]?\s*)?(?:(?:materials?|subjects?|participants?)\s+(?:and|&)\s+methods?|methods?(?:\s+(?:and|&)\s+materials?)?|(?:research\s+)?methodology|research\s+(?:design\s+and\s+)?methods?|methods?\s+and\s+procedures?)\s*:?\s*$|^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:शोध\s+)?(?:पद्धति|प्रविधि|विधि|कार्यप्रणाली|विधि\s+(?:और|एवं)\s+सामग्री)\s*:?\s*$/i;
+const ARG_LIMH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:(?:strengths\s+and\s+)?limitations?(?:\s+(?:of\s+the\s+(?:present\s+|current\s+)?(?:study|research)|and\s+(?:future\s+(?:directions|research|scope)|suggestions|recommendations|delimitations|strengths)))*|delimitations?\s+and\s+limitations?)\s*:?\s*$|^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:(?:अध्ययन|शोध)\s+की\s+)?सीमाएँ|^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:(?:अध्ययन|शोध)\s+की\s+)?सीमाएं/i;
+const ARG_DISCH=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:chapter\s*[-\u2013:.]?\s*\w+\s*[-\u2013:.]?\s*)?(?:discussion|general\s+discussion|discussion\s+and\s+conclusions?|चर्चा|विवेचना)\s*:?\s*$/i;
+const ARG_LIMW=/\blimitations?\b|\blimited\s+(?:to|by)\b|\bcannot\s+be\s+generali[sz]ed\b|सीमा(?:एँ|एं|ओं)?(?![\w\u0900-\u097F])/i;
+const ARG_METHLIM=/\blimit\w*|\bbias\w*|\bto\s+(?:reduce|minimi[sz]e|control|avoid|address|offset|lessen)\b|\bnot\s+(?:possible|feasible)\b|\bcould\s+not\b|\bconfound\w*|\bcaution\b|सीमा|पूर्वाग्रह|कम\s+करने\s+के\s+लिए|नियंत्रित|संभव\s+नहीं/i;
+function argLimPlace(B){let front=0,meth=null,inMeth=0,lim=null,inLim=0,inDisc=0,discN=0,discEl=null;const methT=[];
+  for(const b of B){
+    if(b.h){if(front&&b.lv<=front)front=0;if(inMeth&&b.lv<=inMeth)inMeth=0;if(inLim&&b.lv<=inLim)inLim=0;if(inDisc&&b.lv<=inDisc)inDisc=0;
+      if(ARG_FRONT.test(b.t)){front=b.lv;continue}if(front)continue;
+      if(ARG_METHH.test(b.t)&&!lim){meth=meth||{el:b.el};inMeth=b.lv;continue}
+      if(ARG_LIMH.test(b.t)&&meth){lim=lim||{el:b.el,t:b.t,n:0};inLim=b.lv;continue}
+      if(ARG_DISCH.test(b.t)&&meth){inDisc=b.lv;continue}
+      continue}
+    if(front)continue;
+    if(inMeth){methT.push(b.t);continue}
+    if(inLim&&lim){if(b.el.tagName==='LI'){if(!b.el.querySelector('ol,ul')&&b.t.trim().split(/\s+/).length>=3)lim.n++}else lim.n+=argSents(b.t).filter(x=>x.trim().split(/\s+/).length>=5).length;continue}
+    if(inDisc){argSents(b.t).forEach(x=>{if(ARG_LIMW.test(x)){discN++;discEl=discEl||b.el}})}}
+  if(!meth||argSents(methT.join(' ')).length<3)return null;
+  if(methT.some(t=>ARG_METHLIM.test(t)))return null;
+  const n=lim?lim.n:discN;if(n<3)return null;
+  return{el:lim?lim.el:discEl,t:lim?lim.t:'',n:n}}
 let ARG_LAST=[];
 /* Version 178: skeleton view. First and last sentence of every paragraph, to read the argument on its own. Shown in a box;
    the document is never changed and nothing is scored. */
@@ -22269,8 +22296,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=191;
-const APP_BUILD='2026.12.25g';
+const APP_VERSION=192;
+const APP_BUILD='2026.12.25h';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
