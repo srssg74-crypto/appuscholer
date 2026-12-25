@@ -40,7 +40,7 @@ with sync_playwright() as p:
         t = J("document.getElementById('f4Read').innerText")
         ok(('All four passes are done' in t or 'चारों दौर' in t) and J("document.querySelectorAll('#f4Read .pm-done').length") == 4, '[%s] all four done' % lang)
         ok(('All four passes are done' in t or 'चारों दौर पूरे हुए' in t) and 'Why this step' not in t and 'यह कदम क्यों' not in t, '[%s] the closing note has no "why this step" heading' % lang)
-        ok(J("document.querySelectorAll('#f4Read button').length") == 2, '[%s] two tool buttons: citations and Find (no Listen, which cannot read the document)' % lang)
+        ok(J("document.querySelectorAll('#f4Read button').length") == 3, '[%s] three tool buttons: citations, Find, and read my writing aloud (188)' % lang)
         # ticks never decide the step: same answer with and without them
         for k in ['decl','cert','plag','eth','forms']: J("f4Tick('thesis','%s',true)"%k)
         J("logAdd('submit');logCell('submit',0,'to','Demo University');logCell('submit',0,'st','Submitted')")
