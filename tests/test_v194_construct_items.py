@@ -50,10 +50,24 @@ with sync_playwright() as p:
         J("(()=>{const t=document.querySelector('#spDefBox .spDefT[data-i=\"1\"]');t.value='<img src=x onerror=\"window.__x=1\">';t.dispatchEvent(new Event('input',{bubbles:true}))})()"); pg.wait_for_timeout(300)
         J("spSave();spOpen()"); pg.wait_for_timeout(500)
         ok(not J("window.__x") and '<img' in J("document.querySelector('#spDefBox .spDefT[data-i=\"1\"]').value"), '[%s] markup in a definition stays text' % lang)
-        # delete the first row: definitions do not shift onto the next variable
-        J("(()=>{const tr=document.querySelector('#spVars tbody tr');tr.remove();document.getElementById('spDlg').dispatchEvent(new Event('input'))})()")
-        J("spDefRender()"); pg.wait_for_timeout(300)
-        ok(J("document.querySelector('#spDefBox .spDefT[data-i=\"0\"]').value").startswith('<img'), '[%s] after deleting a row, each definition stays with its own variable' % lang)
+        # delete the first row with its own button, then type in the next card without any manual redraw
+        J("try{spClose()}catch(e){}")
+        J("(()=>{const o=studyGet();o.designDraft=null;o.design.vars=[{name:'Alpha',role:'outcome',type:'score',scale:'RSES'},{name:'Beta',role:'predictor',type:'score',scale:'own'},{name:'Gamma',role:'covariate',type:'score',scale:'own'}];o.design.x=Object.assign({},o.design.x||{},{defs:{alpha:'a',beta:'b',gamma:'g'}});studySet(o)})()")
+        J("spOpen()"); pg.wait_for_timeout(500)
+        J("document.querySelector('#spVars tbody tr .spd-rm').click()"); pg.wait_for_timeout(600)
+        names = J("[...document.querySelectorAll('#spDefBox .spDefRow b')].map(b=>b.textContent)")
+        ok(names == ['Beta', 'Gamma'], '[%s] deleting a row redraws the box: %s' % (lang, names))
+        J("(()=>{const t=document.querySelectorAll('#spDefBox .spDefT')[0];t.value+=' EDITED';t.dispatchEvent(new Event('input',{bubbles:true}))})()"); pg.wait_for_timeout(300)
+        rows = J("[...document.querySelectorAll('#spVars tbody tr')].map(tr=>[tr.querySelector('.spName').value,tr.dataset.def])")
+        ok(rows == [['Beta', 'b EDITED'], ['Gamma', 'g']], '[%s] typing after a delete goes to the right variable: %s' % (lang, rows))
+        # same name twice: warned
+        J("(()=>{const n=document.querySelectorAll('#spVars tbody tr .spName')[1];n.value='beta ';n.dispatchEvent(new Event('input',{bubbles:true}))})()"); pg.wait_for_timeout(600)
+        ok(J("!!document.querySelector('#spDefBox [role=status]')"), '[%s] two variables with the same name are pointed out' % lang)
+        ok(J("document.querySelector('#spDefBox .spDefT').maxLength") == 600, '[%s] the box stops at 600 characters, so nothing is cut on save' % lang)
+        J("(()=>{const n=document.querySelectorAll('#spVars tbody tr .spName')[1];n.value='Gamma';n.dispatchEvent(new Event('input',{bubbles:true}));const s=document.querySelectorAll('#spVars tbody tr .spScale')[0];s.value='RSES';s.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(600)
+        ok(J("document.querySelector('#spDefBox .spDefItems').tabIndex") == 0 and J("!!document.querySelector('#spDefBox .spDefItems').getAttribute('aria-label')"), '[%s] the item list can be reached by keyboard' % lang)
+        if lang == 'hi':
+            ok('हिंदी रूप' in J("document.querySelector('#spDefBox').innerText"), '[hi] the student is told when items show in English')
         real = [e for e in errors if 'favicon' not in str(e) and 'Failed to load resource' not in str(e)]  # blocked network (paper search after saving)
         ok(not real, '[%s] no page errors: %s' % (lang, real[:3]))
         b.close()
