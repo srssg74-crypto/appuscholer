@@ -32,10 +32,15 @@ ok(not missing, 'a file for every slide in Hindi and English: %s' % missing[:5])
 ok(not stale, 'every file matches its slide text (remake the listed slides after an edit): %s' % stale[:5])
 with sync_playwright() as p:
     errs = []; b, pg = new_page(p, errs); pg.goto(BASE); pg.wait_for_timeout(1500)
-    r = pg.evaluate("""()=>{AP.th=AP.th||{};const k='lib_power-and-sample-size',Ls=AP_LECT[k],sc=apLecFor(k);AP.les.lib=k;const out=[];
-      for(let i=0;i<sc.length;i++){const u=thRecUrl(i);const o=Ls.indexOf(sc[i]);out.push([u,o])}return{n:Ls.length,m:sc.length,out}}""")
-    ok(r['m'] < r['n'], 'the field filter shows fewer slides than the whole lecture (%d of %d)' % (r['m'], r['n']))
-    ok(all(u and u.endswith('/%02d.mp3' % o) for u, o in r['out']), 'each shown slide plays the file of its own place in the lecture')
+    # A lecture that still has field-specific slides (rewritten lectures from 203 on have none).
+    K = pg.evaluate("""()=>{LS.set('appu_field','psychology');for(const k of Object.keys(AP_REC)){if(apLecFor(k).length<AP_LECT[k].length)return k}return null}""")
+    if K:
+        r = pg.evaluate("""k=>{AP.th=AP.th||{};const Ls=AP_LECT[k],sc=apLecFor(k);AP.les.lib=k;const out=[];
+          for(let i=0;i<sc.length;i++){const u=thRecUrl(i);const o=Ls.indexOf(sc[i]);out.push([u,o])}return{n:Ls.length,m:sc.length,out}}""", K)
+        ok(r['m'] < r['n'], 'the field filter shows fewer slides than the whole lecture (%d of %d)' % (r['m'], r['n']))
+        ok(all(u and u.endswith('/%02d.mp3' % o) for u, o in r['out']), 'each shown slide plays the file of its own place in the lecture')
+    else:
+        ok(True, 'no lecture left with field-specific slides')
     ok(pg.evaluate("()=>{AP.th=AP.th||{};AP.les.lib='lib_power-and-sample-size';return thRecUrl(999)===null}"), 'no file past the last slide')
     # The file each scene plays must hold that scene's own words: checked against index.json for every field group,
     # both languages and every lecture, without using the same lookup the app uses.
@@ -48,9 +53,10 @@ with sync_playwright() as p:
             if(man[nn]!==want)out.push([k,lg,f,i,nn])}}}}
       LS.set('appu_field','psychology');LS.set('appu_lectlang','en');return out}""")
     ok(not bad, 'every scene, in every field and both languages, plays the file made from its own words: %s' % bad[:5])
-    st = pg.evaluate("""()=>{LS.set('appu_field','psychology');AP.les.lib='lib_power-and-sample-size';const Ls=AP_LECT[AP.les.lib],sc=apLecFor(AP.les.lib);
-      const i=sc.findIndex((x,j)=>Ls.indexOf(x)!==j);const o=Ls.indexOf(sc[i]);AP.th.recBad={['lib_power-and-sample-size|en|'+o]:1};
-      const r=[i,thRecUrl(i)];AP.th.recBad={['lib_power-and-sample-size|en|'+i]:1};r.push(thRecUrl(i));AP.th.recBad={};return r}""")
-    ok(st[0] > 0 and st[1] is None and st[2], 'a broken file is remembered by its own place in the lecture, not by the scene number: %s' % st)
+    if K:
+        st = pg.evaluate("""k=>{LS.set('appu_field','psychology');AP.les.lib=k;const Ls=AP_LECT[AP.les.lib],sc=apLecFor(AP.les.lib);
+          const i=sc.findIndex((x,j)=>Ls.indexOf(x)!==j);const o=Ls.indexOf(sc[i]);AP.th.recBad={[k+'|en|'+o]:1};
+          const r=[i,thRecUrl(i)];AP.th.recBad={[k+'|en|'+i]:1};r.push(thRecUrl(i));AP.th.recBad={};return r}""", K)
+        ok(st[0] > 0 and st[1] is None and st[2], 'a broken file is remembered by its own place in the lecture, not by the scene number: %s' % st)
     b.close()
 print('ALL PASS' if not fails else '%d FAIL' % len(fails)); sys.exit(1 if fails else 0)
