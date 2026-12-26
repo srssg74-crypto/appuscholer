@@ -12440,47 +12440,48 @@ function regRender(){
   if(s.done)regCompute(); else document.getElementById('regResult').innerHTML='';
 }
 function regCompute(){
+  const hi=studyHi(),T=(en,h)=>hi?h:en;
   const type=document.getElementById('regType').value;
   const pop=document.getElementById('regPop').value;
   const bio=document.getElementById('regBio').checked;
   const multi=document.getElementById('regMulti').checked;
   const power=document.getElementById('regPower').checked,sens=document.getElementById('regSens').checked;
-  const lines=['ICMR National Ethical Guidelines for Biomedical and Health Research Involving Human Participants (2017) — the baseline guideline for every study on this list.'];
+  const lines=[T('ICMR National Ethical Guidelines for Biomedical and Health Research Involving Human Participants (2017) — the baseline guideline for every study on this list.','ICMR National Ethical Guidelines for Biomedical and Health Research Involving Human Participants (2017): इस सूची का हर अध्ययन सबसे पहले इन्हीं दिशानिर्देशों पर चलता है।')];
   let dcgi=false,ctriMandatory=true,ctriNote='';
   if(type==='drug'){
-    lines.push('New Drugs and Clinical Trials Rules, 2019 (CDSCO) applies — this is an investigational drug trial.');
-    lines.push('Exception: an "academic clinical trial" needs no CDSCO permission. That means a drug already permitted in India, tested for a new use, dose, route or dosage form purely for academic research, with results that will not be submitted to the regulator or used for promotion. Ethics Committee approval is still required before it starts, and the EC must tell the DCGI within 30 working days if it is unsure whether the study is really academic (CDSCO FAQ on the 2019 Rules).');
-    dcgi=true; ctriNote='Register before the first participant is enrolled.';
+    lines.push(T('New Drugs and Clinical Trials Rules, 2019 (CDSCO) applies — this is an investigational drug trial.','New Drugs and Clinical Trials Rules, 2019 (CDSCO) लागू होते हैं, क्योंकि इसमें एक जाँच-अधीन दवा का trial है।'));
+    lines.push(T('Exception: an "academic clinical trial" needs no CDSCO permission. That means a drug already permitted in India, tested for a new use, dose, route or dosage form purely for academic research, with results that will not be submitted to the regulator or used for promotion. Ethics Committee approval is still required before it starts, and the EC must tell the DCGI within 30 working days if it is unsure whether the study is really academic (CDSCO FAQ on the 2019 Rules).','अपवाद: "academic clinical trial" के लिए CDSCO की अनुमति नहीं चाहिए। इसका मतलब है कि दवा भारत में पहले से स्वीकृत है, उसे नए उपयोग, नई खुराक, देने के नए रास्ते या नए रूप के लिए केवल अकादमिक शोध में परखा जा रहा है, और नतीजे न नियामक को भेजे जाएँगे, न प्रचार में लगेंगे। शुरू करने से पहले Ethics Committee की मंज़ूरी तब भी ज़रूरी है। Committee को संदेह हो कि अध्ययन सचमुच अकादमिक है या नहीं, तो उसे 30 कार्य-दिवस के भीतर DCGI को बताना होता है (2019 के Rules पर CDSCO FAQ)।'));
+    dcgi=true; ctriNote=T('Register before the first participant is enrolled.','पहला प्रतिभागी शामिल करने से पहले पंजीकरण कराइए।');
   }else if(type==='device'){
-    lines.push("Medical Device Rules, 2017 (CDSCO) applies — this is an investigational device trial. A brain-wave or neuro device usually falls under this unless it's already a licensed, unmodified medical device used strictly within its approved purpose.");
-    dcgi=true; ctriNote="Mandatory for most device clinical investigations — confirm your device's risk classification with your EC.";
+    lines.push(T("Medical Device Rules, 2017 (CDSCO) applies — this is an investigational device trial. A brain-wave or neuro device usually falls under this unless it's already a licensed, unmodified medical device used strictly within its approved purpose.",'Medical Device Rules, 2017 (CDSCO) लागू होते हैं, क्योंकि इसमें एक जाँच-अधीन उपकरण का trial है। दिमागी तरंगों वाला या neuro उपकरण आम तौर पर इन्हीं के तहत आता है। छूट तभी है जब वह पहले से licensed medical device हो, उसमें कोई बदलाव न हुआ हो और वह ठीक अपने स्वीकृत काम में लगे।'));
+    dcgi=true; ctriNote=T("Mandatory for most device clinical investigations — confirm your device's risk classification with your EC.",'ज़्यादातर उपकरण-जाँचों में पंजीकरण अनिवार्य है। आपका उपकरण किस risk class में आता है, यह अपनी Ethics Committee से पक्का कीजिए।');
   }else if(type==='interventional'){
-    ctriNote='Expected before the first participant is enrolled. A behavioral or psychological intervention compared against a control or another condition counts as a clinical trial under the WHO/ICMR definition, whatever your department calls it. The ICMR 2017 guidelines require every clinical trial to be registered with CTRI; the law (CDSCO) enforces it for drug and device trials, and many journals and ethics committees insist on it for the rest.';
+    ctriNote=T('Expected before the first participant is enrolled. A behavioral or psychological intervention compared against a control or another condition counts as a clinical trial under the WHO/ICMR definition, whatever your department calls it. The ICMR 2017 guidelines require every clinical trial to be registered with CTRI; the law (CDSCO) enforces it for drug and device trials, and many journals and ethics committees insist on it for the rest.','पहला प्रतिभागी शामिल करने से पहले पंजीकरण की अपेक्षा है। किसी व्यवहार-आधारित या मनोवैज्ञानिक intervention की तुलना control या दूसरी स्थिति से हो, तो WHO/ICMR की परिभाषा में वह clinical trial है, आपका विभाग उसे चाहे जो कहे। ICMR 2017 के दिशानिर्देश हर clinical trial का CTRI में पंजीकरण माँगते हैं। दवा और उपकरण के trials में इसे कानून (CDSCO) लागू कराता है, और बाकी में भी कई journals और ethics committees इस पर अड़ते हैं।');
   }else{
     ctriMandatory=false;
-    ctriNote='Not legally mandatory for a purely observational study, but registering anyway is increasingly expected — many journals now ask for it at submission.';
+    ctriNote=T('Not legally mandatory for a purely observational study, but registering anyway is increasingly expected — many journals now ask for it at submission.','केवल observational अध्ययन के लिए कानून पंजीकरण नहीं माँगता। फिर भी करा लीजिए: अब कई journals article जमा करते समय इसे पूछते हैं।');
   }
   if(pop==='minors'){
-    lines.push('Minors — written consent from a parent or legal guardian, plus the child\'s own assent: oral assent from about 7 to 12 years (taken with the parent present, who countersigns), written assent from 13 to 18 (ICMR National Ethical Guidelines for Biomedical Research Involving Children, 2017). If a child turns 13 during the study, take written assent then. Expect extra EC review time.');
+    lines.push(T('Minors — written consent from a parent or legal guardian, plus the child\'s own assent: oral assent from about 7 to 12 years (taken with the parent present, who countersigns), written assent from 13 to 18 (ICMR National Ethical Guidelines for Biomedical Research Involving Children, 2017). If a child turns 13 during the study, take written assent then. Expect extra EC review time.','नाबालिग: माता-पिता या कानूनी अभिभावक की लिखित सहमति चाहिए, और बच्चे की अपनी हामी (assent) भी। लगभग 7 से 12 साल तक हामी मौखिक होती है, माता-पिता के सामने ली जाती है और वे उस पर दस्तखत करते हैं। 13 से 18 साल तक हामी लिखित होती है (ICMR National Ethical Guidelines for Biomedical Research Involving Children, 2017)। अध्ययन के बीच बच्चा 13 का हो जाए, तो उसी समय लिखित हामी लीजिए। Ethics Committee की समीक्षा में ज़्यादा समय लगेगा।'));
   }else if(pop==='mental'){
-    lines.push('Persons with mental illness — Mental Healthcare Act, 2017, section 99: free and informed consent is needed from every participant, even for interviews or questionnaires. If someone cannot give informed consent but does not resist, the research needs prior permission from the State Mental Health Authority, which may accept consent from the person\'s nominated representative only if the study cannot be done with people who can consent and has Ethics Committee approval. The person or representative can withdraw at any time.');
+    lines.push(T('Persons with mental illness — Mental Healthcare Act, 2017, section 99: free and informed consent is needed from every participant, even for interviews or questionnaires. If someone cannot give informed consent but does not resist, the research needs prior permission from the State Mental Health Authority, which may accept consent from the person\'s nominated representative only if the study cannot be done with people who can consent and has Ethics Committee approval. The person or representative can withdraw at any time.','मानसिक रोग वाले व्यक्ति: Mental Healthcare Act, 2017 की धारा 99 के अनुसार हर प्रतिभागी की स्वतंत्र और सूचित सहमति चाहिए, चाहे सिर्फ़ interview या प्रश्नावली हो। कोई सूचित सहमति न दे सके पर विरोध भी न करे, तो शोध से पहले State Mental Health Authority की अनुमति लेनी होगी। Authority उनके nominated representative की सहमति तभी मान सकती है जब अध्ययन सहमति दे सकने वाले लोगों पर हो ही न सकता हो और Ethics Committee ने उसे मंज़ूरी दी हो। व्यक्ति या representative कभी भी हट सकते हैं।'));
   }else if(pop!=='adults'){
-    const popLabel={vulnerable:'cognitively impaired or institutionalised adults',pregnant:'pregnant women'}[pop]||pop;
-    lines.push('Vulnerable population ('+popLabel+') — expect your EC to require extra safeguards: a legally acceptable representative\'s consent where the person cannot consent, an independent advocate or impartial witness, or additional institutional sign-off on top of the standard package. Build in extra review time.');
+    const popLabel={vulnerable:T('cognitively impaired or institutionalised adults','संज्ञानात्मक कठिनाई वाले या संस्था में रह रहे वयस्क'),pregnant:T('pregnant women','गर्भवती महिलाएँ')}[pop]||pop;
+    lines.push(T('Vulnerable population ('+popLabel+') — expect your EC to require extra safeguards: a legally acceptable representative\'s consent where the person cannot consent, an independent advocate or impartial witness, or additional institutional sign-off on top of the standard package. Build in extra review time.','संवेदनशील समूह ('+popLabel+'): Ethics Committee अतिरिक्त सुरक्षा माँग सकती है। जैसे, व्यक्ति खुद सहमति न दे सके तो कानूनी रूप से मान्य प्रतिनिधि की सहमति, कोई स्वतंत्र पक्षधर या निष्पक्ष गवाह, या संस्था की एक और मंज़ूरी। समीक्षा के लिए ज़्यादा समय रखिए।'));
   }
-  if(bio)lines.push("Biological samples — add a separate biospecimen consent clause; for genetic material, check whether ICMR's biobanking guidance or a material-transfer agreement applies.");
+  if(bio)lines.push(T("Biological samples — add a separate biospecimen consent clause; for genetic material, check whether ICMR's biobanking guidance or a material-transfer agreement applies.",'जैविक नमूने: consent form में नमूनों के लिए अलग हिस्सा जोड़िए। आनुवंशिक सामग्री हो, तो देखिए कि ICMR का biobanking मार्गदर्शन या material-transfer agreement लागू होता है या नहीं।'));
   if(power)lines.push(getLang()==='hi'?'आप कुछ प्रतिभागियों को पढ़ाते, उनका इलाज करते, उनकी निगरानी करते या उन्हें नौकरी देते हैं: ICMR (2017, खंड 6.9) छात्रों, कर्मचारियों और अधीनस्थों को ऐसे लोग मानता है जो मना करने में आज़ाद महसूस न करें। Protocol में लिखिए कि दबाव कैसे टाला जाएगा (उदाहरण: consent कोई दूसरा व्यक्ति ले, नाम आप तक न पहुँचें, मना करने या बीच में छोड़ने का कोई असर अंक, इलाज या नौकरी पर न हो), और अपनी इस भूमिका को reflexive journal में दर्ज कीजिए।':'You teach, treat, supervise or employ some participants: ICMR (2017, section 6.9) treats students, employees and subordinates as people who may not feel free to refuse. Say in the protocol how pressure is avoided (for example someone else takes consent, names do not reach you, and refusing or withdrawing has no effect on marks, treatment or work), and record this role in your reflexive journal.');
   if(sens)lines.push(getLang()==='hi'?'संवेदनशील विषय: पहले से लिखिए कि अगर कोई प्रतिभागी परेशान हो जाए या खुद को नुक़सान पहुँचाने की बात करे तो आप क्या करेंगे, किसे बुलाएँगे, और कौन सी helpline देंगे (उदाहरण: Tele-MANAS, 14416)। Consent form में साफ़ लिखिए कि गोपनीयता कहाँ ख़त्म होती है: ICMR (2017, 2.3.2 और Box 9.1) के अनुसार प्रतिभागी को बताना ज़रूरी है कि कुछ हालात में गोपनीयता नहीं रखी जा सकेगी, जैसे आत्महत्या का गंभीर ख़तरा। यह योजना अपने guide के साथ बनाइए।':'Sensitive topic: write down beforehand what you will do if a participant becomes distressed or speaks of harming themselves, who you will contact, and which helpline you will give (for example Tele-MANAS, 14416). Say in the consent form where confidentiality ends: ICMR (2017, 2.3.2 and Box 9.1) asks that participants are told when confidentiality may not be kept, such as a serious risk of suicide. Make this plan with your guide.');
-  if(multi)lines.push("Multi-site — each site normally needs its own EC approval, or a lead/central EC with the other sites' written concurrence. Confirm which model your sites use before you register.");
-  lines.push((dcgi?'DCGI approval: likely required. Apply through CDSCO\'s SUGAM portal once your protocol and EC approval are in hand.':'DCGI approval: not triggered by this design.'));
-  lines.push('CTRI registration: '+(dcgi?'mandatory by law':ctriMandatory?'required by the ICMR guidelines':'not mandatory')+'. '+ctriNote);
-  lines.push('Institutional Ethics Committee (IEC) approval is required before enrollment starts, regardless of the above.');
+  if(multi)lines.push(T("Multi-site — each site normally needs its own EC approval, or a lead/central EC with the other sites' written concurrence. Confirm which model your sites use before you register.",'कई केंद्रों वाला अध्ययन: आम तौर पर हर केंद्र को अपनी Ethics Committee की मंज़ूरी चाहिए, या एक मुख्य committee की मंज़ूरी पर बाकी केंद्रों की लिखित सहमति। पंजीकरण से पहले पक्का कीजिए कि आपके केंद्र कौन-सा तरीका अपनाते हैं।'));
+  lines.push((dcgi?T('DCGI approval: likely required. Apply through CDSCO\'s SUGAM portal once your protocol and EC approval are in hand.','DCGI की मंज़ूरी: संभवतः चाहिए। Protocol और Ethics Committee की मंज़ूरी हाथ में आने पर CDSCO के SUGAM portal से आवेदन कीजिए।'):T('DCGI approval: not triggered by this design.','DCGI की मंज़ूरी: इस design में ज़रूरत नहीं बनती।')));
+  lines.push(T('CTRI registration: ','CTRI पंजीकरण: ')+(dcgi?T('mandatory by law','कानून से अनिवार्य'):ctriMandatory?T('required by the ICMR guidelines','ICMR के दिशानिर्देश माँगते हैं'):T('not mandatory','अनिवार्य नहीं'))+T('. ','। ')+ctriNote);
+  lines.push(T('Institutional Ethics Committee (IEC) approval is required before enrollment starts, regardless of the above.','ऊपर कुछ भी लागू हो, प्रतिभागी शामिल करने से पहले Institutional Ethics Committee (IEC) की मंज़ूरी ज़रूरी है।'));
   document.getElementById('regResult').innerHTML='<div class="desc" style="background:var(--soft);border-radius:10px;padding:10px 12px"><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">'
     +lines.map(l=>'<li>'+escHTML(l)+'</li>').join('')+'</ul></div>'
-    +"<p class=\"warn\" style=\"margin-top:8px\">📐 This is a starting checklist built from general ICMR/CDSCO guidance, not a ruling on your specific study. Confirm the final requirement with your own institution's Ethics Committee.</p>";
+    +'<p class="warn" style="margin-top:8px">📐 '+escHTML(T("This is a starting checklist built from general ICMR/CDSCO guidance, not a ruling on your specific study. Confirm the final requirement with your own institution's Ethics Committee.",'यह ICMR/CDSCO के सामान्य मार्गदर्शन से बनी शुरुआती सूची है, आपके अध्ययन पर फ़ैसला नहीं। अंतिम शर्त अपनी संस्था की Ethics Committee से पक्की कीजिए।'))+'</p>';
   designSet('reg',{type,pop,bio,multi,power,sens,done:true,savedAt:Date.now()});
   designRenderDash();
-  showToast('Pathway checked ✓');
+  showToast(T('Pathway checked ✓','रास्ता देख लिया ✓'));
 }
 
 function protoLoad(){
@@ -12531,6 +12532,7 @@ function protoGenerate(){
 }
 
 const EC_DOCS=['Protocol / synopsis','Informed consent form','Participant information sheet','Principal investigator CV',"EC application form (your institution's own)",'Insurance / indemnity (if the study carries more than minimal risk)','Data management plan','Recruitment materials (posters, ads, scripts)'];
+const EC_DOCS_HI=['Protocol / synopsis','सूचित सहमति पत्र (consent form)','प्रतिभागी के लिए जानकारी पत्र','मुख्य शोधकर्ता का CV','Ethics Committee का आवेदन पत्र (आपकी संस्था वाला)','बीमा / क्षतिपूर्ति (अगर अध्ययन में न्यूनतम से ज़्यादा जोखिम हो)','Data management plan','भर्ती की सामग्री (posters, विज्ञापन, scripts)'];
 /* Fill what the study already knows into the consent maker and the approval record, without
    overwriting anything the student typed: title from the question, researcher from My details and the
    synopsis, the approval from the C9 ethics record (one record, so the two never disagree). */
@@ -12548,7 +12550,7 @@ function ecRender(){
   const s=ecFromStudy(designGet('ec')),checks=s.checklist||{};
   document.getElementById('ecChecklist').innerHTML=EC_DOCS.map((d,i)=>
     '<label style="font-size:13.5px;display:flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer">'
-    +'<input type="checkbox" '+(checks[i]?'checked':'')+' onchange="ecToggle('+i+',this.checked)" style="width:17px;height:17px;accent-color:#6d28d9"> '+escHTML(d)+'</label>'
+    +'<input type="checkbox" '+(checks[i]?'checked':'')+' onchange="ecToggle('+i+',this.checked)" style="width:17px;height:17px;accent-color:#6d28d9"> '+escHTML(studyHi()?EC_DOCS_HI[i]:d)+'</label>'
   ).join('');
   document.getElementById('ecTitle').value=s.title||'';
   document.getElementById('ecPI').value=s.pi||'';
@@ -12568,7 +12570,7 @@ function ecMinorsNote(){
   const m=document.getElementById('ecMinors').value,b=document.getElementById('ecMinorsMsg');
   if(m==='yes'||m==='unsure'){
     b.style.display='block';
-    b.textContent=(m==='yes'?'':'Settle this before you collect data. ')+'Participants under 18 usually need a parent or guardian to give written permission, plus the young person\'s own agreement, and a committee that has approved this. In India a person under 18 is a child under the data-protection law, so extra care applies to their data. Ask your committee and your supervisor. Appuscholar is for adults and does not collect children\'s data itself.';
+    const hi=studyHi();b.textContent=(m==='yes'?'':hi?'Data इकट्ठा करने से पहले यह तय कर लीजिए। ':'Settle this before you collect data. ')+(hi?'18 साल से कम उम्र के प्रतिभागियों के लिए आम तौर पर माता-पिता या अभिभावक की लिखित अनुमति, बच्चे की अपनी हामी, और इसे मंज़ूर करने वाली committee चाहिए। भारत के data-protection कानून में 18 से कम उम्र का हर व्यक्ति बच्चा है, इसलिए उनके data पर अतिरिक्त सावधानी लागू होती है। अपनी committee और supervisor से पूछिए। Appuscholar वयस्कों के लिए है और खुद बच्चों का data इकट्ठा नहीं करता।':'Participants under 18 usually need a parent or guardian to give written permission, plus the young person\'s own agreement, and a committee that has approved this. In India a person under 18 is a child under the data-protection law, so extra care applies to their data. Ask your committee and your supervisor. Appuscholar is for adults and does not collect children\'s data itself.');
   }else b.style.display='none';
 }
 function ecToggle(i,v){
@@ -22716,8 +22718,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=207;
-const APP_BUILD='2026.12.26i';
+const APP_VERSION=209;
+const APP_BUILD='2026.12.26j';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
