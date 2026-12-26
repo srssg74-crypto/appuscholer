@@ -16372,6 +16372,44 @@ const ARG_GAP=/\b(however|little is known|few studies|no (?:study|studies|resear
 const ARG_STOP={the:1,and:1,of:1,in:1,on:1,a:1,an:1,to:1,for:1,among:1,between:1,with:1,from:1,their:1,study:1,effect:1,effects:1,role:1,relationship:1,level:1,levels:1,scale:1,score:1,scores:1,students:1,'और':1,'का':1,'की':1,'के':1,'में':1,'पर':1};
 /* A list item that states an aim: "To assess …", "(a) to compare …", or a Hindi item ending in -ना / -नी. */
 const ARG_TOAIM=/^(?:\(?(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s*)?to\s+[a-z]|(?:ना|नी)\s*[।.]?\s*$/i;
+/* Version 199: qualitative method checks, A18 to A22. Ideas from Ayton, Tsindos and Berkovic (eds), Qualitative Research:
+   A Practical Guide for Health and Social Care Researchers and Practitioners (Monash University, 2023, CC BY-NC 4.0):
+   ch. 22, pp. 152-155 (three kinds of thematic analysis; reflexive TA does not use coder agreement as a quality measure)
+   and ch. 29, pp. 194-199 (saturation contested; reflexive TA does not use it as an endpoint). Reviewed in
+   claude/appuscholar-qual-methods-book-a-review-2026-12-09.md. Word checks only; sentences that cite other studies are
+   skipped, so a literature review describing another paper's method is left alone. Each fires once. */
+ARG_MSG.A18=['Coder agreement in reflexive thematic analysis','Reflexive thematic analysis में coders की सहमति','Agreement between coders (kappa, % agreement) is a quality measure of coding-reliability approaches. Reflexive thematic analysis treats the researcher\'s own interpretation as part of the method and does not use it (Ayton et al., 2023, ch. 22). Say which approach\'s rules you followed, or why you measured agreement, and what else you did: a reflexive journal, discussions with your guide.','Coders के बीच सहमति (kappa, % agreement) coding-reliability वाले तरीक़ों का पैमाना है। Reflexive thematic analysis में शोधकर्ता की अपनी समझ और व्याख्या method का हिस्सा है, इसलिए वह इसका उपयोग नहीं करती (Ayton et al., 2023, ch. 22)। लिखिए कि आपने किस तरीक़े के नियम अपनाए, या सहमति क्यों मापी, और इसके साथ क्या किया: reflexive journal, guide के साथ चर्चा।','L'];
+ARG_MSG.A19=['Saturation in reflexive thematic analysis','Reflexive thematic analysis में saturation','Reflexive thematic analysis does not use saturation as the point to stop (Ayton et al., 2023, ch. 29). Say how you decided you had enough data for your question.','Reflexive thematic analysis में saturation रुकने का बिंदु नहीं माना जाता (Ayton et al., 2023, ch. 29)। लिखिए कि आपने कैसे तय किया कि आपके सवाल के लिए data पर्याप्त है।','L'];
+ARG_MSG.A20=['Saturation, but not how you judged it','Saturation, पर कैसे तय किया यह नहीं','You say saturation was reached. Say how you judged it: after which interview no new codes came, and how you checked.','आप लिखते हैं कि saturation आ गया। बताइए कैसे तय किया: किस interview के बाद नए codes नहीं आए, और आपने यह कैसे जाँचा।','L'];
+ARG_MSG.A21=['Which thematic analysis?','कौन सी thematic analysis?','"Thematic analysis" covers more than one method: reflexive, codebook (applied) and framework analysis follow different rules (Ayton et al., 2023, ch. 22). Name the kind you used and whose steps you followed.','"Thematic analysis" में एक से ज़्यादा methods आते हैं: reflexive, codebook (applied) और framework analysis के नियम अलग हैं (Ayton et al., 2023, ch. 22)। जो किस्म आपने अपनाई उसका नाम लिखिए, और किसके चरण अपनाए।','L'];
+ARG_MSG.A22=['"Objective" in an interpretive study','Interpretive study में "objective"','Your study says it is interpretive or constructivist, yet this sentence claims the analysis was objective or free of bias. In such a study the researcher\'s view is part of the analysis. Say how you made your influence visible (reflexivity), not that you removed it.','आपकी study खुद को interpretive या constructivist बताती है, फिर भी यह वाक्य कहता है कि analysis objective या bias से मुक्त था। ऐसी study में शोधकर्ता की दृष्टि analysis का हिस्सा होती है। लिखिए कि आपने अपना असर कैसे दिखाया (reflexivity), यह नहीं कि उसे हटा दिया।','L'];
+const ARG_RTA=/\breflexive\s+(?:thematic\s+analysis|TA)\b|reflexive\s+विषयगत/i;
+const ARG_TA=/\bthematic\s+analysis\b|विषयगत\s+विश्लेषण/i;
+const ARG_TAKIND=/\breflexive\s+(?:thematic|TA\b)|\bcodebook\b|\bapplied\s+thematic|\bframework\s+(?:analysis|method|approach)|\btemplate\s+analysis|\bcoding[-\s]reliability|\bbraun\s+(?:and|&)\s+clarke|\britchie\s+(?:and|&)\s+spencer|\bguest,?\s+(?:macqueen|et\s+al)|\bboyatzis\b/i;
+const ARG_QUALM=/\b(?:qualitative|thematic\s+analysis|grounded\s+theory|phenomenolog\w*|framework\s+analysis|content\s+analysis|in-?depth\s+interviews?|semi-?structured\s+interviews?|focus\s+groups?)\b|गुणात्मक|विषयगत\s+विश्लेषण|साक्षात्कार/i;
+const ARG_NEG=/\b(?:not|no|never|without|nor|rather\s+than|instead\s+of|cannot|can't|didn't|doesn't|neither)\b|नहीं|बजाय|के\s+बिना/i;
+const ARG_AGREE=/\binter-?\s?(?:coder|rater)\b|\bcohen'?s?\s+kappa\b|\bkappa\b|कप्पा|\b\d{1,3}\s?%\s+agreement\b|\bpercent(?:age)?\s+agreement\b|\bagreement\s+between\s+(?:the\s+)?(?:two\s+)?(?:coders|raters|researchers|authors)\b/i;
+const ARG_CODEW=/\bcod(?:e|es|ed|er|ers|ing)\b|\braters?\b|\btranscripts?\b|\bthemes?\b|कोड/i;
+const ARG_SAT=/\bsaturation\b|संतृप्ति/i;
+const ARG_SATNOT=/\b(?:oxygen|o2|spo2|sao2|arterial|transferrin|colour|color)\s+saturation|\bsaturat\w*\s+fat/i;
+const ARG_SATCLAIM=/\b(?:reached|achieved|attained|obtained|was\s+met|until\s+(?:data\s+|thematic\s+|theoretical\s+)?saturation)\b|आ\s+(?:गया|गई)|प्राप्त/i;
+const ARG_SATHOW=/\b(?:after|by|until|when|beyond)\b[^.]{0,40}\b(?:interview|participant|focus\s+group|transcript)s?\b|\bno\s+new\s+(?:codes?|themes?|ideas?|information|categories)\b|\b(?:judged|assessed|checked|determined|tracked|monitored)\b|\b\d+(?:st|nd|rd|th)?\s+(?:interview|participant)|नए\s+(?:codes?|कोड|themes?)\s+नहीं/i;
+const ARG_INTERP=/\b(?:interpretivis[mt]|interpretive\s+(?:paradigm|approach|stance|study)|constructivis[mt]|social\s+constructionis[mt]|constructionist)\b|व्याख्यात्मक|रचनावादी/i;
+const ARG_OBJ=/\b(?:objectively|objective\s+(?:analysis|manner|way|interpretation|view)|(?:analysis|interpretation|coding)\s+was\s+objective|unbiased|free\s+(?:of|from)\s+(?:researcher\s+)?bias|(?:eliminat|remov)\w*\s+(?:the\s+)?(?:researcher'?s?\s+)?bias)|वस्तुनिष्ठ|निष्पक्ष/i;
+/* A sentence about another study: it opens with an author and year, or names that study, alongside a citation. */
+const ARG_OTHERS=/^\s*[A-Z][\w'’-]+(?:\s+(?:and|&)\s+[A-Z][\w'’-]+|\s+et\s+al\.?)?\s*\(\s*(?:19|20)\d\d|\b(?:in\s+(?:that|their|these|those)\s+stud(?:y|ies)|(?:previous|earlier|prior|other|past)\s+(?:stud(?:y|ies)|research|work)|they\s+(?:reported|found|used))\b/i;
+function argQual(B,add,o){const ty=((o&&o.design)||{}).type||'';
+  if(ty&&!['qualitative','mixed'].includes(ty))return;
+  const own=[];let heads='';B.forEach(b=>{if(b.h){heads+=' '+b.t;return}const S=argSents(b.t);S.forEach((s,i)=>{if(ARG_CITE.test(s)&&ARG_OTHERS.test(s))return;if(ARG_OTHERS.test(s)&&/^\s*[A-Z][\w'’-]+[^.]{0,40}\(\s*(?:19|20)\d\d/.test(s))return;own.push({s:s,el:b.el,next:S[i+1]||''})})});
+  const ownTxt=own.map(x=>x.s).join(' ')+' '+heads;
+  if(!ty&&!ARG_QUALM.test(ownTxt))return;
+  const rta=ARG_RTA.test(ownTxt),pos=x=>!ARG_NEG.test(x.s),first=f=>own.find(x=>pos(x)&&f(x));let x;
+  if(rta&&(x=first(y=>ARG_AGREE.test(y.s)&&ARG_CODEW.test(y.s)&&!(ty==='mixed'&&/\bsurvey|questionnaire|open[-\s]?ended\b/i.test(y.s)))))add('A18',x.el,x.s);
+  const sat=y=>ARG_SAT.test(y.s)&&!ARG_SATNOT.test(y.s)&&ARG_SATCLAIM.test(y.s);
+  if(rta){if(x=first(sat))add('A19',x.el,x.s)}
+  else if(!own.some(y=>ARG_SAT.test(y.s)&&!ARG_SATNOT.test(y.s)&&ARG_SATHOW.test(y.s))&&(x=first(y=>sat(y)&&!ARG_SATHOW.test(y.next))))add('A20',x.el,x.s);
+  if(!ARG_TAKIND.test(ownTxt+' '+B.map(b=>b.t).join(' '))&&(x=first(y=>ARG_TA.test(y.s))))add('A21',x.el,x.s);
+  if(ARG_INTERP.test(ownTxt)&&(x=first(y=>ARG_OBJ.test(y.s))))add('A22',x.el,x.s)}
 function argBlocks(root){root=root||editor;const out=[];let stop=false;
   root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote').forEach(el=>{if(stop)return;if(el.closest('.draft-ph')&&!el.textContent.trim())return;
     /* Version 195: a list pasted from Word wraps each item in <p>; the item is read as one block (it was dropped before). */
@@ -16528,6 +16566,7 @@ function argCheck(opts){opts=opts||{};const o=opts.study||studyGet(),ds=o.design
   // A14 an aim the conclusion does not answer
   try{argAimsMet(B).forEach(x=>add('A14',x.a.el,x.a.t,argL('Aim '+(x.i+1)+'. Words not found in the conclusion: ','उद्देश्य '+(x.i+1)+'। निष्कर्ष में नहीं मिले शब्द: ')+x.miss.slice(0,5).join(', ')+argL('.','।')))}catch(e){}
   argEmpty(B,o,add);
+  try{argQual(B,add,o)}catch(e){}
   try{const x=argLimPlace(B);if(x)add('A17',x.el,x.t,argL('About '+x.n+' limitations after the Methods; no word about limits found in the Methods.','Methods के बाद लगभग '+x.n+' सीमाएँ; Methods में सीमा का कोई शब्द नहीं मिला।'))}catch(e){}
   R.sort((a,b)=>(a.kind===b.kind?0:a.kind==='E'?-1:1));return R}
 /* Version 192: A17, limitations only at the end (idea from a summary of Beugelsdijk and Bird's editorial on desk rejection,
@@ -22384,8 +22423,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=198;
-const APP_BUILD='2026.12.26b';
+const APP_VERSION=199;
+const APP_BUILD='2026.12.26c';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
