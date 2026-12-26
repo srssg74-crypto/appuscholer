@@ -14806,13 +14806,26 @@ function rcResultLine(d,c){
    The idea of checking a quotation against the cited paper is from verify-refs in MedSci Skills
    (Yoojin Nam, Aperivue, MIT); the code is ours. */
 function qvSquash(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')}
-function qvWords(s){const out=[];String(s||'').normalize('NFKC').replace(/(\p{L})[-‐]\s*\n\s*(\p{Ll})/gu,'$1$2').split(/\s+/).forEach(o=>{const w=qvSquash(o);
+function qvWords(s){const out=[];String(s||'').replace(/[\uE000-\uF8FF]/g,' ').normalize('NFKC').replace(/(\p{L})[-‐]\s*\n\s*(\p{Ll})/gu,'$1$2').split(/\s+/).forEach(o=>{const w=qvSquash(o);
     /* a lone "=", "<" or "%" stays with the word before it, so the paper's line reads as printed */
     if(w)out.push({w:w,o:o});else if(o&&out.length)out[out.length-1].o+=' '+o});return out}
 /* A quotation cut with an ellipsis or changed inside square brackets is checked piece by piece, in order. */
 function qvParts(q){return String(q).split(/\[[^\]]{0,60}\]|…|\.\s?\.\s?\./).map(x=>x.trim()).filter(x=>qvSquash(x).length>=4)}
+/* The stored text of a paper still carries running heads, page numbers and, at the foot of each page, its tables.
+   A sentence that runs over a page break has to read straight through, so the first two are left out and the
+   tables are read after all the body text. */
+function qvPageParts(pages){
+  const P=(pages||[]).map(t=>{t=String(t||'');const i=t.indexOf('\uE012');return{lines:(i<0?t:t.slice(0,i)).split('\n').filter(x=>x.trim()),tbl:i<0?'':t.slice(i)}});
+  const key=x=>x.toLowerCase().replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
+  const edge=n=>[0,1,n-2,n-1].filter((i,k,a)=>i>=0&&i<n&&a.indexOf(i)===k);
+  const seen={};P.forEach(p=>{[...new Set(edge(p.lines.length).map(i=>key(p.lines[i])))].forEach(k=>{seen[k]=(seen[k]||0)+1})});
+  P.forEach(p=>{const n=p.lines.length,drop=new Set(P.length<2?[]:edge(n).filter(i=>{const l=p.lines[i].trim(),k=key(l);return /^[-–—\s]*\d{1,4}[-–—\s]*$/.test(l)||(k.length>5&&l.length<90&&seen[k]>1)}));
+    p.body=p.lines.filter((_,i)=>!drop.has(i)).join('\n')});
+  return P}
 function qvPaper(pages){
-  const words=[];(pages||[]).forEach((t,i)=>qvWords(t).forEach(x=>{x.p=i+1;words.push(x)}));
+  const words=[],P=qvPageParts(pages),add=(t,i)=>qvWords(t).forEach(x=>{x.p=i+1;words.push(x)});
+  P.forEach((p,i)=>add(p.body,i));
+  P.forEach((p,i)=>add(p.tbl.replace(/[\uE012-\uE014]/g,' '),i));
   let sq='';const at=[];words.forEach((x,i)=>{for(let k=0;k<x.w.length;k++)at.push(i);sq+=x.w});
   return{words:words,sq:sq,at:at}}
 /* The stretch of the paper closest to the quotation, by words added, dropped or changed. */
@@ -22703,8 +22716,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=205;
-const APP_BUILD='2026.12.26h';
+const APP_VERSION=207;
+const APP_BUILD='2026.12.26i';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
