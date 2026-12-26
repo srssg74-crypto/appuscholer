@@ -2397,6 +2397,8 @@ body.ph-home #stageBar{display:none!important}
       <p class="desc" id="citRealSummary" style="margin-top:2px"></p>
       <p class="desc" id="citNumMissing" style="margin-top:2px;font-weight:600"></p>
       <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="rcRun(true)" data-i18n="rc_btn">🔎 Check that sources exist (Crossref)</button></div>
+      <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="qvRun()" data-i18n="qv_btn">❝ Check my quotations against the papers</button></div>
+      <div id="qvOut"></div>
       <p class="desc" id="citDupSummary" style="margin-top:2px;font-weight:600;color:#b45309"></p>
       <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="dupOpen()" data-i18n="dup_btn">🧹 Find the same paper saved twice</button></div>
       <div class="row"><button class="btn btn-ghost" style="flex:1" onclick="ccOpen()" data-i18n="cc_btn">📚 Cross-check citations and references</button></div>
@@ -3730,7 +3732,7 @@ const I18N={
     mm_h:'Margin map', mm_desc:'Notes in the margin saying what each part of a section does, like a teacher\'s notes on a model paper. For your draft or a paper you brought in. Shows missing parts too.', mm_btn:'🖍 Open the margin map',
     dup_btn:'🧹 Find the same paper saved twice', rc_btn:'🔎 Check that sources exist (Crossref)', rc_busy:'Checking your sources against Crossref…', rc_done:'Source check done', rc_fail:'Could not reach Crossref right now. Try again in a moment.', rc_empty:'Add a source to your library first.',
     rc_summary_fmt:'Checked {n} sources against Crossref: {o} match, {d} differ, {f} not found. Books, reports, theses and Hindi sources are often not in Crossref, so "not found" is a prompt to look again, not proof the source is wrong.',
-    rc_authors:'Author list differs at position', rc_count:'Number of authors differs. Crossref lists', rc_unfinished:'This reference looks unfinished:', rc_stale:'Edited since it was checked. Press the check button again.', rc_other:'This DOI is registered, but not with Crossref (some theses, datasets and journals are). Open it and compare the details yourself.', rc_nodoi:'This DOI does not exist, and Crossref has no paper with this title. Go back to the copy you read.', rc_baddoi:'This DOI does not exist. Crossref has a paper with this title under DOI', rc_ok:'Found in Crossref and the details match.', rc_nf:'Not found in Crossref. Check the DOI, title and author, or the source may simply not be indexed there.', rc_doi_missing:'No DOI saved. The match below came from a title search:',
+    rc_authors:'Author list differs at position', rc_count:'Number of authors differs. Crossref lists', rc_unfinished:'This reference looks unfinished:', rc_stale:'Edited since it was checked. Press the check button again.', rc_other:'This DOI is registered, but not with Crossref (some theses, datasets and journals are). Open it and compare the details yourself.', rc_nodoi:'This DOI does not exist, and Crossref has no paper with this title. Go back to the copy you read.', rc_baddoi:'This DOI does not exist. Crossref has a paper with this title under DOI', qv_btn:'❝ Check my quotations against the papers', rc_ok:'Found in Crossref and the details match.', rc_nf:'Not found in Crossref. Check the DOI, title and author, or the source may simply not be indexed there.', rc_doi_missing:'No DOI saved. The match below came from a title search:',
     rc_source:'Journal differs. Crossref has:', rc_volume:'Volume differs. Crossref has:', rc_issue:'Issue differs. Crossref has:', rc_pages:'Pages differ. Crossref has:',
     rc_upd_retr:'Retracted. Do not cite it as evidence.', rc_upd_corr:'A correction was published. Read it before you cite.', rc_upd_eoc:'Expression of concern published. Read it before you cite.', rc_upd_rein:'Reinstated after a retraction.', rc_upd_other:'An editorial update was published.', rc_upd_notice:'notice', rc_upd_pub:'publisher',
     rc_title:'Title differs. Crossref has:', rc_year:'Year differs. Crossref has:', rc_author:'First author differs. Crossref has:', rc_doi_found:'DOI found:', rc_err:'Could not check this one.',
@@ -3975,7 +3977,7 @@ const I18N={
     retr_summary_fmt:'DOI वाले {c} स्रोतों की वापसी (retraction) जांच की गई: {r} चिह्नित। DOI के बिना {n} स्रोतों की जांच नहीं हो सकी। कोई चिह्न न होना यह साबित नहीं करता कि शोध-पत्र भरोसेमंद है।',
     mm_h:'Margin map', mm_desc:'हाशिये पर notes कि section का हर हिस्सा क्या कर रहा है, जैसे model paper पर शिक्षक के notes। आपके draft या लाए गए paper के लिए। छूटे हिस्से भी दिखाता है।', mm_btn:'🖍 Margin map खोलें',
     dup_btn:'🧹 दो बार save हुए paper ढूँढें', rc_btn:'🔎 जांचें कि स्रोत मौजूद हैं (Crossref)', rc_busy:'आपके स्रोत Crossref से मिलाए जा रहे हैं…', rc_done:'स्रोतों की जांच पूरी हुई', rc_fail:'अभी Crossref तक नहीं पहुँच सके। थोड़ी देर बाद फिर कोशिश करें।', rc_empty:'पहले लाइब्रेरी में कोई स्रोत जोड़ें।',
-    rc_summary_fmt:'{n} स्रोत Crossref से मिलाए गए: {o} मेल खाते हैं, {d} में अंतर है, {f} नहीं मिले। किताबें, रिपोर्ट, शोध-प्रबंध और हिन्दी स्रोत अक्सर Crossref में नहीं होते, इसलिए "नहीं मिला" का मतलब दोबारा देखना है, स्रोत गलत होना नहीं।', rc_authors:'लेखक-सूची इस स्थान पर अलग है:', rc_count:'लेखकों की संख्या अलग है। Crossref में इतने हैं:', rc_unfinished:'यह reference अधूरा लगता है:', rc_stale:'जाँच के बाद इसमें बदलाव हुआ है। जाँच का बटन फिर दबाएँ।', rc_other:'यह DOI दर्ज है, पर Crossref में नहीं (कुछ theses, datasets और journals के DOI कहीं और दर्ज होते हैं)। इसे खोलकर विवरण खुद मिलाएँ।', rc_nodoi:'यह DOI मौजूद नहीं है, और इस title का कोई paper Crossref में नहीं मिला। जिस copy को आपने पढ़ा था, उससे मिलाएँ।', rc_baddoi:'यह DOI मौजूद नहीं है। इस title का paper Crossref में इस DOI पर है:', rc_ok:'Crossref में मिला और विवरण मेल खाते हैं।', rc_nf:'Crossref में नहीं मिला। DOI, शीर्षक और लेखक जाँचें, या हो सकता है यह स्रोत वहाँ दर्ज ही न हो।', rc_doi_missing:'कोई DOI सहेजा नहीं है। नीचे का मिलान शीर्षक की खोज से आया:',
+    rc_summary_fmt:'{n} स्रोत Crossref से मिलाए गए: {o} मेल खाते हैं, {d} में अंतर है, {f} नहीं मिले। किताबें, रिपोर्ट, शोध-प्रबंध और हिन्दी स्रोत अक्सर Crossref में नहीं होते, इसलिए "नहीं मिला" का मतलब दोबारा देखना है, स्रोत गलत होना नहीं।', rc_authors:'लेखक-सूची इस स्थान पर अलग है:', rc_count:'लेखकों की संख्या अलग है। Crossref में इतने हैं:', rc_unfinished:'यह reference अधूरा लगता है:', rc_stale:'जाँच के बाद इसमें बदलाव हुआ है। जाँच का बटन फिर दबाएँ।', rc_other:'यह DOI दर्ज है, पर Crossref में नहीं (कुछ theses, datasets और journals के DOI कहीं और दर्ज होते हैं)। इसे खोलकर विवरण खुद मिलाएँ।', rc_nodoi:'यह DOI मौजूद नहीं है, और इस title का कोई paper Crossref में नहीं मिला। जिस copy को आपने पढ़ा था, उससे मिलाएँ।', rc_baddoi:'यह DOI मौजूद नहीं है। इस title का paper Crossref में इस DOI पर है:', qv_btn:'❝ मेरे quotations को papers से मिलाएँ', rc_ok:'Crossref में मिला और विवरण मेल खाते हैं।', rc_nf:'Crossref में नहीं मिला। DOI, शीर्षक और लेखक जाँचें, या हो सकता है यह स्रोत वहाँ दर्ज ही न हो।', rc_doi_missing:'कोई DOI सहेजा नहीं है। नीचे का मिलान शीर्षक की खोज से आया:',
     rc_source:'Journal अलग है। Crossref में है:', rc_volume:'Volume अलग है। Crossref में है:', rc_issue:'Issue अलग है। Crossref में है:', rc_pages:'Pages अलग हैं। Crossref में है:',
     rc_upd_retr:'यह paper वापस लिया गया (retracted)। इसे सबूत की तरह cite न करें।', rc_upd_corr:'इसका correction छपा है। Cite करने से पहले उसे पढ़ें।', rc_upd_eoc:'इस पर expression of concern छपा है। Cite करने से पहले पढ़ें।', rc_upd_rein:'वापस लेने के बाद फिर बहाल किया गया।', rc_upd_other:'इस पर editorial update छपा है।', rc_upd_notice:'सूचना', rc_upd_pub:'publisher',
     rc_title:'शीर्षक अलग है। Crossref में है:', rc_year:'वर्ष अलग है। Crossref में है:', rc_author:'पहला लेखक अलग है। Crossref में है:', rc_doi_found:'DOI मिला:', rc_err:'इसकी जांच नहीं हो सकी।',
@@ -14796,6 +14798,101 @@ function rcResultLine(d,c){
   if(c.s==='nf')return'<div class="desc" style="margin-top:4px;color:#92400e">? '+escHTML(t('rc_nf'))+'</div>';
   return'<div class="desc" style="margin-top:4px;color:#92400e;font-weight:600">⚠ '+(c.m||[]).map(x=>escHTML(t('rc_'+x.k))+' '+escHTML(x.v)).join(' &nbsp;·&nbsp; ')+(c.viaTitle?'<br><span style="font-weight:400">'+escHTML(t('rc_doi_missing'))+(c.f&&c.f.doi?' '+escHTML(c.f.doi):'')+'</span>':'')+'</div>'+rcUpdLine(c);
 }
+/* ---- Check my quotations (Version 202) ----------------------------------------------------------
+   A quotation in the draft is looked for in the student's own copy of the paper it cites, on the
+   Reading shelf. Code only, on this device; nothing is sent anywhere and the draft is never changed.
+   The idea of checking a quotation against the cited paper is from verify-refs in MedSci Skills
+   (Yoojin Nam, Aperivue, MIT); the code is ours. */
+function qvSquash(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')}
+function qvWords(s){return String(s||'').normalize('NFKC').replace(/(\p{L})[-‐]\s*\n\s*(\p{Ll})/gu,'$1$2').split(/\s+/).map(w=>({w:qvSquash(w),o:w})).filter(x=>x.w)}
+/* A quotation cut with an ellipsis or changed inside square brackets is checked piece by piece, in order. */
+function qvParts(q){return String(q).split(/\[[^\]]{0,60}\]|…|\.\s?\.\s?\./).map(x=>x.trim()).filter(x=>qvSquash(x).length>=4)}
+function qvPaper(pages){
+  const words=[];(pages||[]).forEach((t,i)=>qvWords(t).forEach(x=>{x.p=i+1;words.push(x)}));
+  let sq='';const at=[];words.forEach((x,i)=>{for(let k=0;k<x.w.length;k++)at.push(i);sq+=x.w});
+  return{words:words,sq:sq,at:at}}
+/* The stretch of the paper closest to the quotation, by words added, dropped or changed. */
+function qvNear(q,words){
+  const n=q.length;let prev=new Array(n+1),ps=new Array(n+1),best=n+1,bs=0,be=0;
+  for(let i=0;i<=n;i++){prev[i]=i;ps[i]=0}
+  for(let j=1;j<=words.length;j++){
+    const cur=[0],cs=[j],w=words[j-1].w;
+    for(let i=1;i<=n;i++){
+      let d=prev[i-1]+(q[i-1].w===w?0:1),st=ps[i-1];
+      if(prev[i]+1<d){d=prev[i]+1;st=ps[i]}
+      if(cur[i-1]+1<d){d=cur[i-1]+1;st=cs[i-1]}
+      cur[i]=d;cs[i]=st}
+    if(cur[n]<best){best=cur[n];bs=cs[n];be=j}
+    prev=cur;ps=cs}
+  return{d:best,a:bs,b:be}}
+function qvFind(quote,paper){
+  const parts=qvParts(quote);if(!parts.length)return{s:'short'};
+  let from=0,page=0,all=true;
+  for(const part of parts){const k=qvSquash(part),i=paper.sq.indexOf(k,from);if(i<0){all=false;break}
+    if(!page)page=paper.words[paper.at[i]].p;from=i+k.length}
+  if(all)return{s:'ok',page:page};
+  if(parts.length===1){const q=qvWords(parts[0]);
+    if(q.length>=6&&q.length<=250){const m=qvNear(q,paper.words);
+      if(m.d<=Math.max(2,Math.ceil(q.length*0.15))&&m.b>m.a)return{s:'near',n:Math.max(1,m.d),page:paper.words[m.a].p,theirs:paper.words.slice(m.a,m.b).map(x=>x.o).join(' ')}}}
+  return{s:'none'}}
+/* The text of one block, with the place of every live citation in it. */
+function qvBlockText(el){
+  let t='';const cites=[];
+  const walk=n=>{for(const c of n.childNodes){
+    if(c.nodeType===3){t+=c.nodeValue.replace(/\u200b/g,'');continue}
+    if(c.nodeType!==1||c.hasAttribute('data-bib'))continue;
+    if(c.classList.contains('cit')&&c.dataset.cid){cites.push({a:t.length,b:t.length+(c.textContent||'').length,cids:c.dataset.cid.split(/[,\s]+/).filter(Boolean)});t+=c.textContent||'';continue}
+    if(c.classList.contains('translated-quote')){t+=' ';continue}
+    if(c.tagName==='BR'){t+='\n';continue}
+    walk(c)}};
+  walk(el);return{t:t,cites:cites}}
+/* A citation typed by hand: surname and year of a library source. */
+function qvTyped(t,lib){const out=[];
+  lib.forEach(d=>{const ln=citLastName(d.author),y=String(d.year||'').trim();if(!d.cid||!ln||ln==='Author'||!/^\d{4}/.test(y))return;
+    const re=new RegExp(ln.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^()\\n.;]{0,30}[(,]\\s*'+y,'g');let m;
+    while((m=re.exec(t)))out.push({a:m.index,b:m.index+m[0].length,cids:[d.cid]})});
+  return out}
+function qvCollect(root,lib){
+  const SEL='p,li,blockquote,div,td,h1,h2,h3,h4';
+  let blocks=[...root.querySelectorAll(SEL)].filter(x=>!x.querySelector(SEL)&&!x.closest('[data-bib]'));
+  if(!blocks.length)blocks=[root];
+  const out=[];
+  blocks.forEach(el=>{const bt=qvBlockText(el),cites=bt.cites.concat(qvTyped(bt.t,lib)),re=/“([^“”]{12,1500})”|"([^"\n]{12,1500})"|«([^«»]{12,1500})»/g;let m,last=0;const found=[];
+    while((m=re.exec(bt.t))){const q=(m[1]||m[2]||m[3]).trim();if(q.split(/\s+/).length>=4)found.push({q:q,a:m.index,b:m.index+m[0].length})}
+    found.forEach((f,i)=>{const next=i+1<found.length?found[i+1].a:bt.t.length;
+      let c=cites.filter(x=>x.a>=f.b&&x.a-f.b<=80&&x.a<next).sort((x,y)=>x.a-y.a)[0];
+      if(!c)c=cites.filter(x=>x.b<=f.a&&f.a-x.b<=160&&x.a>=last).sort((x,y)=>y.b-x.b)[0];
+      last=f.b;out.push({q:f.q,cids:c?c.cids:[],el:el})})});
+  return out}
+var QV_LAST=[];
+async function qvRun(){
+  const out=document.getElementById('qvOut');if(!out)return;
+  const hi=getLang()==='hi',L=(e,h)=>hi?h:e,E=escHTML,lib=citGetLib(),qs=qvCollect(editor,lib);
+  QV_LAST=qs;
+  if(!qs.length){out.innerHTML='<p class="desc">'+L('No quotation of four words or more was found in this document. Only words inside double quotation marks are read.','इस document में चार या ज़्यादा शब्दों का कोई quotation नहीं मिला। केवल दोहरे उद्धरण चिह्नों के भीतर के शब्द पढ़े जाते हैं।')+'</p>';return}
+  out.innerHTML='<p class="desc">'+L('Checking…','जाँच रहे हैं…')+'</p>';
+  let shelf=[];try{shelf=await shAll()}catch(e){}
+  const papers={},paperOf=d=>{if(!d||!d.shelf)return null;if(d.shelf in papers)return papers[d.shelf];const p=shelf.find(x=>x.id===d.shelf);const pp=p&&p.pages?qvPaper(p.pages):null;return papers[d.shelf]=(pp&&pp.sq.length>200)?pp:(p?'blank':null)};
+  let ok=0;const rows=qs.map((x,i)=>{
+    const ds=x.cids.map(c=>lib.find(d=>d.cid===c)).filter(Boolean);let res=null,src=ds[0];
+    if(!ds.length)res={s:'nocite'};
+    else{for(const d of ds){const pp=paperOf(d);if(!pp)continue;if(pp==='blank'){res=res||{s:'blank'};src=d;continue}
+        const r=qvFind(x.q,pp);if(!res||r.s==='ok'||(r.s==='near'&&res.s!=='ok')){res=r;src=d}if(r.s==='ok')break}
+      if(!res)res={s:'nocopy'}}
+    if(res.s==='ok')ok++;
+    const who=src?citLastName(src.author)+' ('+(src.year||'n.d.')+')':'';
+    let line='',col='#92400e';
+    if(res.s==='ok'){col='#166534';line='✓ '+L('Found word for word in your copy, PDF page ','आपकी copy में हूबहू मिला, PDF पेज ')+res.page}
+    else if(res.s==='near'){line='⚠ '+L('Check this quotation against the paper. It differs by '+res.n+' word'+(res.n===1?'':'s')+' on PDF page '+res.page+', which reads:','इस quotation को paper से मिलाएँ। PDF पेज '+res.page+' से '+res.n+' शब्द का अंतर है। वहाँ लिखा है:')+'<br><span style="font-weight:400">'+E(res.theirs)+'</span>'}
+    else if(res.s==='none'){col='#b91c1c';line='⚠ '+L('Not found in your copy of the paper you cite. Open the paper and check the words and the source.','आपने जिस paper को cite किया है, उसकी आपकी copy में यह नहीं मिला। Paper खोलकर शब्द और स्रोत जाँचें।')}
+    else if(res.s==='nocopy'){col='inherit';line=L('Could not check: no copy of this paper is linked on your Reading shelf.','जाँच नहीं हो सकी: इस paper की कोई copy आपके Reading shelf से जुड़ी नहीं है।')}
+    else if(res.s==='blank'){col='inherit';line=L('Could not check: the copy on your shelf has no readable text (it may be a scan).','जाँच नहीं हो सकी: shelf वाली copy में पढ़ने लायक text नहीं है (शायद scan है)।')}
+    else if(res.s==='nocite'){line='⚠ '+L('No source next to this quotation. Add the citation and the page number.','इस quotation के पास कोई स्रोत नहीं है। Citation और पेज नंबर जोड़ें।')}
+    else{col='inherit';line=L('Too little left to check after the cuts.','कटौती के बाद जाँचने लायक शब्द बहुत कम बचे।')}
+    return'<div style="border-top:1px solid var(--line,#ddd);padding:6px 0;font-size:13px">“'+E(x.q.length>160?x.q.slice(0,157)+'…':x.q)+'”'+(who?' <span class="desc">'+E(who)+'</span>':'')+
+      '<div style="margin-top:3px;color:'+col+';font-weight:600">'+line+'</div><button type="button" class="btn btn-ghost btn-sm" onclick="qvShow('+i+')">'+L('Show in my draft','मेरे draft में दिखाएँ')+'</button></div>'});
+  out.innerHTML='<p class="desc"><b>'+L(ok+' of '+qs.length+' quotation'+(qs.length===1?'':'s')+' found word for word.',qs.length+' में से '+ok+' quotation हूबहू मिले।')+'</b> '+L('The page given is the PDF page, which can differ from the printed one. A match shows the words are there, not that they mean what your sentence says.','दिया गया पेज PDF का है, जो छपे पेज नंबर से अलग हो सकता है। मिलान से यह पता चलता है कि शब्द वहाँ हैं, यह नहीं कि उनका अर्थ वही है जो आपका वाक्य कहता है।')+'</p>'+rows.join('')}
+function qvShow(i){const x=QV_LAST[i];if(x&&x.el&&x.el.isConnected){try{calmPhGo('write')}catch(e){}x.el.scrollIntoView({block:'center'})}}
 /* Numbers in the open document that point at no source in the library (numbered styles only). */
 function citMissingNumbers(docs,libLen){
   const cur=docCurrentId(),d=docs.find(x=>x.id===cur);if(!d)return[];
@@ -22502,8 +22599,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=201;
-const APP_BUILD='2026.12.26e';
+const APP_VERSION=202;
+const APP_BUILD='2026.12.26f';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -27919,7 +28016,7 @@ const RL_T={
   dev_bk:'Save a backup now',close:'Close',
   ai_once:'Your text now goes to {p}, the AI service you chose, under your own key. It may be processed outside India, so leave out names and anything that identifies a participant or patient.',
   a_new:'New document',a_dl:'Download as Word',a_bk:'Save a backup of all my work',a_mm:'Margin map of a section',a_coh:'Does my study hold together?',a_jf:'Find a journal for this paper',
-  a_rc:'Check that my references exist',a_dup:'Find the same paper saved twice',a_focus:'Focus: hide the side panels',a_theme:'Light or dark',a_lang:'हिंदी में बदलें',a_keys:'AI provider and key',a_dev:'Where my work is kept'},
+  a_rc:'Check that my references exist',a_qv:'Check my quotations against the papers',a_dup:'Find the same paper saved twice',a_focus:'Focus: hide the side panels',a_theme:'Light or dark',a_lang:'हिंदी में बदलें',a_keys:'AI provider and key',a_dev:'Where my work is kept'},
  hi:{home:'होम',search:'खोजें',lec:'व्याख्यान',shelf:'पढ़ने की शेल्फ़',cite:'संदर्भ',ask:'पूछें',proj:'प्रोजेक्ट',comfort:'आराम',help:'सहायता',
   ph:'चरण, टूल और काम खोजें',none:'कुछ नहीं मिला। कोई और शब्द लिखें, या सहायता देखें।',recent:'हाल में',stage:'चरण',tool:'टूल',act:'काम',
   hint:'↑ ↓ से चुनें, Enter से खोलें, Esc से बंद करें',kbd:'Ctrl K',chip:'इसी डिवाइस पर रहता है',
@@ -27932,7 +28029,7 @@ const RL_T={
   dev_bk:'अभी बैकअप सहेजें',close:'बंद करें',
   ai_once:'अब आपका text आपकी चुनी हुई AI सेवा {p} को आपकी अपनी key से जा रहा है। इसे भारत से बाहर process किया जा सकता है, इसलिए नाम और प्रतिभागी या मरीज़ की पहचान बताने वाली बातें न भेजें।',
   a_new:'नया दस्तावेज़',a_dl:'Word में डाउनलोड करें',a_bk:'अपने सारे काम का बैकअप सहेजें',a_mm:'किसी section का मार्जिन मैप',a_coh:'क्या मेरा study एक सूत्र में है?',a_jf:'इस paper के लिए journal खोजें',
-  a_rc:'जाँचें कि मेरे references सच में हैं',a_dup:'दो बार सहेजा गया paper खोजें',a_focus:'फ़ोकस: साइड पैनल छिपाएँ',a_theme:'हल्का या गहरा रंग',a_lang:'Switch to English',a_keys:'AI provider और key',a_dev:'मेरा काम कहाँ रखा है'}};
+  a_rc:'जाँचें कि मेरे references सच में हैं',a_qv:'मेरे quotations को papers से मिलाएँ',a_dup:'दो बार सहेजा गया paper खोजें',a_focus:'फ़ोकस: साइड पैनल छिपाएँ',a_theme:'हल्का या गहरा रंग',a_lang:'Switch to English',a_keys:'AI provider और key',a_dev:'मेरा काम कहाँ रखा है'}};
 function rlT(k){const l=(typeof getLang==='function'&&getLang()==='hi')?'hi':'en';return (RL_T[l][k]!=null?RL_T[l][k]:RL_T.en[k])}
 const RL_ITEMS=[['home','apHomeShow()'],['search','cmdOpen()'],['lec','apLibOpen()'],['shelf','shOpen()'],['cite',"apGoTool('cite')"],['ask',"apGoTool('chat')"],['proj','openProjectsDlg()'],['comfort','openComfort()'],['help','openHelp()']];
 function rlStyle(){if(document.getElementById('rlStyle'))return;const s=document.createElement('style');s.id='rlStyle';s.textContent=
@@ -27978,7 +28075,7 @@ function cmdItems(){const out=[],hi=getLang()==='hi',seen={};
  A('lec',()=>apLibOpen(),'lec','lecture video व्याख्यान');A('shelf',()=>shOpen(),'shelf','pdf read reader shelf');A('proj',()=>openProjectsDlg(),'proj','project');
  A('a_new',()=>docNew(),'','document doc new');A('a_dl',()=>downloadDoc(),'','word docx download export');A('a_bk',()=>backupExport(),'','backup save export');
  A('a_mm',()=>mmOpen(),'','margin map moves swales discussion introduction');A('a_coh',()=>cohOpen(),'','coherence audit chain');A('a_jf',()=>jfOpen(),'','journal finder publish');
- A('a_rc',()=>{apGoTool('cite');setTimeout(()=>{try{rcRun(true)}catch(e){}},50)},'','reference crossref doi check verify');A('a_dup',()=>dupOpen(),'','duplicate library');
+ A('a_rc',()=>{apGoTool('cite');setTimeout(()=>{try{rcRun(true)}catch(e){}},50)},'','reference crossref doi check verify');A('a_qv',()=>{apGoTool('cite');setTimeout(()=>{try{qvRun()}catch(e){}},50)},'','quotation quote check paper page exact words');A('a_dup',()=>dupOpen(),'','duplicate library');
  A('a_focus',()=>{apHomeHide();focusToggle()},'','focus full screen');A('a_theme',()=>toggleTheme(),'','dark light theme');A('a_lang',()=>toggleLang(),'','hindi english language भाषा');
  A('a_keys',()=>openSettings(),'','api key provider gemini groq settings');A('a_dev',()=>devOpen(),'','privacy data device dpdp');A('comfort',()=>openComfort(),'','text size contrast listen voice');A('help',()=>openHelp(),'','help guide');
  return out}
