@@ -3124,6 +3124,9 @@ body.ph-home #stageBar{display:none!important}
           <option value="mcnemar">McNemar test (same people, yes/no, two times)</option>
           <option value="cochran">Cochran's Q (same people, yes/no, 3+ times)</option>
         </optgroup>
+        <optgroup label="Time to an event">
+          <option value="survival">Survival: Kaplan-Meier curves and log-rank test</option>
+        </optgroup>
         <optgroup label="Scales and reliability">
           <option value="blandalt">Bland-Altman agreement (two methods, same people)</option>
           <option value="alpha">Cronbach's alpha and McDonald's omega</option>
@@ -17942,7 +17945,7 @@ B,8</pre>Then press <b>Which test fits my data?</b> and read why it picks what i
 <p><b>Erase the log</b> removes it from this computer.</p>`},
 {id:'stats',g:'Tools',t:'Statistics Lab',k:'statistics stats test paste data parse csv t-test anova correlation chi regression alpha omega welch kruskal mann whitney spearman',h:`
 <p>Paste a table from Excel, SPSS or Google Sheets, or upload a .csv. The first row holds column names. Press <b>Parse data</b>, pick a test, and the lab computes the result and writes an APA sentence. Everything is calculated in your browser.</p>
-<p><b>Tests available.</b> Descriptives, one-sample, independent and paired t-tests, one-way ANOVA (Welch with a Games-Howell follow-up is the default, classic ANOVA and Tukey are there too), Kruskal-Wallis with a Dunn follow-up, Mann-Whitney, Wilcoxon, Pearson and Spearman correlation, simple regression, chi-square, Fisher's exact test, and Cronbach's alpha with McDonald's omega, and Bland-Altman agreement between two methods.</p>
+<p><b>Tests available.</b> Descriptives, one-sample, independent and paired t-tests, one-way ANOVA (Welch with a Games-Howell follow-up is the default, classic ANOVA and Tukey are there too), Kruskal-Wallis with a Dunn follow-up, Mann-Whitney, Wilcoxon, Pearson and Spearman correlation, simple regression, chi-square, Fisher's exact test, and Cronbach's alpha with McDonald's omega, and Bland-Altman agreement between two methods, Kaplan-Meier curves with the log-rank test.</p>
 <p><b>Which test fits my data?</b> A guide that asks about your design and explains why it picks a test. Each answer has a short demo.</p>
 <p><b>Personal-data scan.</b> When you parse, the lab flags columns that look like names, phone numbers, emails, roll numbers or birth dates, and offers to remove them or replace them with codes. See <i>Handling participant data</i>.</p>
 <p><b>Worked example.</b> Two groups, ten scores each. Choose the independent-samples t-test. The lab reports a Welch t, the degrees of freedom, p, Hedges' g, and a sentence you can paste into your results.</p>
@@ -22381,8 +22384,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=197;
-const APP_BUILD='2026.12.26c';
+const APP_VERSION=198;
+const APP_BUILD='2026.12.26b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -24816,6 +24819,7 @@ const STAT_TESTS={
   mannwhitney:{label:'Mann-Whitney U',fields:[{id:'dv',label:'Dependent variable',type:'numeric'},{id:'iv',label:'Grouping variable (exactly 2 groups)',type:'categorical'}]},
   wilcoxon:{label:'Wilcoxon signed-rank',fields:[{id:'v1',label:'Variable 1 (e.g. pre)',type:'numeric'},{id:'v2',label:'Variable 2 (e.g. post)',type:'numeric'}]},
   blandalt:{label:'Bland-Altman agreement',fields:[{id:'v1',label:'Method A (usually the new one)',type:'numeric'},{id:'v2',label:'Method B (usually the accepted one)',type:'numeric'}]},
+  survival:{label:'Kaplan-Meier survival',fields:[{id:'time',label:'Time to the event or to last follow-up',type:'numeric'},{id:'event',label:'Event column (1 = event happened, 0 = censored)',type:'numeric'},{id:'grp',label:'Groups to compare (optional)',type:'categorical',optional:true}]},
   pearson:{label:'Pearson correlation',fields:[{id:'v1',label:'Variable 1',type:'numeric'},{id:'v2',label:'Variable 2',type:'numeric'}]},
   mcnemar:{label:'McNemar test (same people, a yes/no answer at two times)',fields:[{id:'v1',label:'First time (a column with exactly two different answers)',type:'binary'},{id:'v2',label:'Second time (same two answers)',type:'binary'}],extra:[{id:'pos',label:'Which answer counts as yes (optional)',placeholder:'e.g. Yes. Empty: 1, yes, true or present, else the later answer in the alphabet'}]},
   cochran:{label:"Cochran's Q (same people, a yes/no answer at three or more times)",fields:[{id:'items',label:'One column per time or condition (tick each; every row is one person)',type:'binary',multi:true,unchecked:true}],extra:[{id:'pos',label:'Which answer counts as yes (optional)',placeholder:'e.g. Yes. Empty: 1, yes, true or present, else the later answer in the alphabet'}]},
@@ -24944,6 +24948,10 @@ function statsFieldsRender(){
           return cols.map(c=>'<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="sfm_'+f.id+'" value="'+c.index+'"'+(one.indexOf(c.index)>=0?' checked':'')+'> '+escHTML(c.name)+'</label>').join('')+'</div>'+
            (G.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+G.map((g,i)=>'<button type="button" class="btn btn-ghost btn-sm" onclick="statsTickGroup('+i+')">'+(studyHi()?'सिर्फ़ '+escHTML(g.p)+' के items ('+g.idx.length+')':'Tick only the '+escHTML(g.p)+' items ('+g.idx.length+')')+'</button>').join('')+'</div>':'<p class="desc" style="margin:4px 0 0">'+(studyHi()?'एक ही scale के items टिक करें। Age, gender या total score न टिकें।':'Tick the items of one scale only. Leave out age, gender and total scores.')+'</p>')+'</div>'})():
         cols.map(c=>'<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" class="sfm_'+f.id+'" value="'+c.index+'"'+(f.unchecked?'':' checked')+'> '+escHTML(c.name)+'</label>').join('')+'</div></div>');
+      return;
+    }
+    if(f.optional){
+      html+='<div class="fld"><label>'+escHTML(f.label)+'</label><select id="sf_'+f.id+'"><option value="">No groups</option>'+cols.map(c=>'<option value="'+c.index+'">'+escHTML(c.name)+'</option>').join('')+'</select></div>';
       return;
     }
     used[f.type]=used[f.type]||0;
@@ -25088,6 +25096,60 @@ function statsChartBlandAltman(B,aN,bN){
       line('',B.lo,'#dc2626',[6,4])]},
     options:{plugins:{title:{display:true,text:'Bland-Altman plot: '+aN+' and '+bN},legend:{position:'bottom',labels:{filter:i=>!!i.text}}},
       scales:{x:{type:'linear',title:{display:true,text:'Mean of the two methods'}},y:{title:{display:true,text:aN+' minus '+bN}}}}});
+}
+/* Kaplan and Meier (1958). Greenwood variance; 95% interval on the log(-log S) scale. */
+function stkKM(name,subs){
+  const times=subs.map(x=>x.t).sort((a,b)=>a-b),et=[...new Set(subs.filter(x=>x.e===1).map(x=>x.t))].sort((a,b)=>a-b);
+  let S=1,gw=0;const steps=[];
+  et.forEach(t=>{
+    const n=subs.filter(x=>x.t>=t).length,dd=subs.filter(x=>x.t===t&&x.e===1).length;
+    S*=1-dd/n;if(S<1e-12)S=0;
+    let lo=null,hi=null;
+    if(S>0){gw+=dd/(n*(n-dd));const se=Math.sqrt(gw)/Math.abs(Math.log(S));lo=Math.pow(S,Math.exp(1.959963984540054*se));hi=Math.pow(S,Math.exp(-1.959963984540054*se))}
+    steps.push({t,S,lo,hi,n,d:dd});
+  });
+  const first=k=>{const x=steps.find(p=>p[k]!==null&&p[k]<=0.5+1e-9);return x?x.t:null};
+  const censored=subs.filter(x=>x.e===0).map(x=>{let v=1;steps.forEach(p=>{if(p.t<=x.t)v=p.S});return{x:x.t,y:v}});
+  return{name,n:subs.length,events:subs.filter(x=>x.e===1).length,times,steps,censored,median:first('S'),medianCI:[first('lo'),first('hi')],last:times[times.length-1]};
+}
+/* Mantel (1966): observed minus expected events at every event time, with the hypergeometric variance. */
+function stkLogRank(curves,subs){
+  const k=curves.length,obs=new Array(k).fill(0),exp=new Array(k).fill(0),V=[];
+  for(let i=0;i<k;i++)V.push(new Array(k).fill(0));
+  [...new Set(subs.filter(x=>x.e===1).map(x=>x.t))].forEach(t=>{
+    const nj=curves.map(c=>c.times.filter(x=>x>=t).length),n=nj.reduce((a,b)=>a+b,0);
+    const dj=curves.map(c=>subs.filter(x=>x.g===c.name&&x.t===t&&x.e===1).length),dd=dj.reduce((a,b)=>a+b,0);
+    for(let i=0;i<k;i++){
+      obs[i]+=dj[i];exp[i]+=dd*nj[i]/n;
+      if(n>1)for(let j=0;j<k;j++)V[i][j]+=dd*(n-dd)/(n-1)*(nj[i]/n)*((i===j?1:0)-nj[j]/n);
+    }
+  });
+  const m=k-1,A=[];for(let i=0;i<m;i++)A.push(V[i].slice(0,m).concat(obs[i]-exp[i]));
+  for(let c=0;c<m;c++){
+    let p=c;for(let r=c+1;r<m;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    if(Math.abs(A[p][c])<1e-10)return null;
+    [A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<m;r++)if(r!==c){const q=A[r][c]/A[c][c];for(let j=c;j<=m;j++)A[r][j]-=q*A[c][j]}
+  }
+  let chi=0;for(let i=0;i<m;i++)chi+=(obs[i]-exp[i])*A[i][m]/A[i][i];
+  return{chi,df:m,p:pFromChi(chi,m),exp};
+}
+function statsChartSurvival(curves,tName){
+  if(!statsChartAvailable())return statsChartNoLib();
+  const box=document.getElementById('statsChartBox');
+  box.innerHTML='<canvas id="statsChartCanvas" height="240"></canvas>';
+  const pal=['#2E5B8A','#d97706','#15803d','#b91c1c','#7c3aed','#0e7490'],dash=[[],[7,4],[2,3],[10,3,2,3],[4,4],[1,2]];
+  const sets=[];
+  curves.forEach((c,i)=>{
+    const pts=[{x:0,y:1}];let prev=1;
+    c.steps.forEach(p=>{pts.push({x:p.t,y:prev},{x:p.t,y:p.S});prev=p.S});
+    pts.push({x:c.last,y:prev});
+    sets.push({type:'line',label:c.name,data:pts,borderColor:pal[i],backgroundColor:pal[i],borderWidth:2,borderDash:dash[i],pointRadius:0,fill:false,tension:0});
+    if(c.censored.length)sets.push({type:'scatter',label:'',data:c.censored,borderColor:pal[i],pointStyle:'cross',pointRadius:5});
+  });
+  _statsChartInstance=new Chart(document.getElementById('statsChartCanvas').getContext('2d'),{type:'scatter',data:{datasets:sets},
+    options:{plugins:{title:{display:true,text:'Kaplan-Meier curves (+ = censored)'},legend:{position:'bottom',labels:{filter:i=>!!i.text}}},
+      scales:{x:{type:'linear',min:0,title:{display:true,text:tName}},y:{min:0,max:1,title:{display:true,text:'Proportion without the event'}}}}});
 }
 function statsChartHistogram(values,title){
   if(!statsChartAvailable())return statsChartNoLib();
@@ -25675,6 +25737,7 @@ const TG_EXTRA={
   anova1:{assume:`Each person appears in one group only and the scores are independent. Welch's version tolerates different spreads.`,watch:`Tiny groups with skew or extreme values (use Kruskal-Wallis), or the same people in every group (repeated-measures design).`},
   kruskal:{assume:`Each person appears in one group only. The test works on ranks.`,watch:`The same people in every group.`},
   blandalt:{assume:`Both methods measured the same people, in the same units, once each, and the differences are roughly normal with similar spread across the range.`,watch:`Two scales with different score ranges, repeated readings from one person entered as separate rows, or a gap that widens as the values rise.`},
+  survival:{assume:`Everyone's clock starts at a comparable point, the event is defined the same way in all groups, and leaving follow-up early is unrelated to the chance of the event.`,watch:`People lost because they were getting worse, very few events, or curves that cross.`},
   pearson:{assume:`Both variables are numbers and the link looks like a straight line on a scatterplot. A few extreme points can create or hide a correlation.`,watch:`A curved pattern or clear outliers (look at the plot, and consider Spearman).`},
   spearman:{assume:`The link rises or falls steadily, though not necessarily in a straight line. Ties are handled.`,watch:`A pattern that rises and then falls, which no rank correlation can describe.`},
   regression:{assume:`The link is roughly a straight line, the scatter around the line is similar all along it, and each person appears once.`,watch:`A curved pattern, a fan-shaped scatter, or one point pulling the whole line.`},
@@ -26150,6 +26213,51 @@ function statsRunNow(){
       const apa='Agreement between '+aN+' and '+bN+' was examined with the Bland-Altman method (N = '+B.n+'). The mean difference ('+aN+' minus '+bN+') was '+f(B.bias)+' (SD = '+f(B.sd)+'), 95% CI '+ci(B.biasCI)+'. The 95% limits of agreement ran from '+f(B.lo)+', 95% CI '+ci(B.loCI)+', to '+f(B.hi)+', 95% CI '+ci(B.hiCI)+'.';
       statsResultsShow(html,apa);
       statsChartBlandAltman(B,aN,bN);
+
+    }else if(key==='survival'){
+      const tI=parseInt(gv('time'),10),eI=parseInt(gv('event'),10),gI=gv('grp')===''?-1:parseInt(gv('grp'),10);
+      if(!d.cols[tI]||!d.cols[eI]){showToast('Choose a time column and an event column coded 1 and 0');return}
+      if(tI===eI||tI===gI||eI===gI){showToast('Time, event and group must be three different columns');return}
+      const empty=v=>v===undefined||String(v).trim()==='';
+      const subs=[];let em=0,bad=0,badE=0;
+      d.rows.forEach(r=>{
+        if(empty(r[tI])||empty(r[eI])||(gI>=0&&empty(r[gI]))){em++;return}
+        const t=statsNum(r[tI]),e=statsNum(r[eI]);
+        if(e!==0&&e!==1){badE++;return}
+        if(!isFinite(t)||t<0){bad++;return}
+        subs.push({t,e,g:gI>=0?String(r[gI]):'All'});
+      });
+      window._statsEmpty=em;window._statsSkipped=bad;
+      if(badE){showToast('The event column must hold only 1 (event happened) and 0 (censored). '+badE+' row(s) hold something else.');return}
+      if(subs.length<2){showToast('Need at least 2 rows with a time of 0 or more');return}
+      const names=[...new Set(subs.map(x=>x.g))];
+      if(names.length>6){showToast('Too many groups ('+names.length+'). Compare 6 or fewer.');return}
+      if(gI>=0&&names.length<2){showToast('The group column has only one group');return}
+      const events=subs.filter(x=>x.e===1).length;
+      if(!events){showToast('No row has an event (1), so there is no survival curve to estimate');return}
+      const curves=names.map(g=>stkKM(g,subs.filter(x=>x.g===g)));
+      const f=x=>x===null?'not reached':String(+x.toFixed(2)),ci=c=>'['+f(c[0])+', '+f(c[1])+']';
+      const tName=d.cols[tI].name,maxT=Math.max(...subs.map(x=>x.t)),ticks=[0,.25,.5,.75,1].map(k=>+(maxT*k).toPrecision(3));
+      let html='<table class="stats-table"><tr><th>Group</th><th>N</th><th>Events</th><th>Censored</th><th>Median time</th><th>95% CI</th></tr>'+
+        curves.map(c=>'<tr><td>'+escHTML(c.name)+'</td><td>'+c.n+'</td><td>'+c.events+'</td><td>'+(c.n-c.events)+'</td><td>'+f(c.median)+'</td><td>'+ci(c.medianCI)+'</td></tr>').join('')+'</table>'+
+        '<p class="desc"><b>Number still being followed</b> (at risk)</p><table class="stats-table"><tr><th>Group</th>'+ticks.map(t=>'<th>'+t+'</th>').join('')+'</tr>'+
+        curves.map(c=>'<tr><td>'+escHTML(c.name)+'</td>'+ticks.map(t=>'<td>'+c.times.filter(x=>x>=t-1e-9).length+'</td>').join('')+'</tr>').join('')+'</table>';
+      const meds=curves.map(c=>(gI>=0?c.name+': ':'')+f(c.median)+', 95% CI '+ci(c.medianCI)).join('; ');
+      let apa='Survival was estimated with the Kaplan-Meier method (N = '+subs.length+', events = '+events+', censored = '+(subs.length-events)+'). Median time to the event in units of '+tName+' was '+meds+'.';
+      if(curves.length>1){
+        const L=stkLogRank(curves,subs);
+        if(L){
+          html+='<p class="desc">Log-rank χ²('+L.df+') = '+L.chi.toFixed(2)+', '+fmtP(L.p)+'. Expected events: '+curves.map((c,i)=>escHTML(c.name)+' '+L.exp[i].toFixed(1)+' (observed '+c.events+')').join(', ')+'.</p>';
+          apa+=' The log-rank test '+(sig(L.p)?'showed':'did not show')+' a difference between the survival curves, χ²('+L.df+') = '+L.chi.toFixed(2)+', '+fmtP(L.p)+'.';
+          if(Math.min(...L.exp)<5)html+='<p class="desc"><b>Few expected events</b> in at least one group, so the chi-square p-value is a rough one. Say so.</p>';
+          html+='<p class="desc">The log-rank test can miss a difference when curves cross, so look at the plot. It gives no size of effect: a hazard ratio needs Cox regression, which this Lab does not do yet.</p>';
+        }else html+='<p class="desc">The log-rank test cannot be calculated for these data.</p>';
+      }
+      html+='<p class="desc">Censored means the follow-up ended before the event was seen. The method assumes that people censored had the same outlook as those who stayed. "Not reached" means the estimate never fell to that level.</p>'+
+        (studyHi()?'<p class="desc">सरल शब्दों में: curve बताती है कि हर समय तक कितने लोगों में घटना नहीं हुई थी। Median वह समय है जब यह हिस्सा आधा या उससे कम रह जाता है। जिनकी घटना देखे बिना follow-up खत्म हो गया, वे censored हैं।</p>':'')+
+        '<p class="desc">Methods: Kaplan, E. L., &amp; Meier, P. (1958). Nonparametric estimation from incomplete observations. <i>Journal of the American Statistical Association, 53</i>(282), 457–481.'+(curves.length>1?' Mantel, N. (1966). Evaluation of survival data and two new rank order statistics arising in its consideration. <i>Cancer Chemotherapy Reports, 50</i>(3), 163–170.':'')+'</p>';
+      statsResultsShow(html,apa);
+      statsChartSurvival(curves,tName);
 
     }else if(key==='pearson'){
       const i1=parseInt(gv('v1'),10),i2=parseInt(gv('v2'),10),n1name=d.cols[i1].name,n2name=d.cols[i2].name;
