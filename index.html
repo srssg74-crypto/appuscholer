@@ -16398,6 +16398,18 @@ const ARG_INTERP=/\b(?:interpretivis[mt]|interpretive\s+(?:paradigm|approach|sta
 const ARG_OBJ=/\b(?:objectively|objective\s+(?:analysis|manner|way|interpretation|view)|(?:analysis|interpretation|coding)\s+was\s+objective|unbiased|free\s+(?:of|from)\s+(?:researcher\s+)?bias|(?:eliminat|remov)\w*\s+(?:the\s+)?(?:researcher'?s?\s+)?bias)|वस्तुनिष्ठ|निष्पक्ष/i;
 /* A sentence about another study: it opens with an author and year, or names that study, alongside a citation. */
 const ARG_OTHERS=/^\s*[A-Z][\w'’-]+(?:\s+(?:and|&)\s+[A-Z][\w'’-]+|\s+et\s+al\.?)?\s*\(\s*(?:19|20)\d\d|\b(?:in\s+(?:that|their|these|those)\s+stud(?:y|ies)|(?:previous|earlier|prior|other|past)\s+(?:stud(?:y|ies)|research|work)|they\s+(?:reported|found|used))\b/i;
+/* Version 200: three more qualitative checks. A23 (a method named where the design should be) follows Ayton, ch. 1,
+   pp. 6-9: interviews are a method, not a design. A24 and A25 are our own checks: grounded theory with no word on
+   theoretical sampling, and framework analysis with no word on its matrix. */
+ARG_MSG.A23=['A method named as the design','Design की जगह method का नाम','Interviews and focus groups are ways of collecting data, not a study design (Ayton et al., 2023, ch. 1). Name the design too, for example qualitative descriptive, phenomenology, grounded theory, case study or ethnography, and say why it fits your question.','Interview और focus group data जुटाने के तरीक़े हैं, study design नहीं (Ayton et al., 2023, ch. 1)। Design का नाम भी लिखिए, जैसे qualitative descriptive, phenomenology, grounded theory, case study या ethnography, और यह भी कि वह आपके सवाल पर क्यों ठीक बैठता है।','L'];
+ARG_MSG.A24=['Grounded theory without theoretical sampling','Theoretical sampling के बिना grounded theory','You name grounded theory, but nothing says how later participants were chosen from what the early analysis showed (theoretical sampling) or how you compared new data with earlier codes. If you used only some of its steps, say which ones.','आप grounded theory का नाम लेते हैं, पर कहीं नहीं लिखा कि शुरुआती analysis से जो दिखा उसके आधार पर आगे के participants कैसे चुने (theoretical sampling), या नए data की तुलना पहले के codes से कैसे की। अगर इसके कुछ ही चरण अपनाए, तो लिखिए कौन से।','L'];
+ARG_MSG.A25=['Framework analysis without its matrix','Matrix के बिना framework analysis','You name framework analysis, but nothing describes the matrix of cases and themes it works with. Say how you built it, and how it changed as you went on.','आप framework analysis का नाम लेते हैं, पर cases और themes वाले matrix का कहीं ज़िक्र नहीं है, जिस पर यह तरीक़ा चलता है। लिखिए कि आपने उसे कैसे बनाया, और आगे बढ़ते हुए वह कैसे बदला।','L'];
+const ARG_METHDES=/\b(?:this|the\s+present|the\s+current|our)\s+(?:study|research)\s+(?:is|was)\s+an?\s+(?:in-?depth\s+|semi-?structured\s+|qualitative\s+)?(?:interview|focus\s+group)\s+study\b|\b(?:the\s+)?(?:study\s+|research\s+)?design\s+(?:is|was)\s+(?:an?\s+)?(?:in-?depth\s+|semi-?structured\s+)?(?:interviews?|focus\s+groups?)\b|\ban?\s+(?:interview|focus\s+group)\s+(?:study\s+)?design\b/i;
+const ARG_DESIGNW=/\b(?:qualitative\s+descriptive|descriptive\s+qualitative|phenomenolog\w*|grounded\s+theory|ethnograph\w*|case\s+study|action\s+research|narrative\s+(?:inquiry|research)|interpretative\s+phenomenological|IPA|exploratory\s+qualitative|generic\s+qualitative|qualitative\s+(?:exploratory|design))\b/i;
+const ARG_GTUSE=/\b(?:used|using|followed|following|employed|adopted|chose|through)\s+(?:a\s+|the\s+)?(?:constructivist\s+|classic\s+|glaserian\s+|straussian\s+)?grounded\s+theory|\bgrounded\s+theory\s+(?:approach|design|method(?:ology)?|study)\b/i;
+const ARG_GTSAMP=/\btheoretical\s+sampling\b|\bconstant\s+compar\w*/i;
+const ARG_FAUSE=/\b(?:used|using|followed|following|employed|adopted|through|with)\s+(?:the\s+)?framework\s+(?:analysis|method|approach)|\bframework\s+analysis\s+(?:was|approach|method)\b|\banaly[sz]ed\s+(?:using|with|by)\s+framework\s+analysis\b/i;
+const ARG_FAMAT=/\bmatri(?:x|ces)\b|\bchart(?:ing|ed)\b|\bframework\s+(?:was|were)\s+(?:revised|refined|applied|indexed)|\bindex(?:ing|ed)\b/i;
 function argQual(B,add,o){const ty=((o&&o.design)||{}).type||'';
   if(ty&&!['qualitative','mixed'].includes(ty))return;
   const own=[];let heads='';B.forEach(b=>{if(b.h){heads+=' '+b.t;return}const S=argSents(b.t);S.forEach((s,i)=>{if(ARG_CITE.test(s)&&ARG_OTHERS.test(s))return;if(ARG_OTHERS.test(s)&&/^\s*[A-Z][\w'’-]+[^.]{0,40}\(\s*(?:19|20)\d\d/.test(s))return;own.push({s:s,el:b.el,next:S[i+1]||''})})});
@@ -16409,7 +16421,11 @@ function argQual(B,add,o){const ty=((o&&o.design)||{}).type||'';
   if(rta){if(x=first(sat))add('A19',x.el,x.s)}
   else if(!own.some(y=>ARG_SAT.test(y.s)&&!ARG_SATNOT.test(y.s)&&ARG_SATHOW.test(y.s))&&(x=first(y=>sat(y)&&!ARG_SATHOW.test(y.next))))add('A20',x.el,x.s);
   if(!ARG_TAKIND.test(ownTxt+' '+B.map(b=>b.t).join(' '))&&(x=first(y=>ARG_TA.test(y.s))))add('A21',x.el,x.s);
-  if(ARG_INTERP.test(ownTxt)&&(x=first(y=>ARG_OBJ.test(y.s))))add('A22',x.el,x.s)}
+  if(ARG_INTERP.test(ownTxt)&&(x=first(y=>ARG_OBJ.test(y.s))))add('A22',x.el,x.s);
+  const allTxt=B.map(b=>b.t).join(' ');
+  if(!ARG_DESIGNW.test(allTxt)&&(x=first(y=>ARG_METHDES.test(y.s))))add('A23',x.el,x.s);
+  if(!ARG_GTSAMP.test(allTxt)&&(x=first(y=>ARG_GTUSE.test(y.s))))add('A24',x.el,x.s);
+  if(!ARG_FAMAT.test(allTxt)&&(x=first(y=>ARG_FAUSE.test(y.s))))add('A25',x.el,x.s)}
 function argBlocks(root){root=root||editor;const out=[];let stop=false;
   root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote').forEach(el=>{if(stop)return;if(el.closest('.draft-ph')&&!el.textContent.trim())return;
     /* Version 195: a list pasted from Word wraps each item in <p>; the item is read as one block (it was dropped before). */
@@ -22423,8 +22439,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=199;
-const APP_BUILD='2026.12.26c';
+const APP_VERSION=200;
+const APP_BUILD='2026.12.26d';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
