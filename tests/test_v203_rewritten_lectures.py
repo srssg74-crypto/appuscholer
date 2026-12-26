@@ -11,7 +11,7 @@ FAIL = []
 def ok(c, m):
     print(('PASS ' if c else 'FAIL ') + m)
     if not c: FAIL.append(m)
-REWRITTEN = ['effect-size-and-confidence-intervals', 'power-and-sample-size']
+REWRITTEN = ['effect-size-and-confidence-intervals', 'power-and-sample-size', 'choosing-the-right-test', 'parametric-versus-rank-tests', 'multiple-comparisons-in-practice']
 FAKE = r"""
 window.Audio=function(src){const a={src,dataset:{},currentTime:0,duration:4,playbackRate:1,paused:true,readyState:1,
   play(){if(!a.src)return Promise.resolve();a.paused=false;setTimeout(()=>{a.currentTime=4;a.ontimeupdate&&a.ontimeupdate();a.onended&&a.onended()},150);return Promise.resolve()},
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     st = pg.evaluate("""()=>{const k='lib_power-and-sample-size';LS.set('appu_quiz4','{}');apQuizPut(k,[1,0]);const a=apQuizSel(k);
       const all=JSON.parse(LS.get('appu_quiz4'));all[k].s='old';LS.set('appu_quiz4',JSON.stringify(all));return [a,apQuizSel(k)]}""")
     ok(st[0] == [1, 0] and st[1] == [], 'saved picks come back, and are dropped once the quiz is rewritten: %s' % st)
-    vs = pg.evaluate("""()=>Object.keys(AP_REC).filter(k=>/effect-size|power-and/.test(k)).map(k=>AP_REC[k])""")
+    vs = pg.evaluate("""()=>Object.keys(AP_REC).filter(k=>/effect-size|power-and|choosing-the|parametric-v|multiple-comp/.test(k)).map(k=>AP_REC[k])""")
     ok(all(v.endswith('-r2') for v in vs), 'rewritten lectures play from new folders, never old cached files: %s' % vs)
     real = [e for e in errs if 'favicon' not in str(e) and 'Failed to load resource' not in str(e)]
     ok(not real, 'no page errors: %s' % real[:3])
