@@ -16458,7 +16458,7 @@ const ARG_INTERP=/\b(?:interpretivis[mt]|interpretive\s+(?:paradigm|approach|sta
 const ARG_OBJ=/\b(?:objectively|objective\s+(?:analysis|manner|way|interpretation|view)|(?:analysis|interpretation|coding)\s+was\s+objective|unbiased|free\s+(?:of|from)\s+(?:researcher\s+)?bias|(?:eliminat|remov)\w*\s+(?:the\s+)?(?:researcher'?s?\s+)?bias)|वस्तुनिष्ठ|निष्पक्ष/i;
 /* A sentence about another study: it opens with an author and year, or names that study, alongside a citation. */
 const ARG_OTHERS=/^\s*[A-Z][\w'’-]+(?:\s+(?:and|&)\s+[A-Z][\w'’-]+|\s+et\s+al\.?)?\s*\(\s*(?:19|20)\d\d|\b(?:in\s+(?:that|their|these|those)\s+stud(?:y|ies)|(?:previous|earlier|prior|other|past)\s+(?:stud(?:y|ies)|research|work)|they\s+(?:reported|found|used))\b/i;
-/* Version 200: three more qualitative checks. A23 (a method named where the design should be) follows Ayton, ch. 1,
+/* Version 201: three more qualitative checks. A23 (a method named where the design should be) follows Ayton, ch. 1,
    interviews are a method, not a design. A24 follows ch. 25 (grounded theory uses theoretical sampling and constant
    comparison) and A25 ch. 22 (framework analysis works through summary matrices). Only sentences about the student's
    own study count: a cited sentence needs "this study", "we" or "our"; future, general and contrast sentences are skipped. */
@@ -22502,8 +22502,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=200;
-const APP_BUILD='2026.12.26d';
+const APP_VERSION=201;
+const APP_BUILD='2026.12.26e';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
