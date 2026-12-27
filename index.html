@@ -22722,7 +22722,7 @@ function pgRender(){
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
 const APP_VERSION=214;
-const APP_BUILD='2026.12.27b';
+const APP_BUILD='2026.12.27c';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -29027,7 +29027,7 @@ function lmPrintChoice(){const why=String(lmGet().why||'').trim(),title=lmL('How
 /* Asks OpenAlex, by DOI, for counts, reference lists, countries and abstracts; then for the works that two or
    more of the student's papers cite and the student has not saved. */
 function lmWork(w){const cc=[];(w.authorships||[]).forEach(a=>[].concat(a.countries||[],(a.institutions||[]).map(i=>i.country_code)).forEach(c=>{if(/^[A-Z]{2}$/.test(c||'')&&cc.indexOf(c)<0)cc.push(c)}));
-  let abs='';try{abs=String(rsReconstructAbstract(w.abstract_inverted_index)||'').slice(0,3000)}catch(e){}
+  let abs='';try{abs=String(AppuGate.inbound(rsReconstructAbstract(w.abstract_inverted_index),{src:'search',file:'map'})||'').slice(0,3000)}catch(e){}
   return{id:lmShort(w.id),y:w.publication_year||0,c:w.cited_by_count||0,cc:cc.slice(0,6),abs:abs,refs:(w.referenced_works||[]).map(lmShort)}}
 async function lmFetch(){if(LM_BUSY)return;const dois=lmDois().split('|').filter(Boolean);
   if(!dois.length){LM.msg=lmL('None of your papers has a DOI, so there is nothing to look up.','आपके किसी paper में DOI नहीं है, इसलिए कुछ खोजा नहीं जा सकता।');lmDraw();return}
