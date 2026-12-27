@@ -2505,6 +2505,7 @@ body.ph-home #stageBar{display:none!important}
       <details style="margin-top:10px">
         <summary style="cursor:pointer;font-weight:700;color:var(--head-title);font-size:13.5px" data-i18n="research_connected_summary">🔗 Connected papers</summary>
         <p class="desc" style="margin-top:8px" data-i18n="research_connected_desc">Pick one OpenAlex paper above and see what it cites and what has cited it — a quick way to trace a research thread.</p>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-bottom:8px" onclick="lmOpen()" data-i18n="research_map_btn">🗺 Map of my papers</button>
         <div id="rsConnected"></div>
       </details>
     </div></section>
@@ -3768,6 +3769,7 @@ const I18N={
     research_man_source_label:'Journal / source', research_man_doi_label:'DOI or URL',
     research_man_add_btn:'Add to citation library',
     research_connected_summary:'🔗 Connected papers',
+    research_map_btn:'🗺 Map of my papers',
     research_connected_desc:'Pick one OpenAlex paper above and see what it cites and what has cited it — a quick way to trace a research thread.',
     chat_panel_desc:'Your purple study buddy — ask anything about your writing. Each reply has an "Insert into document" button.',
     chat_input_placeholder:'Ask… e.g. Give me 3 title ideas', chat_send_btn:'Send ➤',
@@ -4013,6 +4015,7 @@ const I18N={
     research_man_source_label:'जर्नल / स्रोत', research_man_doi_label:'DOI या URL',
     research_man_add_btn:'उद्धरण लाइब्रेरी में जोड़ें',
     research_connected_summary:'🔗 जुड़े हुए शोध-पत्र',
+    research_map_btn:'🗺 मेरे papers का नक्शा',
     research_connected_desc:'ऊपर से एक OpenAlex शोध-पत्र चुनें और देखें कि वह किसे उद्धृत करता है और उसे किसने उद्धृत किया है — शोध की कड़ी पता लगाने का एक त्वरित तरीका।',
     chat_panel_desc:'आपका बैंगनी अध्ययन-साथी — अपने लेखन के बारे में कुछ भी पूछें। हर जवाब में "दस्तावेज़ में डालें" बटन होता है।',
     chat_input_placeholder:'पूछें… उदाहरण: मुझे 3 शीर्षक सुझाव दें', chat_send_btn:'भेजें ➤',
@@ -22718,8 +22721,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=212;
-const APP_BUILD='2026.12.26n';
+const APP_VERSION=214;
+const APP_BUILD='2026.12.27c';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -28906,6 +28909,235 @@ function mpCcHTML(){const c=MP_CC,stale=c&&c.key&&c.key!==mpCcKey();
     if(stale)h+='<p class="desc">'+mpL('Your list has changed since this check.','इस जाँच के बाद आपकी list बदली है।')+'</p>'}
   return h+'<button type="button" class="btn btn-ghost btn-sm" onclick="mpCoCited()">'+(c&&c.list?mpL('Check again','फिर जाँचें'):mpL('Find them','ढूँढें'))+'</button></details>'}
 (function(){const _w=mpWatchHTML;mpWatchHTML=function(){return mpCcHTML()+_w.apply(this,arguments)}})();
+
+/* ============ Version 214: literature map of the student's own library ============
+   One map, switched: arranged by year, citations, closeness to the topic or country; coloured by one thing;
+   narrowed by filters. Only DOIs and OpenAlex IDs leave the device. Closeness is plain word matching, so it
+   works without AI and the card shows which words matched.
+   Plan: claude/appuscholar-literature-map-combined-plan-2026-12-27.md. */
+let LM=null,LM_BUSY=false,LM_BACK=null;
+const lmL=(en,hi)=>studyHi()?hi:en;
+function lmGet(){try{const o=JSON.parse(LS.get(pkey('appu_litmap'))||'{}')||{};o.works=o.works||{};o.missing=o.missing||[];return o}catch(e){return{works:{},missing:[]}}}
+function lmPut(o){LS.set(pkey('appu_litmap'),JSON.stringify(o))}
+function lmDoi(d){const x=retrNormDoi(d.doi||'');return retrValidDoi(x)?x:''}
+function lmDois(){return citGetLib().filter(d=>d&&d.cid&&mpInList(d)).map(lmDoi).filter(Boolean).sort().join('|')}
+function lmShort(id){return String(id||'').split('/').pop()}
+function lmTopicText(){const o=studyGet();return String((wGet(o).A3||{}).q||(o.idea||{}).topic||'').trim()}
+function lmKeyText(){const s=lmGet();return typeof s.keys==='string'?s.keys:rsQParts(lmTopicText()).map(x=>x.w).join(', ')}
+function lmKeys(){const seen=new Set();return lmKeyText().split(/[,;\n]+|\s+/).map(w=>w.trim()).filter(Boolean)
+  .map(w=>({w:w,st:rsStem(w)})).filter(k=>k.st&&!seen.has(k.st)&&seen.add(k.st)).slice(0,12)}
+function lmMatch(p,keys){const t=new Set((p.title+' '+(p.abs||'')).split(/[^A-Za-z0-9\u0900-\u097f]+/).map(rsStem));return keys.filter(k=>t.has(k.st)).map(k=>k.w)}
+function lmAuthor(a){const f=String(a||'').split(';')[0].trim();if(!f)return'';return citLastName(f)+(String(a).indexOf(';')>=0?' et al.':'')}
+
+/* Saved papers and suggested ones as one list, each with whatever is known about it. */
+function lmPapers(){const s=lmGet(),keys=lmKeys(),o=studyGet(),matrix=logRows(o,'matrix'),out=[];
+  const txt=v=>String(v||'').trim();
+  citGetLib().forEach(d=>{if(!d||!d.cid)return;const doi=lmDoi(d),w=(doi&&s.works[doi])||null,m=matrix.find(r=>r.cid===d.cid)||{},st=(d.scr&&d.scr.st)||'toread';
+    out.push({k:d.cid,saved:true,doi:doi,title:txt(d.title)||lmL('No title','Title नहीं'),author:lmAuthor(d.author),year:parseInt(d.year,10)||(w&&w.y)||0,venue:txt(d.source),
+      cites:w?w.c:null,id:w?w.id:'',links:w?w.links:[],cc:w?w.cc:[],abs:txt(d.abs)||(w?w.abs:''),status:st,read:!!d.mp_read,dir:d.dir||'',
+      design:txt(m.design),sample:txt(m.sample),measure:txt(m.measure),theme:txt(m.theme),stance:txt(m.stance),url:doiUrl(d)})});
+  const have=new Set(out.map(p=>p.doi).filter(Boolean)),haveT=new Set(out.map(p=>p.title.toLowerCase()));
+  s.missing.forEach(w=>{if((w.doi&&have.has(w.doi))||haveT.has(String(w.t).toLowerCase()))return;
+    out.push({k:'m:'+w.id,saved:false,doi:w.doi,title:w.t,author:(w.a[0]||'')+(w.a.length>1?' et al.':''),year:w.y||0,venue:w.v,cites:w.c,id:w.id,links:w.links||[],cc:w.cc||[],abs:w.abs||'',status:'missing',read:false,dir:'',design:'',sample:'',measure:'',theme:'',stance:'',url:w.doi?'https://doi.org/'+w.doi:'https://openalex.org/'+w.id,by:w.n})});
+  const ids={};out.forEach(p=>{if(p.id)ids[p.id]=p});
+  out.forEach(p=>{p.hit=lmMatch(p,keys);p.citesHere=(p.links||[]).filter(i=>ids[i]&&ids[i]!==p).map(i=>ids[i].k)});
+  out.forEach(p=>{p.citedHere=out.filter(q=>q.citesHere.indexOf(p.k)>=0).map(q=>q.k)});
+  return out}
+
+function lmShown(all){const f=LM.f,has=(v,q)=>!q||String(v).toLowerCase().indexOf(q.toLowerCase().trim())>=0;
+  return all.filter(p=>{
+    if(!p.saved){if(!LM.missing||f.status!=='keep'&&f.status!=='all')return false}
+    else if(f.status==='keep'){if(p.status==='excluded')return false}
+    else if(f.status!=='all'&&p.status!==f.status)return false;
+    if(f.from&&!(p.year>=+f.from))return false;if(f.to&&!(p.year&&p.year<=+f.to))return false;
+    if(f.min&&!(p.cites!=null&&p.cites>=+f.min))return false;
+    if(f.design&&p.design.toLowerCase()!==f.design)return false;
+    if(f.theme&&p.theme.toLowerCase()!==f.theme)return false;
+    return has(p.sample,f.sample)&&has(p.measure,f.measure)&&has(p.title+' '+p.author+' '+p.abs,f.q)})}
+
+/* Colour is never the only sign: each group also has a letter or mark inside its dot, and the card says it in words. */
+function lmStyle(p){const c=(cls,mark,text)=>({cls:cls,mark:mark,text:text});
+  if(!p.saved)return c('miss','',lmL('Not saved yet','अभी save नहीं'));
+  if(LM.colour==='dir')return p.dir==='more'?c('c1','↑',lmL('More','ज़्यादा')):p.dir==='less'?c('c2','↓',lmL('Less','कम')):p.dir==='none'?c('c3','=',lmL('No difference','कोई फ़र्क़ नहीं')):c('c0','',lmL('Direction not marked','दिशा नहीं भरी'));
+  if(LM.colour==='stance')return p.stance==='Supports'?c('c1','S',lmL('Supports','समर्थन')):p.stance==='Contrasts'?c('c2','C',lmL('Contrasts','विरोध')):p.stance==='Mixed'?c('c3','M',lmL('Mixed','मिला-जुला')):p.stance==='Background'?c('c4','B',lmL('Background','पृष्ठभूमि')):c('c0','',lmL('Not marked in the matrix','Matrix में नहीं भरा'));
+  if(LM.colour==='read')return p.read?c('c1','✓',lmL('Read','पढ़ लिया')):c('c0','',lmL('Not marked read','पढ़ा हुआ नहीं'));
+  return c('saved','',lmL('In my papers','मेरे papers में'))}
+function lmAria(p){return (p.author?p.author+', ':'')+(p.year||lmL('no year','साल नहीं'))+'. '+p.title+'. '+(p.cites==null?lmL('Citations not fetched','Citations नहीं लाए गए'):p.cites+' '+lmL('citations','citations'))+'. '+lmStyle(p).text}
+function lmDotHTML(p){const s=lmStyle(p);return'<button type="button" class="lm-dot lm-'+s.cls+(LM.sel===p.k?' on':'')+'" data-lm="pick" data-k="'+escAttr(p.k)+'" aria-label="'+escAttr(lmAria(p))+'" title="'+escAttr(lmAria(p))+'">'+s.mark+'</button>'}
+
+/* The two plotted views: year against citations, and closeness against citations. */
+function lmPlotHTML(list){const close=LM.view==='close',keys=lmKeys();
+  if(close&&!keys.length)return'<p class="desc">'+lmL('Type a few topic words above to arrange by closeness.','Closeness के हिसाब से सजाने के लिए ऊपर topic के कुछ शब्द लिखें।')+'</p>';
+  const xOf=p=>close?p.hit.length:p.year,plot=list.filter(p=>p.cites!=null&&(close||p.year)),rest=list.filter(p=>plot.indexOf(p)<0);
+  let h='';
+  if(plot.length){const W=Math.max(300,Math.min(860,(document.getElementById('lmBody')||{}).clientWidth||340)),H=Math.round(Math.max(300,Math.min(460,W*.75))),L=44,R=14,T=12,B=40;
+    let x0=close?0:Math.min.apply(null,plot.map(xOf)),x1=close?keys.length:Math.max.apply(null,plot.map(xOf));if(x1===x0){x0-=1;x1+=1}
+    const top=Math.max(10,Math.max.apply(null,plot.map(p=>p.cites))),ly=c=>Math.log10(c+1),
+      px=v=>L+10+(v-x0)/(x1-x0)*(W-L-R-20),py=c=>H-B-8-ly(c)/ly(top)*(H-B-T-18);
+    const at={},placed=[];
+    plot.slice().sort((a,b)=>b.cites-a.cites).forEach(p=>{let x=px(xOf(p)),y=py(p.cites);
+      for(let i=1;i<60&&placed.some(q=>Math.abs(q[0]-x)<17&&Math.abs(q[1]-y)<17);i++){x=px(xOf(p))+(i%2?1:-1)*Math.ceil(i/2)*9;x=Math.max(L+9,Math.min(W-R-9,x));if(i%14===0)y-=17}
+      placed.push([x,y]);at[p.k]=[x,y]});
+    let g='';
+    const ticks=[0,1,3,10,30,100,300,1000,3000,10000,30000,100000].filter(v=>v<=top);
+    ticks.forEach(v=>{g+='<line class="lm-grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+py(v)+'" y2="'+py(v)+'"/><text x="'+(L-6)+'" y="'+(py(v)+4)+'" text-anchor="end">'+v+'</text>'});
+    const step=close?1:Math.max(1,Math.ceil((x1-x0)/(W<500?5:10)));
+    for(let v=x0;v<=x1;v+=step)g+='<text x="'+px(v)+'" y="'+(H-B+16)+'" text-anchor="middle">'+v+'</text>';
+    g+='<text x="'+((L+W-R)/2)+'" y="'+(H-6)+'" text-anchor="middle">'+(close?lmL('Topic words found in title or abstract','Title या abstract में मिले topic शब्द'):lmL('Year','साल'))+'</text>'+
+      '<text transform="translate(11 '+((H-B)/2)+') rotate(-90)" text-anchor="middle">'+lmL('Citations (log scale)','Citations (log scale)')+'</text>';
+    const sel=LM.sel;
+    plot.forEach(p=>p.citesHere.forEach(k=>{if(!at[k]||!(LM.links||sel===p.k||sel===k))return;const a=at[p.k],b=at[k];
+      g+='<line class="lm-link'+(sel===p.k||sel===k?' on':'')+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>'}));
+    h+='<div class="lm-plot" style="height:'+H+'px;width:'+W+'px"><svg width="'+W+'" height="'+H+'" aria-hidden="true">'+g+'</svg>'+
+      plot.map(p=>lmDotHTML(p).replace('<button ','<button style="left:'+(at[p.k][0]-11)+'px;top:'+(at[p.k][1]-11)+'px" ')).join('')+'</div>';
+    if(!close)h+='<p class="desc">'+lmL('Newer papers sit low because they have had less time to be cited.','नए papers नीचे दिखते हैं, क्योंकि उन्हें cite होने का कम समय मिला है।')+'</p>';
+  }
+  if(rest.length)h+='<div class="lm-row"><span class="desc">'+lmL('Not placed (no year or no citation count): ','जगह नहीं मिली (साल या citation गिनती नहीं): ')+rest.length+'</span>'+rest.map(lmDotHTML).join('')+'</div>';
+  return h}
+function lmBarsHTML(list){const max=Math.max(1,Math.max.apply(null,list.map(p=>p.cites||0).concat(1)));
+  return list.slice().sort((a,b)=>(b.cites==null?-1:b.cites)-(a.cites==null?-1:a.cites)).map(p=>'<div class="lm-bar">'+lmDotHTML(p)+'<div><div class="lm-bt">'+escHTML((p.author?p.author+' ':'')+(p.year||''))+' <span class="desc">'+escHTML(p.title.slice(0,70))+'</span></div><div class="lm-track"><i style="width:'+(p.cites==null?0:Math.max(1,Math.round(p.cites/max*100)))+'%"></i></div></div><b>'+(p.cites==null?'?':p.cites)+'</b></div>').join('')}
+function lmCountry(cc){if(!cc)return lmL('Country not known','देश पता नहीं');try{return new Intl.DisplayNames([studyHi()?'hi':'en'],{type:'region'}).of(cc)}catch(e){return cc}}
+function lmAreaHTML(list){const g={};list.forEach(p=>{const c=(p.cc||[])[0]||'';(g[c]=g[c]||[]).push(p)});
+  const keys=Object.keys(g).sort((a,b)=>(a===''?1:0)-(b===''?1:0)||g[b].length-g[a].length);
+  return'<p class="desc">'+lmL('Country of the first author\'s institute, from OpenAlex. The study may have been done elsewhere.','पहले लेखक के संस्थान का देश (OpenAlex से)। Study कहीं और भी हुई हो सकती है।')+(g.IN?'':' '+lmL('No paper shown here has a first author in India.','यहाँ दिख रहे किसी paper का पहला लेखक भारत से नहीं है।'))+'</p>'+
+    keys.map(c=>'<div class="lm-row"><span class="lm-cn">'+escHTML(lmCountry(c))+' ('+g[c].length+')</span>'+g[c].map(lmDotHTML).join('')+'</div>').join('')}
+function lmTableHTML(list){const th=[lmL('Paper','Paper'),lmL('Year','साल'),lmL('Citations','Citations'),lmL('Topic words','Topic शब्द'),lmL('Country','देश'),'Design',lmL('Sample','Sample')];
+  return'<div class="lm-scroll"><table class="lm-t"><thead><tr>'+th.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    list.slice().sort((a,b)=>b.hit.length-a.hit.length||(b.cites||0)-(a.cites||0)).map(p=>'<tr><td><button type="button" class="lm-a" data-lm="pick" data-k="'+escAttr(p.k)+'">'+escHTML((p.author?p.author+': ':'')+p.title.slice(0,90))+'</button>'+(p.saved?'':' <span class="desc">('+lmL('not saved','save नहीं')+')</span>')+'</td><td>'+(p.year||'')+'</td><td>'+(p.cites==null?'':p.cites)+'</td><td>'+escHTML(p.hit.join(', '))+'</td><td>'+((p.cc||[])[0]?escHTML(lmCountry(p.cc[0])):'')+'</td><td>'+escHTML(p.design)+'</td><td>'+escHTML(p.sample)+'</td></tr>').join('')+'</tbody></table></div>'}
+function lmCardHTML(all){const p=all.find(x=>x.k===LM.sel);if(!p)return'<p class="desc">'+lmL('Tap a dot to read about that paper.','किसी paper के बारे में पढ़ने के लिए उसका dot दबाएँ।')+'</p>';
+  const row=(a,b)=>b?'<div><span class="desc">'+a+':</span> '+escHTML(b)+'</div>':'';
+  return'<b>'+escHTML(p.title)+'</b><div class="desc">'+escHTML([p.author,p.year||'',p.venue].filter(Boolean).join(', '))+'</div>'+
+    row(lmL('Citations','Citations'),p.cites==null?lmL('not fetched','नहीं लाए गए'):String(p.cites))+
+    row(lmL('Why close to my topic','मेरे topic के पास क्यों'),p.hit.length?lmL('uses ','इसमें हैं: ')+p.hit.join(', '):lmL('no topic word found in the title'+(p.abs?' or abstract':'; no abstract to search'),'title'+(p.abs?' या abstract':'')+' में कोई topic शब्द नहीं मिला'+(p.abs?'':'; abstract मौजूद नहीं')))+
+    (p.saved?'':row(lmL('Cited by','Cite करने वाले'),p.by+' '+lmL('of my papers','मेरे papers')))+
+    row(lmL('Links here','यहाँ के links'),lmL('cites ','cite करता है ')+p.citesHere.length+', '+lmL('cited by ','cite किया गया ')+p.citedHere.length)+
+    row(lmL('Country','देश'),(p.cc||[]).map(lmCountry).join(', '))+row('Design',p.design)+row('Sample',p.sample)+row(lmL('Measures','माप'),p.measure)+
+    row(lmL('Mark','निशान'),lmStyle(p).text)+
+    '<div class="lm-acts">'+(p.url&&/^https?:\/\//i.test(p.url)?'<a class="btn btn-ghost btn-sm" href="'+escAttr(p.url)+'" target="_blank" rel="noopener">'+lmL('Open paper','Paper खोलें')+' ↗</a>':'')+
+    (p.saved?'':'<button type="button" class="btn btn-ghost btn-sm" data-lm="add" data-k="'+escAttr(p.k)+'">+ '+lmL('To read','पढ़ना है')+'</button>')+'</div>'}
+
+/* "How I chose these papers": the counts come from the search log and the screening; the reasons are typed by the student. */
+function lmChoiceFacts(){const rows=logRows(studyGet(),'search').filter(r=>r&&(r.db||r.q)),c=b1LibCounts(),n=citGetLib().length;
+  return{rows:rows,lines:[lmL('Papers in my list: ','मेरी list में papers: ')+n,lmL('Marked included: ','शामिल किए: ')+c.inc,lmL('Excluded on title and abstract: ','Title और abstract पर हटाए: ')+c.exT,lmL('Excluded on full text: ','पूरा पढ़कर हटाए: ')+c.exF].concat(c.noStep?[lmL('Excluded, step not recorded: ','हटाए, चरण दर्ज नहीं: ')+c.noStep]:[]).concat(c.why.length?[lmL('Reasons on full text: ','पूरा पढ़ने पर कारण: ')+c.why.join('; ')]:[])}}
+function lmChoiceTable(){const f=lmChoiceFacts();return(f.rows.length?'<table class="lm-t"><thead><tr><th>'+[lmL('Date','तारीख'),'Database',lmL('Search words','Search के शब्द'),lmL('Limits','सीमा'),lmL('Results','नतीजे'),lmL('Kept','रखे')].join('</th><th>')+'</th></tr></thead><tbody>'+f.rows.map(r=>'<tr>'+['date','db','q','lim','hits','kept'].map(k=>'<td>'+escHTML(r[k]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p class="desc">'+lmL('No searches in the search log yet (step B2).','Search log में अभी कोई search नहीं (चरण B2)।')+'</p>')+
+  '<ul>'+f.lines.map(x=>'<li>'+escHTML(x)+'</li>').join('')+'</ul>'}
+function lmPrintChoice(){const why=String(lmGet().why||'').trim(),title=lmL('How I chose these papers','मैंने ये papers कैसे चुने');
+  apPrint(title,'<h1>'+escHTML(title)+'</h1>'+lmChoiceTable()+'<h2>'+lmL('My reasons','मेरे कारण')+'</h2><p>'+escHTML(why||'—').replace(/\n/g,'<br>')+'</p>')}
+
+/* Asks OpenAlex, by DOI, for counts, reference lists, countries and abstracts; then for the works that two or
+   more of the student's papers cite and the student has not saved. */
+function lmWork(w){const cc=[];(w.authorships||[]).forEach(a=>[].concat(a.countries||[],(a.institutions||[]).map(i=>i.country_code)).forEach(c=>{if(/^[A-Z]{2}$/.test(c||'')&&cc.indexOf(c)<0)cc.push(c)}));
+  let abs='';try{abs=String(AppuGate.inbound(rsReconstructAbstract(w.abstract_inverted_index),{src:'search',file:'map'})||'').slice(0,3000)}catch(e){}
+  return{id:lmShort(w.id),y:w.publication_year||0,c:w.cited_by_count||0,cc:cc.slice(0,6),abs:abs,refs:(w.referenced_works||[]).map(lmShort)}}
+async function lmFetch(){if(LM_BUSY)return;const dois=lmDois().split('|').filter(Boolean);
+  if(!dois.length){LM.msg=lmL('None of your papers has a DOI, so there is nothing to look up.','आपके किसी paper में DOI नहीं है, इसलिए कुछ खोजा नहीं जा सकता।');lmDraw();return}
+  LM_BUSY=true;LM.msg=lmL('Asking OpenAlex…','OpenAlex से पूछ रहे हैं…');lmDraw();
+  const sel='id,doi,publication_year,cited_by_count,referenced_works,authorships,abstract_inverted_index';
+  const get=async q=>{const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=50&select='+q));if(!r.ok)throw oaHttpError(r);return(await r.json()).results||[]};
+  try{const works={},n={};
+    for(let i=0;i<dois.length;i+=40){(await get(sel+'&filter=doi:'+dois.slice(i,i+40).map(d=>encodeURIComponent('https://doi.org/'+d)).join('|'))).forEach(w=>{const d=retrNormDoi(w.doi||'');if(d)works[d]=lmWork(w)})}
+    const own=new Set(Object.keys(works).map(d=>works[d].id));
+    Object.keys(works).forEach(d=>new Set(works[d].refs).forEach(id=>{n[id]=(n[id]||0)+1}));
+    const top=Object.keys(n).filter(id=>n[id]>=2&&!own.has(id)).sort((a,b)=>n[b]-n[a]).slice(0,20);
+    const found=top.length?await get(sel+',display_name,primary_location&filter=openalex_id:'+top.join('|')):[];
+    const missing=found.map(w=>{const x=lmWork(w);return Object.assign(x,{n:n[x.id]||0,t:w.display_name||'',doi:retrNormDoi(w.doi||''),v:(w.primary_location&&w.primary_location.source&&w.primary_location.source.display_name)||'',
+      a:(w.authorships||[]).map(z=>z.author&&z.author.display_name).filter(Boolean).slice(0,6)})}).filter(x=>x.t&&x.n).sort((a,b)=>b.n-a.n);
+    const known=new Set(Array.from(own).concat(missing.map(x=>x.id)));
+    const slim=x=>{x.links=x.refs.filter(i=>known.has(i)&&i!==x.id);delete x.refs;return x};
+    Object.keys(works).forEach(d=>slim(works[d]));missing.forEach(slim);
+    const s=lmGet();s.works=works;s.missing=missing;s.key=dois.join('|');s.at=new Date().toISOString().slice(0,10);lmPut(s);
+    LM.msg=lmL('Found ','मिले ')+Object.keys(works).length+' / '+dois.length+lmL(' of your DOIs in OpenAlex.',' DOI, OpenAlex में।');
+  }catch(e){LM.msg=lmL('Could not get the data from OpenAlex: ','OpenAlex से data नहीं मिला: ')+(e&&e.message||'')}
+  LM_BUSY=false;if(LM)lmDraw()}
+function lmAdd(k){const s=lmGet(),w=s.missing.find(x=>'m:'+x.id===k);if(!w)return;
+  let au='';try{au=w.a.map(n=>rsNameToCit(n)).filter(Boolean).join('; ')}catch(e){au=w.a.join('; ')}
+  const l=citGetLib(),d={author:au,year:String(w.y||''),title:w.t,source:w.v,doi:w.doi,url:w.doi?'':'https://openalex.org/'+w.id,type:'Journal article',style:(document.getElementById('citStyle')||{}).value||'apa',scr:{st:'toread',why:'',src:'OpenAlex (co-cited)'}};
+  if(w.abs)d.abs=w.abs;l.push(d);citSaveLib(l);
+  if(w.doi){s.works[w.doi]=w;s.key=lmDois()}
+  s.missing=s.missing.filter(x=>x!==w);lmPut(s);LM.sel=d.cid||'';showToast(lmL('Added to "To read".','"पढ़ना है" में जोड़ा।'));lmDraw();try{bbOutlineRender()}catch(e){}}
+
+function lmStyleTag(){if(document.getElementById('lmCss'))return;const s=document.createElement('style');s.id='lmCss';s.textContent=
+'#lmDlg{position:fixed;inset:0;z-index:100000;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch}'+
+'#lmDlg .lm-in{max-width:900px;margin:0 auto;padding:12px 14px calc(40px + env(safe-area-inset-bottom))}#lmDlg h2{margin:0;font-size:19px;flex:1}'+
+'.lm-head{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3}'+
+'.lm-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.lm-seg button{min-height:40px;padding:6px 14px;border:1px solid var(--ctl-line,var(--line));background:var(--card);color:var(--ink);border-radius:20px;font:inherit;cursor:pointer}'+
+'.lm-seg button[aria-pressed="true"]{background:var(--accent-ink);border-color:var(--accent-ink);color:var(--bg);font-weight:700}'+
+'.lm-line{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:6px 0}.lm-line label{display:flex;align-items:center;gap:6px;min-height:36px}'+
+'#lmDlg input[type=text],#lmDlg input[type=number],#lmDlg input[type=search],#lmDlg select,#lmDlg textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--ctl-line,var(--line));border-radius:8px;background:var(--card);color:var(--ink);min-width:0;max-width:100%}'+
+'#lmDlg details{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:8px 0;background:var(--card)}#lmDlg summary{cursor:pointer;min-height:32px;font-weight:600}'+
+'.lm-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.lm-f label{display:flex;flex-direction:column;gap:3px;font-size:13px}'+
+'.lm-plot{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px auto;box-sizing:content-box}.lm-plot svg{display:block}.lm-plot svg text{font-size:11px;fill:var(--muted)}'+
+'.lm-grid{stroke:var(--line)}.lm-link{stroke:var(--muted);stroke-width:1;opacity:.35}.lm-link.on{stroke:var(--accent-ink);stroke-width:2;opacity:1}.lm-plot .lm-dot{position:absolute}'+
+'.lm-dot{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--card);padding:0;font:700 12px/1 Inter,sans-serif;color:#fff;cursor:pointer;background:#2E5B8A}'+
+'.lm-dot.lm-c0{background:#6b7077}.lm-dot.lm-c1{background:#2E5B8A}.lm-dot.lm-c2{background:#9C3D2E}.lm-dot.lm-c3{background:#7A5A00}.lm-dot.lm-c4{background:#5B4A8A}'+
+'.lm-dot.lm-miss{background:var(--card);border:2px dashed var(--accent-ink)}.lm-dot.on{outline:3px solid #F0A33C;outline-offset:1px;z-index:2}'+
+'.lm-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.lm-cn{min-width:130px;font-weight:600}'+
+'.lm-bar{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;margin:8px 0}.lm-bt{font-size:13px}.lm-track{height:7px;background:var(--soft,var(--line));border-radius:4px}.lm-track i{display:block;height:100%;background:var(--accent-ink);border-radius:4px}'+
+'.lm-card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin:8px 0;line-height:1.55}.lm-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}'+
+'.lm-scroll{overflow-x:auto}.lm-t{border-collapse:collapse;width:100%;font-size:13px}.lm-t th,.lm-t td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}'+
+'.lm-a{background:none;border:0;padding:0;font:inherit;color:var(--accent-ink);text-align:left;cursor:pointer;text-decoration:underline}';
+document.head.appendChild(s)}
+
+function lmOpen(){lmStyleTag();lmClose();LM_BACK=document.activeElement;
+  LM={view:'year',mode:'map',colour:'saved',missing:true,links:false,sel:'',msg:'',f:{status:'keep',from:'',to:'',min:'',design:'',theme:'',sample:'',measure:'',q:''}};
+  const d=document.createElement('div');d.id='lmDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','lmTitle');
+  d.innerHTML='<div class="lm-in"><div class="lm-head"><h2 id="lmTitle">'+lmL('Map of my papers','मेरे papers का नक्शा')+'</h2><button type="button" class="btn btn-ghost" data-lm="close">'+lmL('Close','बंद करें')+'</button></div>'+
+    '<div id="lmTop"></div><div id="lmFilters"></div><div id="lmBody"></div><div id="lmCard" class="lm-card" aria-live="polite"></div><div id="lmChoice"></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click',lmClick);d.addEventListener('input',lmInput);d.addEventListener('change',lmChange);d.addEventListener('keydown',lmKeydown);
+  lmFiltersDraw();lmChoiceDraw();lmDraw();d.querySelector('[data-lm="close"]').focus()}
+function lmClose(){const d=document.getElementById('lmDlg');if(!d)return;d.remove();LM=null;try{LM_BACK&&LM_BACK.isConnected&&LM_BACK.focus()}catch(e){}}
+function lmKeydown(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();lmClose();return}
+  if(e.key!=='Tab')return;const f=Array.from(e.currentTarget.querySelectorAll('button,a[href],input,select,textarea,summary')).filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+  const a=f[0],b=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus()}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus()}}
+function lmClick(e){const b=e.target.closest('[data-lm]');if(!b||!LM)return;const a=b.dataset.lm,k=b.dataset.k;
+  if(a==='close')return lmClose();if(a==='fetch')return lmFetch();if(a==='add')return lmAdd(k);if(a==='print')return lmPrintChoice();
+  if(a==='view')LM.view=k;else if(a==='mode')LM.mode=k;else if(a==='pick')LM.sel=LM.sel===k?'':k;else return;
+  lmDraw();if(a==='pick'){const c=document.getElementById('lmCard');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'})}
+  const again=Array.from(document.querySelectorAll('#lmDlg [data-lm="'+a+'"]')).find(x=>x.dataset.k===k);if(again)again.focus({preventScroll:true})}
+function lmInput(e){const t=e.target;if(!LM)return;
+  if(t.id==='lmWhy'){const s=lmGet();s.why=t.value;lmPut(s);return}
+  if(t.id==='lmKeys'){const s=lmGet();s.keys=t.value;lmPut(s);lmBodyDraw();return}
+  if(t.dataset.f&&t.tagName!=='SELECT'){LM.f[t.dataset.f]=t.value;lmBodyDraw()}}
+function lmChange(e){const t=e.target;if(!LM)return;
+  if(t.dataset.f){LM.f[t.dataset.f]=t.value;lmBodyDraw()}
+  else if(t.id==='lmColour'){LM.colour=t.value;lmBodyDraw()}
+  else if(t.id==='lmMissing'){LM.missing=t.checked;lmBodyDraw()}
+  else if(t.id==='lmLinks'){LM.links=t.checked;lmBodyDraw()}}
+
+function lmDraw(){if(!LM)return;const top=document.getElementById('lmTop');if(!top)return;const s=lmGet(),n=lmDois().split('|').filter(Boolean).length,stale=s.key&&s.key!==lmDois();
+  const seg=(a,cur,list,label)=>'<div class="lm-seg" role="group" aria-label="'+escAttr(label)+'">'+list.map(x=>'<button type="button" data-lm="'+a+'" data-k="'+x[0]+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
+  top.innerHTML='<div class="lm-line"><button type="button" class="btn btn-primary btn-sm" data-lm="fetch"'+(LM_BUSY?' disabled':'')+'>'+(s.at?lmL('Update from OpenAlex','OpenAlex से update करें'):lmL('Get citations and links','Citations और links लाएँ'))+'</button>'+
+    '<span class="desc">'+(s.at?lmL('OpenAlex, ','OpenAlex, ')+escHTML(s.at)+'. ':'')+lmL('Only DOIs are sent ('+n+').','सिर्फ़ DOI भेजे जाते हैं ('+n+')।')+(stale?' '+lmL('Your list has changed since.','तब से आपकी list बदली है।'):'')+'</span></div>'+
+    (LM.msg?'<p class="desc" role="status">'+escHTML(LM.msg)+'</p>':'')+
+    seg('view',LM.view,[['year',lmL('Year','साल')],['cites','Citations'],['close',lmL('Closeness to topic','Topic से नज़दीकी')],['area',lmL('Country','देश')]],lmL('Arrange by','सजाने का तरीका'))+
+    seg('mode',LM.mode,[['map',lmL('Map','नक्शा')],['table','Table']],lmL('Show as','कैसे दिखाएँ'))+
+    (LM.view==='close'?'<div class="lm-f"><label>'+lmL('Topic words (English, edit them)','Topic के शब्द (English में, बदल सकते हैं)')+'<input type="text" id="lmKeys" value="'+escAttr(lmKeyText())+'" placeholder="exam, anxiety, hostel"></label></div>'+(/[\u0900-\u097f]/.test(lmKeyText())?'<p class="desc">'+lmL('Most titles are in English. Add English words for your topic.','ज़्यादातर titles English में हैं। अपने topic के English शब्द जोड़ें।')+'</p>':''):'')+
+    '<div class="lm-line"><label>'+lmL('Colour by','रंग किससे')+' <select id="lmColour">'+[['saved',lmL('Saved or not','Save है या नहीं')],['dir',lmL('Direction of finding','नतीजे की दिशा')],['stance',lmL('For my question','मेरे सवाल के लिए')],['read',lmL('Read or unread','पढ़ा या नहीं')]].map(o=>'<option value="'+o[0]+'"'+(LM.colour===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>'+
+    '<label><input type="checkbox" id="lmMissing"'+(LM.missing?' checked':'')+'> '+lmL('Show missing papers','छूटे papers दिखाएँ')+'</label>'+
+    '<label><input type="checkbox" id="lmLinks"'+(LM.links?' checked':'')+'> '+lmL('Show who cites whom','कौन किसे cite करता है')+'</label></div>';
+  lmBodyDraw()}
+function lmFiltersDraw(){const box=document.getElementById('lmFilters');if(!box)return;const all=lmPapers(),f=LM.f;
+  const uniq=k=>{const m={};all.forEach(p=>{if(p[k])m[p[k].toLowerCase()]=p[k]});return Object.keys(m).sort().map(v=>[v,m[v]])};
+  const sel=(k,label,opts)=>'<label>'+label+'<select data-f="'+k+'">'+opts.map(o=>'<option value="'+escAttr(o[0])+'"'+(f[k]===o[0]?' selected':'')+'>'+escHTML(o[1])+'</option>').join('')+'</select></label>';
+  const inp=(k,label,type)=>'<label>'+label+'<input type="'+type+'" data-f="'+k+'" value="'+escAttr(f[k])+'"'+(type==='number'?' inputmode="numeric"':'')+'></label>';
+  box.innerHTML='<details><summary>'+lmL('Filters','Filters')+'</summary><div class="lm-f">'+
+    sel('status',lmL('Which papers','कौन-से papers'),[['keep',lmL('All except excluded','हटाए हुए छोड़कर सब')],['included',lmL('Included','शामिल')],['toread',lmL('To read','पढ़ना है')],['excluded',lmL('Excluded','हटाए हुए')],['all',lmL('Everything','सब कुछ')]])+
+    inp('from',lmL('Year from','साल से'),'number')+inp('to',lmL('Year to','साल तक'),'number')+inp('min',lmL('At least this many citations','कम से कम citations'),'number')+
+    sel('design','Design',[['',lmL('Any','कोई भी')]].concat(uniq('design')))+sel('theme','Theme',[['',lmL('Any','कोई भी')]].concat(uniq('theme')))+
+    inp('sample',lmL('Sample has (e.g. rural)','Sample में (जैसे rural)'),'search')+inp('measure',lmL('Measure has','माप में'),'search')+inp('q',lmL('Title, author or abstract has','Title, लेखक या abstract में'),'search')+
+    '</div><p class="desc">'+lmL('Design, sample, measure and theme come from your source matrix (step B3). Blank rows do not pass those filters.','Design, sample, माप और theme आपकी source matrix (चरण B3) से आते हैं। खाली पंक्तियाँ इन filters में नहीं आतीं।')+'</p></details>'}
+function lmChoiceDraw(){const box=document.getElementById('lmChoice');if(!box)return;
+  box.innerHTML='<details><summary>'+lmL('How I chose these papers','मैंने ये papers कैसे चुने')+'</summary><p class="desc">'+lmL('A supervisor may ask this. The numbers come from your search log and screening. The reasons are yours to write.','Guide यह पूछ सकते हैं। संख्याएँ आपके search log और screening से आती हैं। कारण आप लिखें।')+'</p><div class="lm-scroll">'+lmChoiceTable()+'</div>'+
+    '<label for="lmWhy">'+lmL('My reasons','मेरे कारण')+'</label><textarea id="lmWhy" rows="5" style="width:100%;box-sizing:border-box">'+escHTML(lmGet().why||'')+'</textarea><div class="lm-acts"><button type="button" class="btn btn-ghost btn-sm" data-lm="print">'+lmL('Print or save as PDF','Print या PDF')+'</button></div></details>'}
+function lmBodyDraw(){if(!LM)return;const body=document.getElementById('lmBody'),card=document.getElementById('lmCard');if(!body)return;
+  const all=lmPapers(),list=lmShown(all);if(LM.sel&&!list.some(p=>p.k===LM.sel))LM.sel='';
+  if(!all.length){body.innerHTML='<p>'+lmL('Your list is empty. Add papers from Research, then open the map.','आपकी list खाली है। पहले Research से papers जोड़ें, फिर नक्शा खोलें।')+'</p>';card.style.display='none';return}
+  const styles={};list.forEach(p=>{const s=lmStyle(p);styles[s.text]=s});
+  body.innerHTML='<div class="lm-line"><span class="desc">'+list.length+' '+lmL('papers shown','papers दिख रहे हैं')+'</span>'+Object.keys(styles).map(t=>'<span class="lm-line" style="margin:0;gap:5px"><span class="lm-dot lm-'+styles[t].cls+'" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;cursor:default">'+styles[t].mark+'</span><span class="desc">'+escHTML(t)+'</span></span>').join('')+'</div>'+
+    (!list.length?'<p class="desc">'+lmL('No paper passes these filters.','इन filters में कोई paper नहीं आता।')+'</p>':LM.mode==='table'?lmTableHTML(list):LM.view==='cites'?lmBarsHTML(list):LM.view==='area'?lmAreaHTML(list):lmPlotHTML(list));
+  card.style.display='';card.innerHTML=lmCardHTML(all)}
+(function(){const _w=mpCcHTML;mpCcHTML=function(){return'<p style="margin:8px 0"><button type="button" class="btn btn-ghost btn-sm" id="lmOpenBtn" onclick="lmOpen()">🗺 '+lmL('Map of my papers','मेरे papers का नक्शा')+'</button></p>'+_w.apply(this,arguments)}})();
 
 /* ============ Version 148: evidence attached to headings ============
    From claude/appuscholar-reader-writer-colour-outline-review-2026-11-24.md (item 2c). A piece of evidence is the
