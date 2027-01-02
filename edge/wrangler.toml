@@ -1,0 +1,14 @@
+name = "appuscholar-edge"
+main = "worker.js"
+compatibility_date = "2027-01-01"
+
+# Runs only on the web pages of the app, not on images, sounds or scripts (keeps it far under the free plan's daily
+# limit). It does not touch the email records or any other name on the domain.
+routes = [
+  { pattern = "app.appuscholar.com/", zone_name = "appuscholar.com" },
+  { pattern = "app.appuscholar.com/index.html", zone_name = "appuscholar.com" },
+  { pattern = "app.appuscholar.com/auth*", zone_name = "appuscholar.com" },
+  { pattern = "app.appuscholar.com/admin*", zone_name = "appuscholar.com" },
+  { pattern = "app.appuscholar.com/form*", zone_name = "appuscholar.com" },
+  { pattern = "app.appuscholar.com/kit*", zone_name = "appuscholar.com" }
+]

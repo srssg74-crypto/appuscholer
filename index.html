@@ -7239,8 +7239,9 @@ function pzRebuild(){const hi=studyHi();if(!confirm(hi?'Boxes paper से द�
   const keep={size:PZ.size,cols:PZ.cols,theme:PZ.theme,txt:PZ.txt};pzFromPaper();Object.assign(PZ,keep);pzStore();pzPreview()}
 function pzFullHTML(){const tmp=document.createElement('div');pzRender(tmp,PZ,false);const z=PZ_SIZES[PZ.size]||PZ_SIZES.A0P;
   return'<!doctype html><html><head><meta charset="utf-8"><title>'+escHTML(PZ.title||'Poster')+'</title><style>@page{size:'+z[0]+'mm '+z[1]+'mm;margin:0}html,body{margin:0;padding:0}'+PZ_CSS+'</style></head><body><div class="pz" style="width:'+z[0]+'mm;height:'+z[1]+'mm">'+tmp.innerHTML+'</div></body></html>'}
+function printWhenReady(w){let n=0;const t=setInterval(()=>{n++;let ok=true;try{ok=w.document.readyState==='complete'&&[...w.document.images].every(m=>m.complete)}catch(e){}if(ok||n>25){clearInterval(t);try{w.focus();w.print()}catch(e){}}},200)}/* Version 220: print once the window's images have loaded (up to 5 seconds); the page does the printing, not a script written into the window */
 function pzPrint(){const hi=studyHi(),w=window.open('','_blank');if(!w){showToast(hi?'Popup रुका हुआ है। इस site के लिए popup चालू करें।':'Pop-up blocked. Allow pop-ups for this site.');return}
-  w.document.open();w.document.write(pzFullHTML().replace('</body>','<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body>'));w.document.close()}
+  w.document.open();w.document.write(pzFullHTML());w.document.close();printWhenReady(w)}/* Version 220: the page prints its own window; a script written into it would be blocked by the edge policy */
 /* A picture of the poster for the phone's share sheet (WhatsApp, email). The picture is drawn here in the
    browser; nothing goes to a server. */
 async function pzImage(){const hi=studyHi();pzSyncFromDom();const z=PZ_SIZES[PZ.size]||PZ_SIZES.A0P,pxW=Math.round(z[0]*96/25.4),pxH=Math.round(z[1]*96/25.4);
@@ -7318,7 +7319,7 @@ async function shareDocx(){if(!ptdIdCheck())return;const hi=studyHi();const docs
 function printableEditorHTML(){const d=inertDiv(safeStoredHTML(getEditorHTML().replace(/\u200b/g,'')));d.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));return d.innerHTML}
 function sharePdf(){if(!ptdIdCheck())return;const hi=studyHi(),w=window.open('','_blank');if(!w){showToast(hi?'Popup रुका हुआ है। इस site के लिए popup चालू करें।':'Pop-up blocked. Allow pop-ups for this site.');return}
   const docs=docsGet(),cur=docs.find(x=>x.id===docCurrentId());const title=(cur&&cur.title)||'Paper';
-  w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escHTML(title)+'</title><style>@page{size:A4;margin:22mm 20mm 20mm}body{font-family:"Times New Roman",Georgia,serif;font-size:12pt;line-height:1.6;color:#111}img{max-width:100%}h1{font-size:17pt}h2{font-size:14pt}h3{font-size:12pt}.draft-ph{background:#fff4c2}.foot{position:fixed;bottom:6mm;right:0;font:9pt Arial;color:#999}</style></head><body>'+printableEditorHTML()+'<div class="foot">Draft · Appuscholar</div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');w.document.close()}
+  w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escHTML(title)+'</title><style>@page{size:A4;margin:22mm 20mm 20mm}body{font-family:"Times New Roman",Georgia,serif;font-size:12pt;line-height:1.6;color:#111}img{max-width:100%}h1{font-size:17pt}h2{font-size:14pt}h3{font-size:12pt}.draft-ph{background:#fff4c2}.foot{position:fixed;bottom:6mm;right:0;font:9pt Arial;color:#999}</style></head><body>'+printableEditorHTML()+'<div class="foot">Draft · Appuscholar</div></body></html>');w.document.close();printWhenReady(w)}
 /* Idea inbox: a sudden idea or question, saved to the open project in one step. */
 function ideasGet(){const o=studyGet();return Array.isArray(o.inbox)?o.inbox:[]}
 function ideaInboxOpen(){const hi=studyHi();let d=document.getElementById('inboxDlg');
@@ -10687,7 +10688,7 @@ function ssFull(){const d=document.getElementById('ssDlg');try{document.fullscre
 function ssClose(){const d=document.getElementById('ssDlg');if(!d)return;clearInterval(SS.tick);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}d.style.display='none'}
 function ssPrint(){const m=_pptxSlideModel;if(!m||!m.length)return;const w=window.open('','_blank');if(!w){showToast('Allow pop-ups to print');return}
   const css=document.getElementById('ssCss')?document.getElementById('ssCss').textContent:'';
-  w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Slides</title><style>'+css+'@page{size:A4 landscape;margin:0}body{margin:0}.ss-slide{font-size:clamp(12px,2.1vw,30px);width:297mm;height:209mm;box-shadow:none;border-radius:0;page-break-after:always;margin:0}</style></head><body>'+m.map((x,i)=>'<div class="ss-slide'+(x.cover?' is-cover':'')+'">'+ssSlideHTML(x,i,m.length)+'</div>').join('')+'<script>setTimeout(function(){window.print()},600)<\/script></body></html>');w.document.close()}
+  w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Slides</title><style>'+css+'@page{size:A4 landscape;margin:0}body{margin:0}.ss-slide{font-size:clamp(12px,2.1vw,30px);width:297mm;height:209mm;box-shadow:none;border-radius:0;page-break-after:always;margin:0}</style></head><body>'+m.map((x,i)=>'<div class="ss-slide'+(x.cover?' is-cover':'')+'">'+ssSlideHTML(x,i,m.length)+'</div>').join('')+'</body></html>');w.document.close();printWhenReady(w)}
 /* ---- journal club ---- */
 function jcPick(){const hi=studyHi(),L=(en,x)=>hi?x:en,lib=(function(){try{return citGetLib()}catch(e){return[]}})();
   let d=document.getElementById('jcDlg');if(!d){d=document.createElement('dialog');d.id='jcDlg';d.style.cssText='max-width:640px;width:94vw;padding:16px 20px';document.body.appendChild(d)}
@@ -22325,7 +22326,9 @@ function prFileHTML(){const p=window._pr;if(!p)return'';const data=JSON.stringif
   return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process receipt</title><style>body{font:14px/1.6 Georgia,serif;max-width:780px;margin:24px auto;padding:0 16px;color:#111}#t{white-space:pre-wrap;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;border:1px solid #ddd;border-radius:8px;padding:14px 16px}#v{margin:12px 0;padding:8px 10px;border-radius:8px;font:13px system-ui}</style></head><body>'+
    '<div id="v">Checking the fingerprint…</div><pre id="t"></pre><p style="font:12px system-ui;color:#555">Fingerprint (SHA-256): <code style="word-break:break-all">'+p.h+'</code><br>Every entry comes from records Appuscholar kept while the work was done. The text above is drawn from the same data the fingerprint covers, so an edit to any line shows. It cannot stop someone who rebuilds the whole file; it is evidence of process to discuss with a supervisor, not a certificate.</p><noscript>Open this file in a browser with JavaScript on to see the receipt.</noscript><script>var T='+data+',H="'+p.h+'";document.getElementById("t").textContent=T;crypto.subtle.digest("SHA-256",new TextEncoder().encode(T)).then(function(b){var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("");var v=document.getElementById("v");if(h===H){v.textContent="Fingerprint matches: this receipt has not been edited since it was made.";v.style.background="#dcfce7"}else{v.textContent="Fingerprint does not match: this receipt was changed after it was made.";v.style.background="#fee2e2"}})<\/script></body></html>'}
 function prDownload(){const h=prFileHTML();if(!h)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='process-receipt-'+new Date().toISOString().slice(0,10)+'.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);showToast(studyHi()?'रसीद download हुई ✓':'Receipt downloaded ✓')}
-function prPrint(){const h=prFileHTML();if(!h)return;const w=window.open('','_blank');if(!w){showToast('Allow pop-ups to print');return}w.document.open();w.document.write(h.replace('</body>','<script>setTimeout(function(){window.print()},600)<\/script></body>'));w.document.close()}
+function prPrint(){const h=prFileHTML();if(!h)return;const w=window.open('','_blank');if(!w){showToast('Allow pop-ups to print');return}const i=h.lastIndexOf('<script>');w.document.open();w.document.write(i>0?h.slice(0,i)+'</body></html>':h);w.document.close();
+  try{w.document.getElementById('t').textContent=window._pr.txt;w.document.getElementById('v').textContent=studyHi()?'यह छपी हुई प्रति है। कोई पंक्ति बदली गई या नहीं, यह जाँचने के लिए download की हुई receipt file खोलें।':'Printed copy. To check that no line was edited, open the downloaded receipt file.'}catch(e){}
+  printWhenReady(w)}/* Version 220: the check script stays out of the print window; the page fills in the text itself */
 /* ============ Study health (build 2026.11.02h) ============
    One place that says what needs a look, each with the one button that fixes it. Checks that already
    existed in separate tools (book check, stale results, retractions, synopsis gaps) are pulled together
@@ -22802,8 +22805,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=219;
-const APP_BUILD='2027.01.02d';
+const APP_VERSION=220;
+const APP_BUILD='2027.01.02e';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
