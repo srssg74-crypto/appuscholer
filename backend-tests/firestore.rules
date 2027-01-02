@@ -140,6 +140,70 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
       allow update: if false;
     }
+    /* Sharing one project with a supervisor (Version 222). A share is plain text the student chose to send, named by an
+       unguessable id. The supervisor opens it by that id while signed in with the verified email the student typed;
+       nobody can list shares but their owner, and admins cannot read them. Every share expires (90 days at most).
+       The owner deletes the comments and the share in one batch. The client switch stays off until go-live. */
+    function sharePath(sid) { return /databases/$(database)/documents/shares/$(sid); }
+    function activeMember(uid) {
+      return exists(userPath(uid))
+        && get(userPath(uid)).data.status == 'active'
+        && get(userPath(uid)).data.accessExpiresAt > request.time;
+    }
+    function isSupervisorOf(share) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == share.supervisorEmail
+        && activeMember(request.auth.uid)
+        && share.expiresAt > request.time;
+    }
+    function validEmailText(e) {
+      return e is string && e.size() <= 254 && e == e.lower() && e.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+    }
+    function validShareExpiry(t) {
+      return t is timestamp && t > request.time && t <= request.time + duration.value(90, 'd');
+    }
+    function validShareTitle(s) { return s is string && s.size() >= 1 && s.size() <= 120; }
+    function validShareText(s) { return s is string && s.size() >= 1 && s.size() <= 100000; }
+    match /shares/{sid} {
+      allow get: if signedIn() && (isOwner(resource.data.ownerUid) || isSupervisorOf(resource.data));
+      allow list: if signedIn() && isOwner(resource.data.ownerUid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && activeMember(request.auth.uid)
+        && exactKeys(request.resource.data, ['ownerUid','supervisorEmail','title','text','createdAt','expiresAt','schemaVersion'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && validEmailText(request.resource.data.supervisorEmail)
+        && validShareTitle(request.resource.data.title)
+        && validShareText(request.resource.data.text)
+        && request.resource.data.createdAt == request.time
+        && validShareExpiry(request.resource.data.expiresAt)
+        && request.resource.data.schemaVersion == 1;
+      allow update: if isOwner(resource.data.ownerUid)
+        && activeMember(request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','text','expiresAt'])
+        && validShareTitle(request.resource.data.title)
+        && validShareText(request.resource.data.text)
+        && validShareExpiry(request.resource.data.expiresAt);
+      allow delete: if isOwner(resource.data.ownerUid);
+      match /comments/{cid} {
+        allow read: if signedIn() && exists(sharePath(sid))
+          && (isOwner(get(sharePath(sid)).data.ownerUid) || isSupervisorOf(get(sharePath(sid)).data));
+        allow create: if signedIn()
+          && request.auth.token.email_verified == true
+          && exists(sharePath(sid))
+          && get(sharePath(sid)).data.expiresAt > request.time
+          && (isOwner(get(sharePath(sid)).data.ownerUid) || isSupervisorOf(get(sharePath(sid)).data))
+          && exactKeys(request.resource.data, ['uid','text','createdAt','schemaVersion'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 4000
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.schemaVersion == 1;
+        allow update: if false;
+        allow delete: if signedIn() && exists(sharePath(sid)) && isOwner(get(sharePath(sid)).data.ownerUid);
+      }
+    }
     match /admins/{uid} {
       allow read: if isOwner(uid);
       allow write: if false;

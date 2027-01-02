@@ -1,0 +1,22 @@
+// Plain-Node checks of sharing-core.js, run by the Version 222 test. Prints FAIL lines and a final count.
+const s = require('../sharing-core.js');
+let bad = 0;
+const t = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } else console.log('PASS ' + m); };
+t(s.SHARING_ENABLED === false, 'the switch is off');
+const ok = s.buildShare({ title: ' Chapter 2 ', text: 'Hello', supervisorEmail: ' Sup@Example.TEST ', days: 30 }, 'u1', 1000);
+t(ok.ok && ok.doc.supervisorEmail === 'sup@example.test' && ok.doc.title === 'Chapter 2' && ok.doc.expiresAtMs === 1000 + 30 * 86400000 && ok.doc.schemaVersion === 1, 'a good share is cleaned and dated');
+t(Object.keys(ok.doc).sort().join() === 'expiresAtMs,ownerUid,schemaVersion,supervisorEmail,text,title', 'the share holds only the agreed fields');
+t(!s.buildShare({ title: '', text: 'x', supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'no title is refused');
+t(!s.buildShare({ title: 't', text: '   ', supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'blank text is refused');
+t(!s.buildShare({ title: 't', text: 'x'.repeat(100001), supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'text over 100000 is refused');
+t(s.buildShare({ title: 't', text: 'x'.repeat(100000), supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'text of exactly 100000 is accepted');
+t(!s.buildShare({ title: 't'.repeat(121), text: 'x', supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'a title over 120 is refused');
+['', 'nobody', 'a@b', 'a b@c.co', '@c.co', 'a@@c.co'].forEach(e => t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: e }, 'u1', 0).ok, 'email refused: "' + e + '"'));
+[0, 91, 1.5, -3, NaN].forEach(d => t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: d }, 'u1', 0).ok, 'days refused: ' + d));
+t(s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 90 }, 'u1', 0).ok && s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 1 }, 'u1', 0).ok, 'days 1 and 90 are accepted');
+t(s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co' }, 'u1', 0).doc.expiresAtMs === 30 * 86400000, 'the default is 30 days');
+t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co' }, '', 0).ok, 'a share needs a signed-in owner');
+t(s.buildComment({ text: ' Please check the aims. ' }, 'u2').ok && s.buildComment({ text: ' Please check the aims. ' }, 'u2').doc.text === 'Please check the aims.', 'a comment is trimmed');
+t(!s.buildComment({ text: '' }, 'u2').ok && !s.buildComment({ text: 'x'.repeat(4001) }, 'u2').ok && s.buildComment({ text: 'x'.repeat(4000) }, 'u2').ok, 'comment length 1 to 4000');
+t(s.isExpired({ expiresAtMs: 5 }, 5) && s.isExpired({ expiresAtMs: 5 }, 6) && !s.isExpired({ expiresAtMs: 6 }, 5) && s.isExpired(null, 0), 'expiry is checked at the exact moment');
+process.exit(bad ? 1 : 0);
