@@ -14637,6 +14637,8 @@ selBubble&&selBubble.addEventListener('mousedown',e=>e.preventDefault());
 async function selFind(){
   const raw=selText2().slice(0,600);selHide();
   if(!raw)return;
+  /* Version 219: the selected words would go to OpenAlex as a search, so this is off while participant data is open, as the dictionary is. */
+  if(ptdIsOn()){showToast(ptdHi()?'Participant data खुला है, इसलिए paper खोज बंद है।':'Paper search from a selection is off while participant data is open.');return}
   showTool('research');
   const box=document.getElementById('rsTopic'),hi=studyHi(),cites=rsCitesIn(raw);
   /* a cited study first: show the paper the sentence points to */
@@ -16280,7 +16282,7 @@ async function rsJFetch(){const c=rsJCache(),now=Date.now(),need=[...new Set(rsR
 /* Find papers from a selected sentence. A cited study, such as (Sharma, 2021) or Kumar and Singh (2019),
    is looked up by its author and year; other text is cut to its key words instead of searched whole. */
 function rsCitesIn(t){const out=[],re=/([A-Z][A-Za-z'’-]+)(?:\s+(?:et al\.?|(?:and|&)\s+[A-Z][A-Za-z'’-]+))?,?\s*\(?((?:19|20)\d{2})[a-z]?\)?/g;let m;while((m=re.exec(t))){if(!/^(The|This|In|A|An|And|But|For|From|We|It|Of|On|At)$/.test(m[1]))out.push({a:m[1],y:m[2]})}return out}
-async function rsLookupCite(c,ctx){const q=[c.a].concat(rsQParts(ctx).slice(0,4).map(x=>x.w)).join(' ');
+async function rsLookupCite(c,ctx){if(ptdIsOn())return[];const q=[c.a].concat(rsQParts(ctx).slice(0,4).map(x=>x.w)).join(' ');
   const r=await fetch(oaUrl('https://api.openalex.org/works?per-page=10&search='+encodeURIComponent(q)+'&filter=publication_year:'+c.y+'&select=id,display_name,authorships,publication_year,primary_location,doi'));if(!r.ok)return[];const j=await r.json();
   return(j.results||[]).filter(w=>(w.authorships||[]).some(a=>String((a.author||{}).display_name||'').toLowerCase().indexOf(c.a.toLowerCase())>=0))}
 function rsSeenBadge(p){let inLib=false;try{const d=rsEntryFromResult(p);inLib=citGetLib().some(e=>e.title===d.title||(d.doi&&e.doi&&String(e.doi).toLowerCase()===String(d.doi).toLowerCase()))}catch(e){}
