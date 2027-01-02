@@ -13945,7 +13945,8 @@ function dot(x){x=String(x==null?'':x).trim();if(!x)return'';return /[.?!]$/.tes
 function citTrimDot(x){return String(x==null?'':x).trim().replace(/\.$/,'')}
 function doiUrl(d){
   if(d.doi)return'https://doi.org/'+String(d.doi).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'');
-  return d.url?String(d.url).trim():'';
+  const u=d.url?String(d.url).trim():'';
+  return /^https?:\/\//i.test(u)?u:(/^www\./i.test(u)?'https://'+u:''); /* Version 217: only web addresses open; a link such as javascript: from an imported file is ignored */
 }
 function citDoiBare(d){return d.doi?String(d.doi).trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,''):''}
 /* names */
@@ -16308,7 +16309,7 @@ function rsRenderResults(){
       '<div class="row">'+
         '<button type="button" class="btn btn-purple" onclick="rsInsertCitation('+i+')">'+escHTML(t('rs_insert_cite'))+'</button>'+
         '<button type="button" class="btn btn-ghost" onclick="rsAddToLibrary('+i+')">+ Citation library</button>'+
-        (p.url?'<button type="button" class="btn btn-ghost" onclick="window.open(\''+jsq(p.url)+'\',\'_blank\')">Open source</button>':'')+
+        (/^https?:\/\//i.test(p.url||'')?'<button type="button" class="btn btn-ghost" onclick="window.open(\''+jsq(p.url)+'\',\'_blank\')">Open source</button>':'')+
         (p.oaUrl?'<button type="button" class="btn btn-ghost" onclick="rsOpenOa('+i+')">📄 '+escHTML(t('oa_free_btn'))+'</button>':'')+
         (p.oaId?'<button type="button" class="btn btn-ghost" onclick="rsConnected('+i+')">🔗 Connected papers</button>':'')+
         '<button type="button" class="btn btn-ghost rsQuick" onclick="rsQuick('+i+')" title="One-line summary, kind of study and sample size, read from the abstract">⚡ Quick read</button>'+
@@ -22797,8 +22798,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=216;
-const APP_BUILD='2027.01.02a';
+const APP_VERSION=217;
+const APP_BUILD='2027.01.02b';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
@@ -28869,7 +28870,7 @@ async function tpIndiaPeople(){const q=tpTopic(),box=document.getElementById('tp
   box.innerHTML=list.length?'<ul class="tp-ul">'+list.map(p=>'<li><b>'+escHTML(p.name)+'</b>, '+escHTML(p.inst||'')+' <span class="desc">('+p.n+' '+tpL(p.n===1?'paper':'papers','papers')+')</span> '+(p.orcid?'<a href="'+escAttr(p.orcid)+'" target="_blank" rel="noopener">ORCID</a> · ':'')+'<a href="'+escAttr(p.id.replace('https://openalex.org/','https://openalex.org/authors/'))+'" target="_blank" rel="noopener">'+tpL('papers','papers')+'</a></li>').join('')+'</ul><p class="desc">'+tpL('From the '+works.length+' most recent OpenAlex papers with an author in India. Affiliations can be out of date; check the person\'s current page.','भारत में किसी लेखक वाले OpenAlex के '+works.length+' सबसे हाल के papers से। Affiliation पुरानी हो सकती है; व्यक्ति का मौजूदा page देखें।')+'</p>':'<p class="desc">'+tpL('No Indian authors found for these words. Try broader words.','इन शब्दों पर भारतीय लेखक नहीं मिले। थोड़े व्यापक शब्द आज़माएँ।')+'</p>'}
 function tpPeopleRender(){const box=document.getElementById('tpPeople');if(!box)return;const o=tpGet(),hi=studyHi();
   box.innerHTML='<div class="tp-links">'+['vidwan','shodh','scholar'].map(k=>'<button type="button" class="btn btn-ghost btn-sm" onclick="tpOpenSite(\''+jsq(k)+'\')">'+escHTML(hi?TP_SITES[k][2]:TP_SITES[k][1])+' ↗</button>').join('')+
-   (o.dept?'<a class="btn btn-ghost btn-sm" href="'+escAttr(o.dept)+'" target="_blank" rel="noopener">'+tpL('My department\'s research page','मेरे विभाग का research page')+' ↗</a>':'')+'</div>'+
+   (o.dept&&/^https?:\/\//i.test(o.dept)?'<a class="btn btn-ghost btn-sm" href="'+escAttr(o.dept)+'" target="_blank" rel="noopener">'+tpL('My department\'s research page','मेरे विभाग का research page')+' ↗</a>':'')+'</div>'+
    '<div class="row" style="gap:4px;margin:6px 0"><input id="tpDept" type="url" placeholder="'+escAttr(tpL('My department\'s research page (paste once)','मेरे विभाग का research page (एक बार paste करें)'))+'" value="'+escAttr(o.dept||'')+'" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" onclick="tpDeptSave()">'+tpL('Save','Save')+'</button></div>'+
    '<button type="button" class="btn btn-ghost btn-sm" onclick="tpIndiaPeople()">'+tpL('Who works on this in India?','भारत में इस पर कौन काम करता है?')+'</button><div id="tpIndOut"></div>'+
    '<details class="tp-mail"><summary>'+tpL('Writing to a professor','किसी professor को लिखना')+'</summary><ul class="tp-ul">'+

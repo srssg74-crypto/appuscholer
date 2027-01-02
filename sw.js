@@ -2,7 +2,7 @@
    Same-origin files: network first, so a new upload reaches online students at once; the saved copy
    is used only when the network fails. Library and font files: saved copy first.
    AI providers, paper search and every other site are never touched. */
-const VER = 'appu-v336-2027.01.02a';
+const VER = 'appu-v337-2027.01.02b';
 const SHELL = ['./', './index.html', './form.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon-32.png', './logo.svg'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res && res.ok) { const c = await caches.open(url.pathname.indexOf('/assets/voice/') >= 0 ? VOICE : VER); c.put(req, res.clone()).catch(() => {}); }
+        if (res && res.ok) { const c = await caches.open(url.pathname.indexOf('/assets/voice/') >= 0 ? VOICE : VER); c.put(url.search ? url.origin + url.pathname : req, res.clone()).catch(() => {}); } // Version 217: a shared text or code in the address is never stored
         return res;
       } catch (err) {
         const hit = await caches.match(req, { ignoreSearch: true });
