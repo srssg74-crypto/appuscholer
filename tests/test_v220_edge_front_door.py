@@ -79,6 +79,37 @@ ok(out['csp1'] and 'frame-ancestors' in out['cspZ'] and "'unsafe-inline'" not in
 ok(out['hsts'] and out['hstsJs'] and 'includeSubDomains' not in out['hsts'], 'HSTS on every answer, and not on other names of the domain')
 ok(out['nos'] == 'nosniff' and out['ref'] and 'camera=()' in out['perm'], 'no-sniff, referrer and permissions headers are sent')
 
+# 3b. cases the review raised: 304, HEAD, redirects, extensionless paths, cache headers, a broken policy
+o2 = json.loads(node(r"""
+import w from './edge/worker.js';
+globalThis.HTMLRewriter=class{on(s,h){this.h=h;return this}transform(r){return r}};
+let mode='page';
+globalThis.fetch=async(rq)=>{
+ if(mode==='304')return new Response(null,{status:304,headers:{'content-type':'text/html','etag':'"a"'}});
+ if(mode==='redirect')return new Response(null,{status:301,headers:{'location':'https://app.appuscholar.com/x'}});
+ return new Response('<html></html>',{headers:{'content-type':'text/html','etag':'"a"','last-modified':'x','content-length':'13','cache-control':'max-age=600'}})};
+const g=(r,k)=>r.headers.get(k);
+const page=await w.fetch(new Request('https://app.appuscholar.com/admin'));
+mode='304';const nm=await w.fetch(new Request('https://app.appuscholar.com/',{headers:{'if-none-match':'"a"'}}));
+mode='page';const hd=await w.fetch(new Request('https://app.appuscholar.com/',{method:'HEAD'}));
+mode='redirect';const rd=await w.fetch(new Request('https://app.appuscholar.com/admin'));
+console.log(JSON.stringify({adminCsp:g(page,'content-security-policy'),etag:g(page,'etag'),lm:g(page,'last-modified'),cl:g(page,'content-length'),cc:g(page,'cache-control'),
+ nmStatus:nm.status,nmCsp:g(nm,'content-security-policy'),nmHsts:g(nm,'strict-transport-security'),hdCsp:g(hd,'content-security-policy'),rdStatus:rd.status,rdCsp:g(rd,'content-security-policy')}))
+"""))
+ok('identitytoolkit.googleapis.com' in (o2['adminCsp'] or ''), '/admin without .html gets the admin page policy, not the strictest copy')
+ok(o2['etag'] is None and o2['lm'] is None and o2['cl'] is None and o2['cc'] == 'no-cache', 'a page with a fresh nonce is never revalidated against the host\'s ETag')
+ok(o2['nmStatus'] == 304 and o2['nmCsp'] is None and o2['nmHsts'], 'a 304 carries no new policy, so an old body never meets a new nonce')
+ok(o2['hdCsp'] is None, 'a HEAD answer carries no policy')
+ok(o2['rdStatus'] == 301 and o2['rdCsp'] is None, 'a redirect passes through with no policy')
+o3 = json.loads(node(r"""
+import w from './edge/worker.js';
+globalThis.HTMLRewriter=class{on(){return this}transform(r){return r}};
+globalThis.fetch=async()=>new Response('ok',{headers:{'content-type':'text/html'}});
+const orig=globalThis.crypto;Object.defineProperty(globalThis,'crypto',{value:{getRandomValues(){throw new Error('no random')}},configurable:true});
+let r;try{r=await w.fetch(new Request('https://app.appuscholar.com/'));console.log(JSON.stringify({status:r.status,body:await r.text()}))}catch(e){console.log(JSON.stringify({threw:String(e)}))}
+"""))
+ok(o3.get('status') == 200 and o3.get('body') == 'ok', 'if a nonce cannot be made, the page is served as it is and never left blank (%s)' % o3)
+
 # 4. real browser behind the edge script
 PORT = 8766
 proc = subprocess.Popen(['node', 'tests/edge_emulator.mjs', str(PORT)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

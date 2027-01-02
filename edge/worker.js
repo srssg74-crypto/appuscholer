@@ -28,7 +28,8 @@ export function makeNonce() {
 }
 
 export function policyFor(pathname) {
-  const p = pathname.endsWith('/') ? '/index.html' : pathname;
+  let p = pathname.endsWith('/') ? '/index.html' : pathname;
+  if (!/\.[a-z0-9]+$/i.test(p)) p += '.html'; // GitHub Pages serves /auth as auth.html
   return POLICIES[p] || POLICIES['/form.html']; // any other page gets the strictest copy
 }
 
@@ -58,14 +59,32 @@ export function addCommonHeaders(h) {
 export default {
   async fetch(request) {
     const res = await fetch(request);
+    // Answers with no body to rewrite (HEAD, 304 not modified, redirects) pass through untouched: a fresh nonce on
+    // a 304 would not match the page body the browser still holds.
+    if (request.method === 'HEAD' || res.status === 304 || res.body === null || (res.status >= 300 && res.status < 400)) {
+      const h = new Headers(res.headers);
+      addCommonHeaders(h);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    }
     const headers = new Headers(res.headers);
     addCommonHeaders(headers);
     const type = headers.get('content-type') || '';
     if (!type.includes('text/html')) {
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
-    const nonce = makeNonce();
-    headers.set('Content-Security-Policy', headerPolicy(policyFor(new URL(request.url).pathname), nonce));
+    let csp, nonce;
+    try {
+      nonce = makeNonce();
+      csp = headerPolicy(policyFor(new URL(request.url).pathname), nonce);
+    } catch (e) {
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers }); // never leave the site blank
+    }
+    headers.set('Content-Security-Policy', csp);
+    // The body changes on every request (new nonce), so it must not be revalidated against the origin's ETag.
+    headers.delete('ETag');
+    headers.delete('Last-Modified');
+    headers.delete('Content-Length');
+    headers.set('Cache-Control', 'no-cache');
     const page = new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     return new HTMLRewriter()
       .on(SCRIPT_SELECTOR, { element(el) { el.setAttribute('nonce', nonce); } })
