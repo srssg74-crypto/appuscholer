@@ -38,12 +38,14 @@ with sync_playwright() as p:
     txt = pg.locator('#appuOldBrowser').inner_text()
     ok('out of date' in txt and 'पुराना' in txt and 'saved work stays on this device' in txt, 'the notice says so in English and Hindi, and that saved work stays')
     ok(pg.evaluate("window.__appuOldBrowser").count('replaceAll') == 1, 'the notice knows which feature is missing')
-    pg.locator('#appuOldBrowser button').click(); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#appuOldBrowser button').click()"); pg.wait_for_timeout(200)
     ok(pg.locator('#appuOldBrowser').count() == 0, '"Continue anyway" sets the notice aside')
     pg.reload(); pg.wait_for_timeout(1200)
     ok(pg.locator('#appuOldBrowser').count() == 0, 'it stays away for the rest of the session')
     pg2 = c.new_page(); pg2.goto(BASE + 'index.html'); pg2.wait_for_timeout(1200)
-    ok(pg2.locator('#appuOldBrowser').count() == 1, 'a new session shows it again')
+    ok(pg2.locator('#appuOldBrowser').count() == 0, 'a new tab in the same browser stays quiet too (set aside for 7 days)')
+    pg2.evaluate("localStorage.setItem('appu_oldbrowser_until', String(Date.now()-1000)); sessionStorage.clear()"); pg2.reload(); pg2.wait_for_timeout(1200)
+    ok(pg2.locator('#appuOldBrowser').count() == 1, 'after the 7 days it comes back')
     b.close()
     # the notice works even when the main page cannot run
     b, c, pg = ctx_for(p, init="delete String.prototype.replaceAll")
@@ -59,6 +61,55 @@ with sync_playwright() as p:
         pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
         ok(pg.locator('#appuOldBrowser').count() == want, 'Firefox %s: notice %s' % (ver, 'shown' if want else 'not shown'))
         b.close()
+    # each feature check, one at a time
+    for label, init in [('Promise/fetch missing', "delete window.fetch"),
+                        ('dialog missing', "delete HTMLDialogElement.prototype.showModal"),
+                        ('fromEntries missing', "delete Object.fromEntries"),
+                        ('flat missing', "delete Array.prototype.flat"),
+                        ('crypto.subtle missing', "Object.defineProperty(window,'crypto',{value:{},configurable:true})"),
+                        ('regex look-behind unreadable (Safari before 16.4)', "(function(){var R=RegExp;window.RegExp=function(p,f){if(String(p).indexOf('(?<=')>=0)throw new SyntaxError('no lookbehind');return new R(p,f)}})()")]:
+        b, c, pg = ctx_for(p, init=init); pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
+        ok(pg.locator('#appuOldBrowser').count() == 1, label + ': the notice is shown')
+        b.close()
+    # Firefox for iOS runs on Safari's engine and must not be judged by the Firefox rule
+    b, c, pg = ctx_for(p, ua='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/100.0 Mobile/15E148 Safari/605.1.15')
+    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
+    ok(pg.locator('#appuOldBrowser').count() == 0, 'Firefox for iOS (FxiOS 100) is not treated as an old Firefox')
+    b.close()
+    # Firefox alone gets its own, softer wording
+    b, c, pg = ctx_for(p, ua='Mozilla/5.0 (X11; Linux x86_64; rv:100.0) Gecko/20100101 Firefox/100.0')
+    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
+    ok('may stop working' in pg.locator('#appuOldBrowser').inner_text(), 'an old Firefox that is otherwise fine is told buttons "may" stop working, not that they will')
+    b.close()
+    # a plain http address that is not localhost has no crypto.subtle: a wrong address, not an old browser
+    b, c, pg = ctx_for(p, init="Object.defineProperty(window,'isSecureContext',{value:false,configurable:true});Object.defineProperty(window,'crypto',{value:{},configurable:true})")
+    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
+    ok(pg.locator('#appuOldBrowser').count() == 0, 'a missing crypto.subtle on a non-secure address is not blamed on the browser')
+    b.close()
+    # storage that throws: the notice still shows and the button still closes it for the page
+    b, c, pg = ctx_for(p, init="delete String.prototype.replaceAll;(function(){var f=function(){throw new Error('blocked')};Storage.prototype.getItem=f;Storage.prototype.setItem=f})()")
+    pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1200)
+    ok(pg.locator('#appuOldBrowser').count() == 1, 'with storage blocked the notice still shows')
+    pg.evaluate("document.querySelector('#appuOldBrowser button').click()"); pg.wait_for_timeout(200)
+    ok(pg.locator('#appuOldBrowser').count() == 0, 'and the button still closes it for this page')
+    b.close()
+    # the notice does not wait for slow outside scripts
+    b, c, pg = ctx_for(p, init="delete String.prototype.replaceAll")
+    pg.route('https://cdnjs.cloudflare.com/**', lambda r: None)  # never answered: a blocked or slow network
+    import time as _t; t0 = _t.time()
+    pg.goto(BASE + 'index.html', wait_until='commit'); pg.wait_for_selector('#appuOldBrowser', timeout=6000)
+    ok(_t.time() - t0 < 6, 'the notice appears before slow outside scripts finish (%.1f s)' % (_t.time() - t0))
+    b.close()
+    # the form: silent on a current browser, and it does not ask for a dialog it never opens
+    b, c, pg = ctx_for(p); pg.goto(BASE + 'form.html'); pg.wait_for_timeout(1000)
+    ok(pg.locator('#appuOldBrowser').count() == 0, 'the participant form is silent on a current browser')
+    b.close()
+    b, c, pg = ctx_for(p, init="delete HTMLDialogElement.prototype.showModal"); pg.goto(BASE + 'form.html'); pg.wait_for_timeout(1000)
+    ok(pg.locator('#appuOldBrowser').count() == 0, 'the participant form does not need a dialog')
+    b.close()
+    b, c, pg = ctx_for(p, init="delete window.DecompressionStream"); pg.goto(BASE + 'form.html'); pg.wait_for_timeout(1000)
+    ok(pg.locator('#appuOldBrowser').count() == 1, 'the participant form does need DecompressionStream')
+    b.close()
     # the participant form
     b, c, pg = ctx_for(p, init="delete String.prototype.replaceAll")
     pg.goto(BASE + 'form.html'); pg.wait_for_timeout(1200)
