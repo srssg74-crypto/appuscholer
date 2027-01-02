@@ -12,8 +12,8 @@ t(!s.buildShare({ title: 't', text: 'x'.repeat(100001), supervisorEmail: 'a@b.co
 t(s.buildShare({ title: 't', text: 'x'.repeat(100000), supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'text of exactly 100000 is accepted');
 t(!s.buildShare({ title: 't'.repeat(121), text: 'x', supervisorEmail: 'a@b.co' }, 'u1', 0).ok, 'a title over 120 is refused');
 ['', 'nobody', 'a@b', 'a b@c.co', '@c.co', 'a@@c.co'].forEach(e => t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: e }, 'u1', 0).ok, 'email refused: "' + e + '"'));
-[0, 91, 1.5, -3, NaN].forEach(d => t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: d }, 'u1', 0).ok, 'days refused: ' + d));
-t(s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 90 }, 'u1', 0).ok && s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 1 }, 'u1', 0).ok, 'days 1 and 90 are accepted');
+[0, 90, 91, 1.5, -3, NaN].forEach(d => t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: d }, 'u1', 0).ok, 'days refused: ' + d));
+t(s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 89 }, 'u1', 0).ok && s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co', days: 1 }, 'u1', 0).ok, 'days 1 and 89 are accepted');
 t(s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co' }, 'u1', 0).doc.expiresAtMs === 30 * 86400000, 'the default is 30 days');
 t(!s.buildShare({ title: 't', text: 'x', supervisorEmail: 'a@b.co' }, '', 0).ok, 'a share needs a signed-in owner');
 t(s.buildComment({ text: ' Please check the aims. ' }, 'u2').ok && s.buildComment({ text: ' Please check the aims. ' }, 'u2').doc.text === 'Please check the aims.', 'a comment is trimmed');

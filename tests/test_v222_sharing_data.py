@@ -25,13 +25,14 @@ tests = rd('backend-tests/tests/rules.test.js')
 ok('match /shares/{sid}' in rules and 'match /comments/{cid}' in rules, 'the rules have shares and comments')
 ok(len(re.findall(r"test\('S\d+\.", tests)) >= 27, 'the rules tests cover sharing (27 or more)')
 # client and server limits agree
-m = dict(title=120, text=100000, comment=4000, email=254, maxDays=90)
+m = dict(title=120, text=100000, comment=4000, email=254, maxDays=89)
 for k, v in m.items():
     ok(('%s: %d' % (k, v)) in core, 'client limit %s = %d' % (k, v))
-ok('size() <= 120' in rules and 'size() <= 100000' in rules and 'size() <= 4000' in rules and 'size() <= 254' in rules and "duration.value(90, 'd')" in rules, 'the server rules hold the same limits')
+sh = rules[rules.index('Sharing one project with a supervisor'):rules.index('match /admins/{uid}')]
+ok('s.size() <= 120' in sh and 's.size() <= 100000' in sh and 'text.size() <= 4000' in sh and 'e.size() <= 254' in sh and "t <= request.time + duration.value(90, 'd')" in sh, 'the server rules hold the matching limits (the client stops one day short of 90 to allow for clock drift)')
+ok('activeMember(share.ownerUid)' in sh, 'a supervisor can read only while the owner account is active')
 ok(re.search(r"allow list: if signedIn\(\) && isOwner\(resource\.data\.ownerUid\)", rules) is not None, 'only the owner can list shares')
-ok('admin' not in rules[rules.index('match /shares/{sid}'):rules.index('match /admins/{uid}')].lower().replace('isadmin', '') , 'admins are not given a way into shares')
-ok(len(re.findall(r'\n\s+allow (read|get|list|create|update|delete)[^\n]*isAdmin\(\)', rules[rules.index('match /shares/{sid}'):rules.index('match /admins/{uid}')])) == 0, 'no sharing rule mentions isAdmin')
+ok('isAdmin' not in sh, 'no sharing rule or helper mentions isAdmin')
 
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(service_workers='block'); pg = c.new_page()

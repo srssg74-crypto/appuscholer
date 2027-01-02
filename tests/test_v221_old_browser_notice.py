@@ -49,7 +49,7 @@ with sync_playwright() as p:
     b.close()
     # the notice works even when the main page cannot run
     b, c, pg = ctx_for(p, init="delete String.prototype.replaceAll")
-    pg.route('**/index.html', lambda r: r.fulfill(response=r.fetch(), body=r.fetch().text().replace('const APP_VERSION=221;', 'const APP_VERSION=221;)))(((')))
+    pg.route('**/index.html', lambda r: r.fulfill(response=r.fetch(), body=re.sub(r'const APP_VERSION=(\d+);', lambda m: 'const APP_VERSION=' + m.group(1) + ';)))(((', r.fetch().text(), count=1)))
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
     ok(len(errs) > 0, 'setup: the main page really failed to run (%d errors)' % len(errs))

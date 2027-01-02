@@ -143,7 +143,9 @@ service cloud.firestore {
     /* Sharing one project with a supervisor (Version 222). A share is plain text the student chose to send, named by an
        unguessable id. The supervisor opens it by that id while signed in with the verified email the student typed;
        nobody can list shares but their owner, and admins cannot read them. Every share expires (90 days at most).
-       The owner deletes the comments and the share in one batch. The client switch stays off until go-live. */
+       The owner deletes the comments and the share in one batch. A supervisor can read only while the owner's account is
+       active, so suspension or erasure of the owner closes every share at once. The client switch stays off until go-live.
+       Set a Firestore TTL policy on shares.expiresAt (console, with a grace period) so expired text is removed. */
     function sharePath(sid) { return /databases/$(database)/documents/shares/$(sid); }
     function activeMember(uid) {
       return exists(userPath(uid))
@@ -155,6 +157,7 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == share.supervisorEmail
         && activeMember(request.auth.uid)
+        && activeMember(share.ownerUid)
         && share.expiresAt > request.time;
     }
     function validEmailText(e) {
@@ -191,6 +194,7 @@ service cloud.firestore {
           && (isOwner(get(sharePath(sid)).data.ownerUid) || isSupervisorOf(get(sharePath(sid)).data));
         allow create: if signedIn()
           && request.auth.token.email_verified == true
+          && activeMember(request.auth.uid)
           && exists(sharePath(sid))
           && get(sharePath(sid)).data.expiresAt > request.time
           && (isOwner(get(sharePath(sid)).data.ownerUid) || isSupervisorOf(get(sharePath(sid)).data))
