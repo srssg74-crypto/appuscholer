@@ -18,14 +18,15 @@ ok(r.returncode == 0 and 'FAIL' not in r.stdout, 'the checking file passes every
 core = rd('sharing-core.js')
 ok('fetch(' not in core and 'XMLHttpRequest' not in core and 'localStorage' not in core and 'firebase' not in core.lower(), 'the checking file touches no network, storage or Firebase')
 ok('SHARING_ENABLED = false' in core, 'the client switch is off')
-ok('sharing-core.js' not in rd('index.html') and 'AppuSharing' not in rd('index.html'), 'no screen loads or uses sharing yet')
+ix = rd('index.html')
+ok(ix.count('<script src="sharing-core.js"></script>') == 1 and '<script src="sharing-ui.js"' not in ix, 'the app loads only the small checking file; the sharing screen file is fetched only by the Share button (Version 223 and later)')
 
 rules = rd('backend-tests/firestore.rules')
 tests = rd('backend-tests/tests/rules.test.js')
 ok('match /shares/{sid}' in rules and 'match /comments/{cid}' in rules, 'the rules have shares and comments')
 ok(len(re.findall(r"test\('S\d+\.", tests)) >= 27, 'the rules tests cover sharing (27 or more)')
 # client and server limits agree
-m = dict(title=120, text=100000, comment=4000, email=254, maxDays=89)
+m = dict(title=120, text=100000, comment=4000, email=254, maxDays=85)
 for k, v in m.items():
     ok(('%s: %d' % (k, v)) in core, 'client limit %s = %d' % (k, v))
 sh = rules[rules.index('Sharing one project with a supervisor'):rules.index('match /admins/{uid}')]

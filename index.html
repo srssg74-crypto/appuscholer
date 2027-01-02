@@ -647,6 +647,7 @@ body.at-home main>.split-row,body.at-home main>.dock-tabs,body.at-home main>.too
 @media (max-width:759px){#rdBar{left:8px;right:8px;transform:none;width:auto;max-width:none;bottom:calc(var(--phnav-h,62px) + 72px + env(safe-area-inset-bottom))}}
 </style>
 <script src="firebase-config.js"></script>
+<script src="sharing-core.js"></script>
 <style>#tourOv{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none}#tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,10,30,.55);outline:3px solid #a78bfa;transition:all .25s}#tourCard{position:fixed;pointer-events:auto;background:var(--card,#fff);color:var(--ink,#222);border-radius:12px;padding:14px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:15px;line-height:1.6;transition:top .25s,left .25s}#tourCard .tour-bar{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted,#666)}.why-line{font-size:12.5px;color:var(--muted,#555);margin:4px 0 2px;line-height:1.5}.why-line a{font-size:12px}.why-line details summary{cursor:pointer;color:var(--purple-600,#6d28d9)}</style>
 <style id="design-2026-11">
 /* ============ Design pass 1 (build 2026.11.02e) ============
@@ -7297,6 +7298,12 @@ async function shareBlob(blob,name,type){const hi=studyHi();const file=new File(
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return true}catch(e){if(e&&e.name==='AbortError')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
   showToast(hi?name+' download हुई ✓ अब WhatsApp में 📎 से भेजें।':name+' downloaded ✓ Send it from WhatsApp with 📎.');return true}
+/* Version 223: send the open paper to a supervisor as plain text. Only reachable while SHARING_ENABLED in sharing-core.js is true. */
+function supOpen(){if(!(window.AppuSharing&&window.AppuSharing.SHARING_ENABLED===true))return;const hi=studyHi();
+  const go=()=>{try{shareClose()}catch(e){}const cur=docsGet().find(x=>x.id===docCurrentId());
+    window.AppuSharingUI.open({hi:hi,backend:acctBackend,session:acctSession,getText:()=>getEditorText().replace(/\u200b/g,''),getTitle:()=>(cur&&cur.title)||''})};
+  if(window.AppuSharingUI)return go();
+  const sc=document.createElement('script');sc.src='sharing-ui.js';sc.onload=go;sc.onerror=()=>showToast(hi?'Sharing खुली नहीं। Connection जाँचिए।':'Could not open sharing. Check your connection.');document.head.appendChild(sc)}
 function shareOpen(){const hi=studyHi();let d=document.getElementById('shareDlg');
   if(!d){d=document.createElement('dialog');d.id='shareDlg';d.style.cssText='max-width:560px;width:94vw;padding:18px 20px;border-radius:14px;border:1px solid var(--border,#ddd)';document.body.appendChild(d)}
   const imgs=[...editor.querySelectorAll('img')].map(i=>i.src).filter(s=>/^data:image\//.test(s));
@@ -7305,7 +7312,8 @@ function shareOpen(){const hi=studyHi();let d=document.getElementById('shareDlg'
    '<div style="display:flex;flex-direction:column;gap:8px">'+
    '<button type="button" class="btn btn-purple" onclick="shareDocx()">📄 '+(hi?'Paper (Word file)':'Paper (Word file)')+'</button>'+
    '<button type="button" class="btn btn-ghost" onclick="sharePdf()">🧾 '+(hi?'Paper (PDF): print खुलेगा, "Save as PDF" चुनें':'Paper (PDF): print opens, choose "Save as PDF"')+'</button>'+
-   '<button type="button" class="btn btn-ghost" onclick="shareClose();pzOpen();setTimeout(pzShare,400)">🖼 '+(hi?'Poster (तस्वीर)':'Poster (picture)')+'</button></div>'+
+   '<button type="button" class="btn btn-ghost" onclick="shareClose();pzOpen();setTimeout(pzShare,400)">🖼 '+(hi?'Poster (तस्वीर)':'Poster (picture)')+'</button>'+
+   (window.AppuSharing&&window.AppuSharing.SHARING_ENABLED===true?'<button type="button" class="btn btn-ghost" id="shareSupBtn" onclick="supOpen()">👩‍🏫 '+(hi?'अपने supervisor को भेजें':'Send to my supervisor')+'</button>':'')+'</div>'+
    '<p style="margin:12px 0 4px"><b>'+(hi?'Paper के graph और तस्वीरें (JPG)':'Graphs and pictures in the paper (JPG)')+'</b></p>'+
    (imgs.length?'<div style="display:flex;flex-wrap:wrap;gap:8px">'+imgs.map((s,i)=>'<img src="'+s+'" data-i="'+i+'" style="height:70px;border:1px solid #ccc;border-radius:6px;cursor:pointer;background:#fff" title="'+(hi?'भेजने के लिए click करें':'Click to send')+'">').join('')+'</div>':'<p class="desc">'+(hi?'Paper में अभी कोई graph नहीं।':'No graph in the paper yet.')+'</p>')+
    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-ghost" onclick="shareClose()">'+(hi?'बंद करें':'Close')+'</button></div>';
@@ -22806,8 +22814,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=222;
-const APP_BUILD='2027.01.02g';
+const APP_VERSION=223;
+const APP_BUILD='2027.01.02h';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}

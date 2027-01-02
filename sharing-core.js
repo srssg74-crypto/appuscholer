@@ -4,7 +4,7 @@
    The switch below stays false until the screens, the privacy notice and the lawyer's read are done. */
 (function (root) {
   var SHARING_ENABLED = false;
-  var LIMITS = { title: 120, text: 100000, comment: 4000, email: 254, maxDays: 89, defaultDays: 30 };
+  var LIMITS = { title: 120, text: 100000, comment: 4000, email: 254, maxDays: 85, defaultDays: 30 };
   var EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
   function normalizeEmail(e) { return String(e == null ? '' : e).trim().toLowerCase(); }
@@ -42,5 +42,6 @@
 
   var api = { SHARING_ENABLED: SHARING_ENABLED, LIMITS: LIMITS, normalizeEmail: normalizeEmail, isEmail: isEmail, buildShare: buildShare, buildComment: buildComment, isExpired: isExpired };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  Object.freeze(LIMITS); Object.freeze(api);
   root.AppuSharing = api;
 })(typeof window !== 'undefined' ? window : globalThis);
