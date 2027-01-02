@@ -145,7 +145,16 @@
   function commitment(seed) {
     return hex(sha256(concat(utf8("appuscholar-commit-v1:"), seed)));
   }
+  function hasLoneSurrogate(x) {
+    if (typeof x === "string") return LONE_SURROGATE.test(x);
+    if (Array.isArray(x)) return x.some(hasLoneSurrogate);
+    if (x && typeof x === "object") return Object.keys(x).some(function (k) { return LONE_SURROGATE.test(k) || hasLoneSurrogate(x[k]); });
+    return false;
+  }
   function planHash(plan) {
+    // JSON.stringify writes a lone surrogate as an escape, and Python cannot encode one at all.
+    // Both engines refuse it, so a plan hash is never one that only one engine can reproduce.
+    if (hasLoneSurrogate(plan)) throw new Error("plan contains an invalid character (lone surrogate)");
     return hex(sha256(utf8(canonicalJSON(plan))));
   }
   function commitmentV2(seed, planSha256Hex) {
@@ -284,7 +293,14 @@
     // same reasoning as above: a unit id of "constructor" or similar should not collide with
     // Object.prototype when used as a plain-object key.
     var allocMap = new Map();
+    var seen = new Set();
     pairs.forEach(function (p) {
+      // A unit id must appear once. Ids are compared as text (1 and "1" are the same unit), as in the CSV.
+      [p[0], p[1]].forEach(function (u) {
+        var s = String(u);
+        if (seen.has(s)) throw new Error("unit " + JSON.stringify(s) + " appears more than once in the pairs");
+        seen.add(s);
+      });
       if (st.randbelow(2) === 0) { allocMap.set(p[0], armNames[0]); allocMap.set(p[1], armNames[1]); }
       else { allocMap.set(p[1], armNames[0]); allocMap.set(p[0], armNames[1]); }
     });

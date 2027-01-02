@@ -93,8 +93,23 @@ def commitment(seed: bytes) -> str:
     return hashlib.sha256(b"appuscholar-commit-v1:" + seed).hexdigest()
 
 
+def _has_lone_surrogate(x) -> bool:
+    if isinstance(x, str):
+        return any(0xD800 <= ord(c) <= 0xDFFF for c in x)
+    if isinstance(x, (list, tuple)):
+        return any(_has_lone_surrogate(i) for i in x)
+    if isinstance(x, dict):
+        return any(_has_lone_surrogate(k) or _has_lone_surrogate(v) for k, v in x.items())
+    return False
+
+
 def plan_hash(plan) -> str:
-    """SHA-256 of the canonical JSON of the registered plan."""
+    """SHA-256 of the canonical JSON of the registered plan.
+
+    A lone surrogate is refused, exactly as alloc.js refuses it: JSON.stringify can write one as an
+    escape, Python cannot encode it, and a hash only one engine can reproduce is worthless."""
+    if _has_lone_surrogate(plan):
+        raise ValueError("plan contains an invalid character (lone surrogate)")
     return hashlib.sha256(_canonical(plan)).hexdigest()
 
 
@@ -269,7 +284,13 @@ def matched_pairs(seed: bytes, pairs, arm_names=("A", "B")):
     """
     stream = HashStream(seed, "pairs")
     alloc = {}
+    seen = set()
     for u1, u2 in pairs:
+        for u in (u1, u2):
+            # A unit id must appear once. Ids are compared as text (1 and "1" are the same unit), as in the CSV.
+            if str(u) in seen:
+                raise ValueError("unit %s appears more than once in the pairs" % json.dumps(str(u)))
+            seen.add(str(u))
         if stream.randbelow(2) == 0:
             alloc[u1], alloc[u2] = arm_names[0], arm_names[1]
         else:
