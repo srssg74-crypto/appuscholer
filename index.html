@@ -6,9 +6,10 @@
      code may call. It stops a planted script from being pulled in from another site, stops plug-ins, form posts and
      base-address tricks, and refuses fetch and XHR calls to any address not listed. It cannot stop everything: inline
      handlers still run ('unsafe-inline', which the page needs today), and a script already running could still leak
-     data through an image address or by leaving the page. So it is a second wall, not the first. 'unsafe-eval' stays
-     until the libraries are self-hosted, because some of them probe for it. A new outside service must be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.openalex.org https://api.crossref.org https://eutils.ncbi.nlm.nih.gov https://doi.org https://openlibrary.org https://www.googleapis.com https://api.dictionaryapi.dev https://en.wiktionary.org https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com https://openrouter.ai https://api.deepseek.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: https://appuscholar.firebaseapp.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+     data through an image address or by leaving the page. So it is a second wall, not the first. 'unsafe-eval' was
+     removed in Version 218: the page calls pdf.js with isEvalSupported:false, and tests/ci_real_libs.py runs the real
+     libraries under this rule and fails on any blocked call. A new outside service must be added here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.openalex.org https://api.crossref.org https://eutils.ncbi.nlm.nih.gov https://doi.org https://openlibrary.org https://www.googleapis.com https://api.dictionaryapi.dev https://en.wiktionary.org https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com https://openrouter.ai https://api.deepseek.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: https://appuscholar.firebaseapp.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- Appuscholar. Copyright (c) 2026 Dr. Shiv Raj Sharma. All rights reserved. See the LICENSE file. -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Appuscholar</title>
@@ -21676,7 +21677,8 @@ function alOk(o){const a=alGet(o),c=a.card||{},p=a.plan||{};
   if(!(p.method&&String(c.reason||'').trim().length>=30))return false;
   return p.method==='none'||!!(p.conc&&p.maker&&p.holder&&p.blind)}
 function alOpt(list,cur){return list.map(x=>'<option value="'+x[0]+'"'+(x[0]===cur?' selected':'')+'>'+escHTML(x[1])+'</option>').join('')}
-function alVal(id){const e=document.getElementById(id);return e?String(e.value||''):''}
+/* A lone surrogate would hash differently in the browser and in the Python engine (which cannot encode it), so it never enters a plan: it becomes U+FFFD. */
+function alVal(id){const e=document.getElementById(id);return e?String(e.value||'').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,'\ufffd'):''}
 function alReadCard(){return{unit:alVal('alUnit'),n:parseInt(alVal('alN'),10)||0,factors:alVal('alFactors').trim(),setting:alVal('alSetting'),sealed:alVal('alSealed'),reason:alVal('alReason').trim()}}
 function alRefresh(){const hi=studyHi(),L=(en,x)=>hi?x:en,box=document.getElementById('alRecBox');if(!box)return;
   const c=alReadCard();
@@ -21746,7 +21748,7 @@ async function alHash(bytes){const d=await crypto.subtle.digest('SHA-256',bytes)
 /* Keyed by the seed, so the list cannot be recovered from the study record by anyone without the seed (the plain hash of a short list is brute-forceable). */
 async function alListHash(seedBytes,list){return ALG.hex(await ALG.hmac(seedBytes,new TextEncoder().encode('appuscholar-list-v1:'+JSON.stringify(list))))}
 /* Third review: plans registered before block-size defaults were written onto the plan hold blockSizes:null where a fresh save now holds [4,6,8]. For the "registered plan cannot be edited" comparison only, both sides are normalised: a blank/null block-size field on a permuted-block plan stands for the arm-count default, and keys holding null, undefined or '' are dropped. The commitment's plan hash is untouched by this; it is the plan as registered. */
-function alPlanNorm(p){const q=Object.assign({},p||{});const arms=String(q.arms||'').split(',').map(x=>x.trim()).filter(Boolean);
+function alPlanNorm(p){const q=Object.assign({},p||{});Object.keys(q).forEach(k=>{if(typeof q[k]==='string')q[k]=q[k].replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,'\ufffd')});const arms=String(q.arms||'').split(',').map(x=>x.trim()).filter(Boolean);
   if(q.method==='perm'&&!q.blockSizes&&arms.length)q.blockSizes=alDefaultBlocks(arms.length);
   Object.keys(q).forEach(k=>{if(q[k]===null||q[k]===undefined||q[k]==='')delete q[k]});return alCanon(q)}
 /* Canonical JSON of a plan: sorted keys, no spaces. Matches the Python engine's plan_hash. */
@@ -22798,8 +22800,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=217;
-const APP_BUILD='2027.01.02b';
+const APP_VERSION=218;
+const APP_BUILD='2027.01.02c';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
