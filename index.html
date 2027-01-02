@@ -5515,7 +5515,82 @@ function dgGantt(o){const rows=dgPlanRows(o);if(rows.length<2)return null;const 
    The figure check borrows the "red line" rules of the PaperBanana judge prompts (MIT licence, llmsresearch/paperbanana):
    legible at print size, text fits its box, no overlapping boxes, no caption inside the picture, a compact layout,
    and every label traceable to the record. All of it is plain code that reads the SVG; no AI is called. */
+/* Version 216: one arrow for each hypothesis. The student says what each hypothesis links (from, to); the framework
+   figure then draws that arrow and labels it H1, H2. Kept in design.x.paths, one entry per hypothesis line, by
+   variable name. Plain code; nothing is guessed from the wording. The idea of checking arrows against hypotheses came
+   from a short video by HARC Research (seen 2 Jan 2027). */
+function spPathNorm(p){if(!Array.isArray(p))return[];const a=p.map(v=>({a:String((v&&v.a)||'').trim(),b:String((v&&v.b)||'').trim()}));return a.some(v=>v.a||v.b)?a:[]}
+function spPathRows(){return[...document.querySelectorAll('#spVars tbody tr')].map(tr=>{if(!tr.dataset.rid)tr.dataset.rid='r'+(++SP_DEF_RID);return{rid:tr.dataset.rid,name:((tr.querySelector('.spName')||{}).value||'').trim(),role:(tr.querySelector('.spRole')||{}).value||''}}).filter(r=>r.name)}
+/* Inside the open plan the choice is held by row, so renaming a variable keeps its arrow. When lines are added or
+   removed the choice follows the text of the hypothesis, as the theory choice does. */
+function spPathState(){const b=document.getElementById('spPaths');if(!b)return null;const H=spHypLines();
+  if(!b._st){let init=[];try{init=JSON.parse(b.dataset.init||'[]')}catch(e){}const rows=spPathRows(),rid=n=>(rows.find(r=>spDefKey(r.name)===spDefKey(n))||{}).rid||'';
+    b._st={H:H,v:H.map((h,i)=>{const p=init[i]||{};return{a:rid(p.a),b:rid(p.b)}})}}
+  const old=b._st.H,v=b._st.v;
+  if(old.length!==H.length||old.some((h,i)=>h!==H[i])){b._st={H:H,v:H.map((h,i)=>{if(old.length===H.length)return v[i];const j=old.indexOf(h);return j>=0?v[j]:{a:'',b:''}})}}
+  return b._st}
+function spPathRead(){const st=spPathState();if(!st)return[];const rows=spPathRows(),nm=id=>(rows.find(r=>r.rid===id)||{}).name||'';return spPathNorm(st.v.map(p=>({a:nm(p.a),b:nm(p.b)})))}
+function spPathSet(el){const st=spPathState();if(!st)return;const i=+el.dataset.i;if(st.v[i])st.v[i]=Object.assign({},st.v[i],{[el.dataset.k]:el.value})}
+function spHypTag(line,i){const m=/^\s*(H\s*\d+[a-z]?)(?![a-z0-9])/i.exec(line||'');return m?m[1].replace(/\s+/g,'').toUpperCase().replace(/[A-Z]$/,c=>c.toLowerCase()):'H'+(i+1)}
+function spPathSync(ty){const b=document.getElementById('spPaths');if(!b)return;const st=spPathState(),rows=spPathRows(),hi=studyHi(),L=(a,c)=>hi?c:a,H=st.H;
+  if(ty==='qualitative'||ty==='review'||!H.length||rows.length<2){b.innerHTML='';b._sig='';return}
+  const sig=JSON.stringify([H,rows.map(r=>[r.rid,r.name]),st.v.map(p=>[p.a,p.b])]);
+  if(b._sig!==sig){const act=document.activeElement,keep=act&&act.classList&&act.classList.contains('spPathSel')?[act.dataset.i,act.dataset.k]:null;
+    const sel=(i,k,lab)=>'<label class="spd-l" style="flex:1 1 140px;margin:0">'+lab+'<select class="spPathSel" data-i="'+i+'" data-k="'+k+'" onchange="spPathSet(this)"><option value="">'+L('Choose…','चुनिए…')+'</option>'+rows.map(r=>'<option value="'+r.rid+'"'+(st.v[i][k]===r.rid?' selected':'')+'>'+escHTML(r.name)+'</option>').join('')+'</select></label>';
+    b.innerHTML='<p class="spd-l" style="margin-top:10px">'+L('What does each hypothesis link? Each one gets an arrow in your framework figure.','हर hypothesis किन दो variables को जोड़ती है? Framework के चित्र में हर एक का अपना तीर बनेगा।')+'</p>'+
+      H.map((h,i)=>'<fieldset style="border:0;border-top:1px solid var(--border,#ddd);margin:0;padding:6px 0;min-width:0"><legend class="desc" style="padding:0">'+escHTML(h.length>90?h.slice(0,88)+'…':h)+'</legend><div style="display:flex;flex-wrap:wrap;gap:8px">'+sel(i,'a',L('From','किससे'))+sel(i,'b',L('To','किस पर या किसके साथ'))+'</div></fieldset>').join('')+'<div class="spPathOut"></div>';
+    b._sig=sig;if(keep){const t=b.querySelector('.spPathSel[data-i="'+keep[0]+'"][data-k="'+keep[1]+'"]');if(t)t.focus()}}
+  const out=b.querySelector('.spPathOut');if(!out)return;
+  const o={design:{type:ty,hyp:H.join('\n'),vars:rows.map(r=>({name:r.name,role:r.role,scale:((document.querySelector('#spVars tbody tr[data-rid="'+r.rid+'"] .spScale')||{}).value)||''})),x:{paths:spPathRead()}}};
+  const d=dgFwPaths(o),notes=d?spPathNotes(o,hi):[];
+  const html=d?notes.map(n=>'<p class="spd-warn">'+escHTML(n)+'</p>').join('')+'<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px;background:#fff;overflow-x:auto">'+d.svg+'</div><p class="desc" style="margin:4px 0">'+L('Save the plan, then put this figure in your document from the framework figure in the steps.','योजना सहेजिए, फिर steps में framework figure से यह चित्र अपने document में डालिए।')+'</p>':'';
+  if(out._h!==html){out._h=html;out.innerHTML=html}}
+/* Each hypothesis with both ends chosen, matched to the variables in the plan. */
+function spPathEdges(o){const ds=o.design||{},vars=(ds.vars||[]).filter(v=>String(v.name||'').trim()),H=String(ds.hyp||'').split('\n').map(v=>v.trim()).filter(Boolean),p=((ds.x||{}).paths)||[],find=n=>vars.findIndex(v=>spDefKey(v.name)===spDefKey(n));
+  return{vars:vars,H:H,E:H.map((h,i)=>{const q=p[i]||{},a=q.a?find(q.a):-1,b=q.b?find(q.b):-1;return a>=0&&b>=0&&a!==b?{a:a,b:b,i:i,tag:spHypTag(h,i)}:null})}}
+function spPathNotes(o,hi){const L=(a,c)=>hi?c:a,{vars,H,E}=spPathEdges(o),w=[],ty=(o.design||{}).type||'';
+  const open=H.map((h,i)=>E[i]?'':spHypTag(h,i)).filter(Boolean);
+  if(open.length)w.push(L('No arrow yet for '+open.join(', ')+'. Choose two different variables, or leave it if the hypothesis does not link two of them.',open.join(', ')+' का तीर अभी नहीं बना। दो अलग variables चुनिए; अगर यह hypothesis दो variables को नहीं जोड़ती, तो ऐसे ही रहने दीजिए।'));
+  const used=new Set();E.forEach(e=>{if(e){used.add(e.a);used.add(e.b)}});
+  const lone=vars.filter((v,i)=>v.role!=='covariate'&&!used.has(i)).map(v=>String(v.name).trim());
+  if(lone.length)w.push(L('In no hypothesis: '+lone.join(', ')+'. Add a hypothesis, or say why it is in the study.','किसी hypothesis में नहीं: '+lone.join(', ')+'। Hypothesis जोड़िए, या लिखिए कि यह study में क्यों है।'));
+  if(ty!=='experiment'){const c=H.filter((h,i)=>E[i]&&/\b(affects?|effects?|impacts?|influences?|causes?|leads? to)\b|असर|प्रभाव/i.test(h)).map(h=>spHypTag(h,H.indexOf(h)));
+    if(c.length)w.push(L(c.join(', ')+' speaks of cause or effect. Your design is not an experiment, so it can usually show only that the two go together. Check the wording.',c.join(', ')+' में कारण या असर की बात है। आपका design experiment नहीं है, इसलिए आम तौर पर यह इतना ही दिखा सकता है कि दोनों साथ-साथ बदलते हैं। शब्द देख लीजिए।'))}
+  return w}
+/* Three columns: variables arrows only leave, variables arrows both reach and leave (drawn higher, so direct arrows
+   pass below them), and variables arrows only reach. */
+function dgFwPaths(o){const{vars,E}=spPathEdges(o),edges=E.filter(Boolean);if(!edges.length)return null;const hi=studyHi();
+  const W=700,bw=180,top=30,gap=18,lh=16,X=[20,260,500],col={},inn=i=>edges.some(e=>e.b===i),outg=i=>edges.some(e=>e.a===i);
+  vars.forEach((v,i)=>{if(inn(i)&&outg(i))col[i]=1;else if(outg(i))col[i]=0;else if(inn(i))col[i]=2;else if(v.role!=='covariate')col[i]=v.role==='outcome'?2:v.role==='mediator'?1:0});
+  const lines=v=>{const sc=v.scale&&!['own','instr'].includes(v.scale)&&typeof slById==='function'?slById(v.scale):null;const l=dgWrap(String(v.name).trim(),22).slice(0,3);return{l:sc&&sc.short?l.concat(['('+sc.short+')']):l,n:l.length}};
+  const pos={},allowed=[];let body='';
+  const place=(c,y0)=>{let y=y0;Object.keys(col).map(Number).filter(i=>col[i]===c).forEach(i=>{const t=lines(vars[i]),bx=dgBox(X[c],y,bw,t.l,{bold:true,minH:40});pos[i]={x:X[c],y:y,h:bx.h,c:c};body+=bx.svg;allowed.push.apply(allowed,t.l);y+=bx.h+gap});return y};
+  const midEnd=place(1,top),sideTop=Object.values(col).includes(1)?midEnd+6:top,end=Math.max(place(0,sideTop),place(2,sideTop),midEnd);
+  const hd=(t,c,y)=>{allowed.push(t);return'<text x="'+(X[c]+bw/2)+'" y="'+y+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f3b63">'+dgEsc(t)+'</text>'};
+  const role=c=>Object.keys(col).map(Number).filter(i=>col[i]===c).map(i=>vars[i].role);
+  const name=(c,d)=>{const r=role(c);return!r.length?'':r.every(x=>x==='predictor')?(hi?'Predictor':'Predictors'):r.every(x=>x==='outcome')?(hi?'Outcome':'Outcomes'):r.every(x=>x==='mediator')?(hi?'Mediator':'Mediators'):''};
+  [0,1,2].forEach(c=>{const n=name(c);if(n)body+=hd(n,c,(c===1?top:sideTop)-10)});
+  /* one line per pair; a moderator's arrow ends on the middle of another arrow into the same variable */
+  const pairs=[];edges.forEach(e=>{const p=pairs.find(q=>q.a===e.a&&q.b===e.b);if(p)p.tags.push(e.tag);else pairs.push({a:e.a,b:e.b,tags:[e.tag]})});
+  const mod=p=>vars[p.a].role==='moderator'&&pairs.some(q=>q!==p&&q.b===p.b&&vars[q.a].role!=='moderator');
+  pairs.forEach(p=>{const A=pos[p.a],B=pos[p.b];
+    if(A.c<B.c){p.x1=A.x+bw;p.y1=A.y+A.h/2;const into=pairs.filter(q=>q.b===p.b&&!mod(q)&&pos[q.a].c<B.c).sort((m,n)=>pos[m.a].y-pos[n.a].y),k=into.indexOf(p);p.x2=B.x-2;p.y2=B.y+B.h*(k+1)/(into.length+1)}
+    else if(A.c===B.c){const down=B.y>A.y;p.x1=A.x+bw/2+(down?-14:14);p.y1=down?A.y+A.h:A.y;p.x2=p.x1;p.y2=down?B.y-2:B.y+B.h+2}
+    else{p.x1=A.x;p.y1=A.y+A.h/2;p.x2=B.x+bw+2;p.y2=B.y+B.h/2}});
+  pairs.filter(mod).forEach(p=>{const q=pairs.find(z=>z!==p&&z.b===p.b&&!mod(z));p.x2=(q.x1+q.x2)/2;p.y2=(q.y1+q.y2)/2});
+  const done=[];
+  pairs.forEach(p=>{const tag=p.tags.join(', ');allowed.push(tag);const w=tag.length*7.2+8;
+    const out=pairs.filter(q=>q.a===p.a).length,into=pairs.filter(q=>q.b===p.b).length;let t=out>into?0.66:0.34,x,y,k=0;
+    for(;;){x=p.x1+(p.x2-p.x1)*t;y=p.y1+(p.y2-p.y1)*t;if(k>9||!done.some(d=>Math.abs(d.x-x)<(d.w+w)/2+2&&Math.abs(d.y-y)<18))break;t=0.2+((k*0.13)%0.62);k++}
+    done.push({x:x,y:y,w:w});p.label='<rect x="'+(x-w/2)+'" y="'+(y-9)+'" width="'+w+'" height="18" rx="3" fill="#ffffff"/><text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111">'+dgEsc(tag)+'</text>'});
+  pairs.forEach(p=>{body+=dgArrow(p.x1,p.y1,p.x2,p.y2)});pairs.forEach(p=>{body+=p.label});
+  let H=end;const C=vars.filter((v,i)=>v.role==='covariate'&&col[i]===undefined);
+  if(C.length){const title=hi?'Covariate / पृष्ठभूमि':'Covariates',cl=dgWrap(C.map(v=>String(v.name).trim()).join(', '),70).slice(0,3),cw=440,cx=(W-cw)/2,ch=cl.length*lh+34,cy=end+4;
+    body+='<rect x="'+cx+'" y="'+cy+'" width="'+cw+'" height="'+ch+'" rx="4" fill="#f6f6f6" stroke="#333" stroke-width="1" stroke-dasharray="5 4"/><text x="'+(W/2)+'" y="'+(cy+16)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111">'+dgEsc(title)+'</text>'+cl.map((t,i)=>'<text x="'+(W/2)+'" y="'+(cy+34+lh*i)+'" text-anchor="middle" font-size="12.5" fill="#111">'+dgEsc(t)+'</text>').join('');
+    allowed.push(title,C.map(v=>String(v.name).trim()).join(', '));H=cy+ch}
+  H+=6;return{svg:dgFrame(W,H,body),w:W,h:H,allowed:allowed,paths:true}}
 function dgFw(o){
+  const byHyp=dgFwPaths(o||studyGet());if(byHyp)return byHyp;
   const ds=(o||studyGet()).design||{},vars=(ds.vars||[]).filter(v=>String(v.name||'').trim()),hi=studyHi();
   const nm=v=>String(v.name).trim(),L=vars.filter(v=>v.role==='predictor'||v.role==='group'),R=vars.filter(v=>v.role==='outcome'),C=vars.filter(v=>v.role==='covariate'),M=vars.filter(v=>v.role==='mediator').slice(0,4),Mo=vars.filter(v=>v.role==='moderator').slice(0,3);
   if(!L.length||!R.length)return null;
@@ -5548,7 +5623,7 @@ function dgFw(o){
   const allowed=vars.map(nm).concat([C.map(nm).join(', '),hL1,hR1,hM1,hMo1,hC1]);
   return{svg:dgFrame(W,H,body+cv),w:W,h:H,allowed:allowed}}
 function dgFwInsert(){const d=dgFw(studyGet());if(!d){showToast(studyHi()?'कम से कम एक predictor या group और एक outcome variable लिखिए':'Add at least one predictor or group and one outcome variable first');return}
-  dgInsert(d,'Figure. Conceptual framework of the study: variables and their roles.','Conceptual framework','intro.objectives','framework')}
+  dgInsert(d,d.paths?'Figure. Conceptual framework of the study: variables and the links stated in the hypotheses.':'Figure. Conceptual framework of the study: variables and their roles.','Conceptual framework','intro.objectives','framework')}
 function dgCheck(d,printW){
   printW=printW||468;const res=[],hi=studyHi(),L=(en,x)=>hi?x:en;let doc;
   try{doc=new DOMParser().parseFromString(d.svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),'image/svg+xml')}catch(e){return[]}
@@ -6335,7 +6410,7 @@ function spOpen(){const hi=studyHi(),o=studyGet(),ds0=o.design||{},d0=o.idea||{}
      '<table id="spVars" class="ph-skip"><thead><tr><th>'+(hi?'नाम':'Name')+'</th><th>'+(hi?'भूमिका':'Role')+'</th><th>'+(hi?'प्रकार':'Type')+'</th><th>'+(hi?'कैसे मापेंगे':'Measured with')+'</th><th>'+(hi?'Categories (कॉमा से)':'Categories (comma)')+'</th><th></th></tr></thead><tbody>'+
      vars.map(v=>spRowHTML(Object.assign({},v,{_def:spXNorm(ds.x).defs[spDefKey(v.name)]||''}),opt,scales)).join('')+'</tbody></table>'+
      '<button type="button" class="btn btn-ghost" id="spAddBtn" onclick="spAddRow()">+ '+(hi?'एक variable और':'Add a variable')+'</button><div id="spDefBox"></div>')+
-   sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+hypNoteHTML(Object.assign({},o,{design:Object.assign({},o.design||{},{hyp:ds.hyp||''})})))+
+   sec('spSecHyp',4,'Hypotheses',hi?'हर पंक्ति में एक।':'One per line.','<textarea id="spHyp" rows="3" aria-label="Hypotheses" placeholder="'+escAttr(hi?'जैसे: H1: exam के हफ़्ते में कम सोने वाले students का anxiety score ज़्यादा होगा।':'e.g. H1: Students who sleep less in exam week will have higher anxiety scores.')+'">'+escHTML(ds.hyp||'')+'</textarea>'+hypNoteHTML(Object.assign({},o,{design:Object.assign({},o.design||{},{hyp:ds.hyp||''})}))+'<div id="spPaths" data-init="'+spEA(JSON.stringify(spXNorm(ds.x).paths))+'"></div>')+
    sec('spSecTheory',5,hi?'Theory':'Theory',hi?'वह theory जिस पर आपकी hypotheses खड़ी हैं। Descriptive या qualitative study में "अभी नहीं" चुन सकते हैं।':'The theory your hypotheses stand on. A descriptive or qualitative study can say it has none yet.',spTheoryHTML(ds,hi))+
    '<div id="spPrev"></div></div>'+
    '<div class="spd-foot"><span class="spd-note" id="spDraftNote">'+(hi?'बदलाव सहेजने तक draft में रहते हैं।':'Changes stay as a draft until you save.')+'</span><button type="button" class="btn btn-ghost" onclick="spClose()">'+(hi?'बंद करें':'Close')+'</button><button type="button" class="btn btn-ghost" onclick="spPrint()">'+(hi?'Print करें या PDF सहेजें':'Print or save as PDF')+'</button><button type="button" class="btn btn-purple" onclick="spSave()">'+(hi?'सहेजें':'Save')+'</button></div>';
@@ -6468,9 +6543,9 @@ function spDefRender(){const box=document.getElementById('spDefBox');if(!box)ret
     '<p class="desc" style="margin:4px 0">'+L('Write in a sentence or two what each variable means in your study. Then read the items beside it. Does each item ask about what you wrote? If several ask about something else, either the scale does not fit your study, or your definition is missing a part. You decide; nothing is scored.','हर variable आपकी study में क्या है, एक-दो वाक्य में लिखिए। फिर उसके बगल के items पढ़िए। क्या हर item वही पूछता है जो आपने लिखा? अगर कई items कुछ और पूछते हैं, तो या तो scale आपकी study पर नहीं बैठता, या आपकी परिभाषा में कोई हिस्सा छूट गया है। फ़ैसला आपका है; कोई अंक नहीं दिए जाते।')+'</p>'+
     rows.map(card).join('')+'</div>';
   if(keep){const t=box.querySelector('.spDefT[data-rid="'+keep.i+'"]');if(t){t.focus();try{t.setSelectionRange(keep.s,keep.e)}catch(e){}}}}
-function spXNorm(x){x=x||{};const t=x.th||{};return{cmp:x.cmp||'',ga:String(x.ga||''),gb:String(x.gb||''),th:{none:!!t.none,name:t.name||'',auth:t.auth||'',year:String(t.year||''),src:t.src||'',read:!!t.read,level:t.level||'',gen:['general','field','adapted'].includes(t.gen)?t.gen:'',role:t.role||'main',fit:[!!(t.fit&&t.fit[0]),!!(t.fit&&t.fit[1]),!!(t.fit&&t.fit[2]),!!(t.fit&&t.fit[3])]},nestHow:x.nestHow||'',nestWhy:String(x.nestWhy||''),nestN:String(x.nestN||''),lv:Array.isArray(x.lv)?x.lv.map(l=>(l=l||{},{name:String(l.name||''),how:String(l.how||''),n:String(l.n||'')})).filter(l=>l.name||l.how||l.n):[],links:(Array.isArray(x.links)&&x.links.some(v=>['th','expl','later'].includes(v)))?x.links.map(v=>['th','expl','later'].includes(v)?v:''):[],defs:spDefNorm(x.defs)}}
+function spXNorm(x){x=x||{};const t=x.th||{};return{cmp:x.cmp||'',ga:String(x.ga||''),gb:String(x.gb||''),th:{none:!!t.none,name:t.name||'',auth:t.auth||'',year:String(t.year||''),src:t.src||'',read:!!t.read,level:t.level||'',gen:['general','field','adapted'].includes(t.gen)?t.gen:'',role:t.role||'main',fit:[!!(t.fit&&t.fit[0]),!!(t.fit&&t.fit[1]),!!(t.fit&&t.fit[2]),!!(t.fit&&t.fit[3])]},nestHow:x.nestHow||'',nestWhy:String(x.nestWhy||''),nestN:String(x.nestN||''),lv:Array.isArray(x.lv)?x.lv.map(l=>(l=l||{},{name:String(l.name||''),how:String(l.how||''),n:String(l.n||'')})).filter(l=>l.name||l.how||l.n):[],links:(Array.isArray(x.links)&&x.links.some(v=>['th','expl','later'].includes(v)))?x.links.map(v=>['th','expl','later'].includes(v)?v:''):[],paths:spPathNorm(x.paths),defs:spDefNorm(x.defs)}}
 function spXRead(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():''},c=id=>{const e=document.getElementById(id);return!!(e&&e.checked)};
-  return spXNorm({cmp:g('spCmp'),ga:g('spGa'),gb:g('spGb'),th:{none:c('spThNone'),name:g('spThName'),auth:g('spThAuth'),year:g('spThYear'),src:g('spThSrc'),read:c('spThRead'),level:g('spThLevel'),gen:g('spThGen'),role:g('spThRole'),fit:[c('spThF0'),c('spThF1'),c('spThF2'),c('spThF3')]},nestHow:g('spNestHow'),nestWhy:g('spNestWhy'),nestN:g('spNestN'),lv:[...document.querySelectorAll('#spLvRows .spLv')].map(r=>({name:r.querySelector('.spLvName').value.trim(),how:r.querySelector('.spLvHow').value.trim(),n:r.querySelector('.spLvN').value.trim()})),links:spLinksRead(),defs:spDefRead()})}
+  return spXNorm({cmp:g('spCmp'),ga:g('spGa'),gb:g('spGb'),th:{none:c('spThNone'),name:g('spThName'),auth:g('spThAuth'),year:g('spThYear'),src:g('spThSrc'),read:c('spThRead'),level:g('spThLevel'),gen:g('spThGen'),role:g('spThRole'),fit:[c('spThF0'),c('spThF1'),c('spThF2'),c('spThF3')]},nestHow:g('spNestHow'),nestWhy:g('spNestWhy'),nestN:g('spNestN'),lv:[...document.querySelectorAll('#spLvRows .spLv')].map(r=>({name:r.querySelector('.spLvName').value.trim(),how:r.querySelector('.spLvHow').value.trim(),n:r.querySelector('.spLvN').value.trim()})),links:spLinksRead(),paths:spPathRead(),defs:spDefRead()})}
 function spCmpHTML(ds,hi){const x=spXNorm(ds.x),L=(a,b)=>hi?b:a;
   return'<div id="spCmpBox"'+((ds.type==='qualitative'||ds.type==='mixed')?'':' style="display:none"')+'><label class="spd-l" for="spCmp">'+L('How will you compare cases?','Cases की तुलना कैसे करेंगे?')+'</label><select id="spCmp">'+SP_CMP.map(o=>'<option value="'+o[0]+'"'+(o[0]===x.cmp?' selected':'')+'>'+escHTML(hi?o[2]:o[1])+'</option>').join('')+'</select>'+
    '<div class="spd-row sp-pair"><div><label class="spd-l" for="spGa">'+L('Groups','Groups की संख्या')+'</label><input id="spGa" type="number" min="1" inputmode="numeric" value="'+escAttr(x.ga)+'"></div><div><label class="spd-l" for="spGb">'+L('Groups on a second attribute (if any)','दूसरी विशेषता के groups (अगर हों)')+'</label><input id="spGb" type="number" min="1" inputmode="numeric" value="'+escAttr(x.gb)+'"></div></div>'+spX2HTML(x,hi)+'</div>'}
@@ -6506,6 +6581,7 @@ function spXWarn(w,hi,ty){const x=spXRead(),t=x.th,L=(a,b)=>hi?b:a,hyp=(document
     if(a>0){const cells=a*b,min=cells*3,lines=(b>1?a+' × '+b+' = '+cells:String(cells))+' '+L('groups','groups');
       w.push(lines+L('. Onwuegbuzie and Leech (2007, p. 245) suggest at least 3 people in each, so at least '+min+'.','। Onwuegbuzie और Leech (2007, p. 245) हर group में कम से कम 3 लोग सुझाते हैं, यानी कम से कम '+min+'।')+(!isNaN(n)&&n<min?L(' Your plan has '+n+'.',' आपकी योजना में '+n+' हैं।'):''))}}
   try{spX2Sync(x,ty)}catch(e){}
+  try{spPathSync(ty)}catch(e){}
   if(x.cmp==='nested'&&(ty==='qualitative'||ty==='mixed'))spNestNotes(w,x,ty,hi);
   if(x.cmp==='levels'&&(ty==='qualitative'||ty==='mixed'))spLvNotes(w,x,hi);
   try{spLinkNotes(w,x,ty,hi)}catch(e){}
@@ -22721,8 +22797,8 @@ function pgRender(){
   pgGateRender()}
 (function(){const al=window.applyLang;if(typeof al==='function'){window.applyLang=function(){al.apply(this,arguments);try{pgRender()}catch(e){}}}})();
 
-const APP_VERSION=214;
-const APP_BUILD='2026.12.27c';
+const APP_VERSION=216;
+const APP_BUILD='2027.01.02a';
 (function(){const e=document.getElementById('buildLine');if(e)e.textContent='Appuscholar version '+APP_VERSION+' (build '+APP_BUILD+')';const v=document.getElementById('verBadge');if(v)v.textContent='Version '+APP_VERSION})();
 const _errLog=[];
 function repTool(){try{const a=document.querySelector('.tool-tab.active');return a?a.getAttribute('data-tool'):'none'}catch(e){return'none'}}
