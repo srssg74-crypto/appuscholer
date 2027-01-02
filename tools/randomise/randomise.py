@@ -287,10 +287,14 @@ def matched_pairs(seed: bytes, pairs, arm_names=("A", "B")):
     seen = set()
     for u1, u2 in pairs:
         for u in (u1, u2):
+            # Only text and whole numbers are unit ids (True, None, 1.0, a list are refused), as in alloc.js.
+            if not (isinstance(u, str) or (isinstance(u, int) and not isinstance(u, bool))):
+                raise ValueError("unit id must be text or a whole number")
             # A unit id must appear once. Ids are compared as text (1 and "1" are the same unit), as in the CSV.
             if str(u) in seen:
                 raise ValueError("unit %s appears more than once in the pairs" % json.dumps(str(u)))
             seen.add(str(u))
+        u1, u2 = str(u1), str(u2)  # keys are text, as in alloc.js
         if stream.randbelow(2) == 0:
             alloc[u1], alloc[u2] = arm_names[0], arm_names[1]
         else:

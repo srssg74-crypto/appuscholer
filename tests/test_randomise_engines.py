@@ -45,4 +45,10 @@ def refused(f):
     return False
 assert res['bad']['surrogate'] == 'refused' and refused(lambda: R.plan_hash({"x": "a\ud800b"})), 'lone surrogate'
 assert res['bad']['pair'] == 'refused' and refused(lambda: R.matched_pairs(seeds[0], [[1, 2], ["1", 3]])), '1 and "1" are one unit'
+# Non-text ids: both engines must refuse the same inputs.
+BAD = [[[1, "a"], [1.0, "b"]], [[1, "a"], [True, "b"]], [[None, "x"], ["None", "y"]], [[[1, 2], "a"], ["b", "c"]]]
+JS2 = r'''const A=require("./alloc.js");const s=new Uint8Array(32);const o=JSON.parse(require("fs").readFileSync(0,"utf8")).map(p=>{try{A.matchedPairs(s,p);return "accepted"}catch(e){return "refused"}});console.log(JSON.stringify(o))'''
+js_bad = json.loads(subprocess.run(['node', '-e', JS2], cwd=D, input=json.dumps(BAD), capture_output=True, text=True, timeout=120).stdout)
+for p, j in zip(BAD, js_bad):
+    assert j == 'refused' and refused(lambda: R.matched_pairs(bytes(32), p)), 'non-text unit id accepted: ' + json.dumps(p)
 print('ALL TESTS PASSED: 25 seeds, both engines agree')

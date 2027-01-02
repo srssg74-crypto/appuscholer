@@ -297,6 +297,9 @@
     pairs.forEach(function (p) {
       // A unit id must appear once. Ids are compared as text (1 and "1" are the same unit), as in the CSV.
       [p[0], p[1]].forEach(function (u) {
+        // Only text and whole numbers are unit ids. Anything else (true, null, 1.5, a list) is refused, as in randomise.py.
+        if (!(typeof u === "string" || (typeof u === "number" && Number.isSafeInteger(u))))
+          throw new Error("unit id must be text or a whole number");
         var s = String(u);
         if (seen.has(s)) throw new Error("unit " + JSON.stringify(s) + " appears more than once in the pairs");
         seen.add(s);

@@ -41,7 +41,14 @@ with sync_playwright() as p:
             for u in ['https://unpkg.com/chart.js@4.4.4/dist/chart.umd.js','https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']:
                 r=pg.evaluate("""u=>new Promise(res=>{const s=document.createElement('script');s.integrity=APPU_SRI[u];s.crossOrigin='anonymous';s.src=u;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s)})""",u)
                 ok(r,'spare copy loads with its hash: '+u)
-            v=pg.evaluate('window.__v'); ok(not v,'still nothing blocked after the PDF and the spare copies '+str(v[:4]))
+            # Version 218: the policy no longer allows eval, so the libraries must still WORK, not only load.
+            ch=pg.evaluate("""()=>{try{const c=document.createElement('canvas');document.body.appendChild(c);const x=new Chart(c,{type:'bar',data:{labels:['a'],datasets:[{data:[1]}]},options:{animation:false}});return typeof x.toBase64Image()}catch(e){return String(e)}}""")
+            ok(ch=='string','Chart.js draws a chart under the policy ('+str(ch)+')')
+            px=pg.evaluate("""async()=>{try{const p=new PptxGenJS();p.addSlide().addText('Hello',{x:1,y:1});const o=await p.write({outputType:'base64'});return typeof o==='string'&&o.length>100}catch(e){return String(e)}}""")
+            ok(px is True,'PptxGenJS writes a deck under the policy ('+str(px)+')')
+            ml=pg.evaluate("""async()=>{try{const r=await mammoth.extractRawText({arrayBuffer:new ArrayBuffer(8)});return 'read'}catch(e){return 'handled'}}""")
+            ok(ml in ('read','handled'),'mammoth runs without a policy block ('+str(ml)+')')
+            v=pg.evaluate('window.__v'); ok(not v,'still nothing blocked after the PDF, the libraries at work and the spare copies '+str(v[:4]))
         ctx.close()
     b.close()
 print('\n%d failed'%len(fails)); sys.exit(1 if fails else 0)
