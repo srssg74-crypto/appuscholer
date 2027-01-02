@@ -26,6 +26,16 @@ let app, auth, db, config, sessionUnsubscribe = null;
 const pendingSignup = { email: '', displayName: '', institution: '', course: '', inviteCode: '', consentVersion: '', ageConfirmed18: false };
 function fail(code='UNKNOWN', detail) { const e = new Error(code); e.code = code; if (detail !== undefined) e.detail = detail; return e; }
 function wrapError(e) { if (e?.code && /^[A-Z_]+$/.test(e.code)) return e; const code = errorMap[e?.code] || (e?.code?.startsWith('auth/') ? 'AUTH_ERROR' : 'OPERATION_FAILED'); return fail(code); }
+const SHARE_ID_RE = /^[A-Za-z0-9]{10,40}$/;
+function sharingOn() { if (!(typeof window !== 'undefined' && window.AppuSharing && window.AppuSharing.SHARING_ENABLED === true)) throw fail('SHARING_OFF'); }
+/* Version 223: erasing an account also removes the papers it shared, comments first. Quiet when sharing was never used. */
+async function removeMyShares(uid) {
+  const s = await getDocs(query(collection(db, 'shares'), where('ownerUid', '==', uid)));
+  for (const sh of s.docs) {
+    for (let round = 0; round < 60; round++) { const c = await getDocs(query(collection(db, 'shares', sh.id, 'comments'), limit(10))); if (c.empty) break; const b = writeBatch(db); c.docs.forEach(x => b.delete(x.ref)); await b.commit(); }
+    await deleteDoc(sh.ref);
+  }
+}
 function requireInit() { if (!auth || !db) throw fail('NOT_INITIALIZED'); }
 function normalizeCode(value) { return String(value || '').toUpperCase().replace(/[\s-]/g, ''); }
 function validCode(value) { return CODE_RE.test(normalizeCode(value)); }
@@ -64,6 +74,28 @@ export const appuBackend = {
     await setDoc(doc(collection(db,'reports')),{uid:u.uid,text:tx,facts:fx,appVersion:String(appVersion||'').slice(0,40),at:serverTimestamp()});return true;}catch(e){throw wrapError(e);}})(); },
   listReports() { return (async()=>{try{await adminUser();const s=await getDocs(query(collection(db,'reports'),orderBy('at','desc'),limit(500)));return s.docs.map(x=>({id:x.id,...x.data(),at:x.data().at&&x.data().at.toDate?x.data().at.toDate():null}));}catch(e){throw wrapError(e);}})(); },
   deleteReport(id) { return (async()=>{try{await adminUser();if(!/^[A-Za-z0-9]{10,40}$/.test(String(id||'')))throw fail('INVALID_INPUT');await deleteDoc(doc(db,'reports',id));return true;}catch(e){throw wrapError(e);}})(); },
+  /* Version 223: sharing one project with a supervisor. Every call below stops at once while the switch in sharing-core.js is off.
+     The text is plain text. The rules in backend-tests/firestore.rules decide who may read it. */
+  createShare(input) { return (async()=>{try{sharingOn();requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');await u.reload();if(!u.emailVerified)throw fail('EMAIL_NOT_VERIFIED');
+    await u.getIdToken(true);const b=window.AppuSharing.buildShare(input,u.uid,Date.now());if(!b.ok)throw fail('INVALID_INPUT',b.errors);const d=b.doc,ref=doc(collection(db,'shares'));
+    await setDoc(ref,{ownerUid:d.ownerUid,supervisorEmail:d.supervisorEmail,title:d.title,text:d.text,createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(d.expiresAtMs),schemaVersion:1});return ref.id;}catch(e){throw wrapError(e);}})(); },
+  listMyShares() { return (async()=>{try{sharingOn();requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');
+    const s=await getDocs(query(collection(db,'shares'),where('ownerUid','==',u.uid)));
+    return s.docs.map(x=>{const d=x.data();return {id:x.id,title:d.title,supervisorEmail:d.supervisorEmail,createdAtMs:d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0,expiresAtMs:d.expiresAt&&d.expiresAt.toMillis?d.expiresAt.toMillis():0};}).sort((a,b)=>b.createdAtMs-a.createdAtMs);}catch(e){throw wrapError(e);}})(); },
+  getShare(id) { return (async()=>{try{sharingOn();requireInit();if(!auth.currentUser)throw fail('NOT_SIGNED_IN');if(!SHARE_ID_RE.test(String(id||'')))throw fail('SHARE_GONE');
+    let s;try{s=await getDoc(doc(db,'shares',id));}catch(e){if(e&&e.code==='permission-denied')throw fail('SHARE_GONE');throw e;}
+    if(!s.exists())throw fail('SHARE_GONE');const d=s.data();
+    return {id:s.id,title:d.title,text:d.text,supervisorEmail:d.supervisorEmail,mine:d.ownerUid===auth.currentUser.uid,createdAtMs:d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0,expiresAtMs:d.expiresAt&&d.expiresAt.toMillis?d.expiresAt.toMillis():0};}catch(e){throw wrapError(e);}})(); },
+  listShareComments(id) { return (async()=>{try{sharingOn();requireInit();if(!auth.currentUser)throw fail('NOT_SIGNED_IN');if(!SHARE_ID_RE.test(String(id||'')))throw fail('SHARE_GONE');
+    const s=await getDocs(query(collection(db,'shares',id,'comments'),orderBy('createdAt','asc'),limit(200)));const me=auth.currentUser.uid;
+    return s.docs.map(x=>{const d=x.data();return {id:x.id,text:d.text,mine:d.uid===me,atMs:d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0};});}catch(e){throw wrapError(e);}})(); },
+  addShareComment(id,text) { return (async()=>{try{sharingOn();requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');if(!SHARE_ID_RE.test(String(id||'')))throw fail('SHARE_GONE');await u.reload();if(!u.emailVerified)throw fail('EMAIL_NOT_VERIFIED');await u.getIdToken(true);
+    const b=window.AppuSharing.buildComment({text},u.uid);if(!b.ok)throw fail('INVALID_INPUT',b.errors);
+    await setDoc(doc(collection(db,'shares',id,'comments')),{uid:b.doc.uid,text:b.doc.text,createdAt:serverTimestamp(),schemaVersion:1});return true;}catch(e){throw wrapError(e);}})(); },
+  /* The owner removes the comments first, ten at a time (each delete makes the rules look up the share), then the share itself. */
+  deleteShare(id) { return (async()=>{try{sharingOn();requireInit();if(!auth.currentUser)throw fail('NOT_SIGNED_IN');if(!SHARE_ID_RE.test(String(id||'')))throw fail('SHARE_GONE');
+    for(let round=0;round<60;round++){const s=await getDocs(query(collection(db,'shares',id,'comments'),limit(10)));if(s.empty)break;const b=writeBatch(db);s.docs.forEach(x=>b.delete(x.ref));await b.commit();}
+    await deleteDoc(doc(db,'shares',id));return true;}catch(e){throw wrapError(e);}})(); },
   signOut() { return (async()=>{try{requireInit();await firebaseSignOut(auth);}catch(e){throw wrapError(e);}})(); },
   async redeemInvite(inviteCode, profileDetails) {
     try {
@@ -92,7 +124,7 @@ export const appuBackend = {
   getMyProfile() { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');const p=await currentProfile(u);return safeProfile(p);}catch(e){throw wrapError(e);}})(); },
   updateMyProfile({displayName,institution='',course=''}) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');if(!String(displayName||'').trim()||String(displayName).trim().length>80||String(institution).length>120||String(course).length>80)throw fail('INVALID_INPUT');const ref=doc(db,'users',u.uid);await (await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')).updateDoc(ref,{displayName:String(displayName).trim(),institution,course});return await this.getMyProfile();}catch(e){throw wrapError(e);}})(); },
   acceptNewConsent(version) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u)throw fail('NOT_SIGNED_IN');if(!version)throw fail('INVALID_INPUT');const ref=doc(db,'users',u.uid);const s=await getDoc(ref);if(!s.exists())throw fail('NO_PROFILE');await (await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')).updateDoc(ref,{consent:{...s.data().consent,version,acceptedAt:serverTimestamp()}});return await this.getMyProfile();}catch(e){throw wrapError(e);}})(); },
-  deleteMyAccount(password) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u||!u.email)throw fail('NOT_SIGNED_IN');const cred=EmailAuthProvider.credential(u.email,password);await reauthenticateWithCredential(u,cred);const userRef=doc(db,'users',u.uid);const snap=await getDoc(userRef);if(!snap.exists())throw fail('NO_PROFILE');if(snap.data().status==='deleting')throw fail('DELETION_PENDING');const code=snap.data().inviteCode;const redRef=doc(db,'invites',code,'redemptions',u.uid);const batch=writeBatch(db);batch.delete(redRef);batch.set(userRef,{status:'deleting',deletionRequestedAt:serverTimestamp(),schemaVersion:1});await batch.commit();try{await deleteUser(u);}catch(e){await firebaseSignOut(auth);throw fail('DELETION_PENDING');}return true;}catch(e){throw wrapError(e);}})(); },
+  deleteMyAccount(password) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u||!u.email)throw fail('NOT_SIGNED_IN');const cred=EmailAuthProvider.credential(u.email,password);await reauthenticateWithCredential(u,cred);const userRef=doc(db,'users',u.uid);const snap=await getDoc(userRef);if(!snap.exists())throw fail('NO_PROFILE');if(snap.data().status==='deleting')throw fail('DELETION_PENDING');try{await removeMyShares(u.uid);}catch(e){}const code=snap.data().inviteCode;const redRef=doc(db,'invites',code,'redemptions',u.uid);const batch=writeBatch(db);batch.delete(redRef);batch.set(userRef,{status:'deleting',deletionRequestedAt:serverTimestamp(),schemaVersion:1});await batch.commit();try{await deleteUser(u);}catch(e){await firebaseSignOut(auth);throw fail('DELETION_PENDING');}return true;}catch(e){throw wrapError(e);}})(); },
   finishDeletion(password) { return (async()=>{try{requireInit();const u=auth.currentUser;if(!u||!u.email)throw fail('NOT_SIGNED_IN');await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,password));const snap=await getDoc(doc(db,'users',u.uid));if(!snap.exists()||snap.data().status!=='deleting')throw fail('NO_PENDING_DELETION');await deleteUser(u);return true;}catch(e){throw wrapError(e);}})(); },
   async onSessionChange(callback) { requireInit(); if(sessionUnsubscribe)sessionUnsubscribe(); sessionUnsubscribe=onAuthStateChanged(auth,u=>{void emitSession(callback,u);});return ()=>{if(sessionUnsubscribe)sessionUnsubscribe();sessionUnsubscribe=null;}; },
   createInvite({label,redeemBy,accessDays=180,maxUses}) { return (async()=>{try{const u=await adminUser();if(!String(label||'').trim()||String(label).length>120||!Number.isInteger(accessDays)||accessDays<1||accessDays>366||!Number.isInteger(maxUses)||maxUses<1)throw fail('INVALID_INPUT');const date=redeemBy instanceof Date?redeemBy:new Date(redeemBy);if(!Number.isFinite(date.getTime())||date.getTime()<=Date.now())throw fail('INVALID_INPUT');let code,ref;for(let i=0;i<5;i++){code=generateCode();ref=doc(db,'invites',code);if(!(await getDoc(ref)).exists())break;code=null;}if(!code)throw fail('TRY_AGAIN');await (await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')).setDoc(ref,{label:String(label).trim(),createdBy:u.uid,createdAt:serverTimestamp(),redeemBy:Timestamp.fromDate(date),accessDays,maxUses,usedCount:0,active:true});return code.match(/.{5}/g).join('-');}catch(e){throw wrapError(e);}})(); },

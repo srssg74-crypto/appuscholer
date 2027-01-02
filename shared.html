@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.gstatic.com; frame-src https://appuscholar.firebaseapp.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>A paper shared with you · Appuscholar</title>
+<style>
+body{margin:0;background:#f6f8fb;color:#172033;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:.4rem 0 .2rem;overflow-wrap:anywhere}
+.top{font-size:14px;color:#5b5470;margin:0 0 8px}.top a,a{color:#5b33b8}
+.meta{font-size:14px;color:#4a4a5a;margin:0 0 12px}
+.paper{background:#fff;border:1px solid #d9dde6;border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.com{margin:8px 0;padding:8px 12px;background:#fff;border-left:4px solid #999;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.com.mine{border-left-color:#6b3fd1}
+.com small{display:block;color:#555;margin-top:4px}
+textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #6b6f80;border-radius:8px}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:#5b33b8;color:#fff;cursor:pointer;margin-top:8px}
+button[disabled]{opacity:.55;cursor:default}
+.msg{margin:8px 0;min-height:1.4em}.bad{color:#a32020}.ok{color:#1d6b3a}
+.hold{background:#fff;border:1px solid #d9dde6;border-radius:10px;padding:14px 16px}
+</style>
+<script src="firebase-config.js"></script>
+<script src="sharing-core.js"></script>
+</head><body>
+<main>
+<p class="top">Appuscholar · <a href="https://appuscholar.com/privacy.html" target="_blank" rel="noopener">Privacy notice / गोपनीयता सूचना</a></p>
+<div id="state" class="hold" role="status" aria-live="polite">Loading… / खुल रहा है…</div>
+<section id="view" hidden>
+  <h1 id="title"></h1>
+  <p class="meta" id="meta"></p>
+  <div class="paper" id="paper" tabindex="0" role="region" aria-label="Shared paper text / साझा किया गया paper"></div>
+  <h2 style="font-size:1.1rem;margin:18px 0 4px">Comments / टिप्पणियाँ</h2>
+  <div id="comments"></div>
+  <label for="reply" style="font-weight:600;display:block;margin-top:10px">Your comment / आपकी टिप्पणी</label>
+  <textarea id="reply" rows="4" maxlength="4000"></textarea>
+  <button type="button" id="post">Post / भेजें</button>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <p class="meta">This is a plain-text copy that a student chose to share with you. Please do not forward it or copy it elsewhere. / यह plain-text प्रति एक विद्यार्थी ने आपके साथ साझा की है। कृपया इसे आगे न भेजें।</p>
+</section>
+</main>
+<script type="module">
+import { appuBackend } from './backend.js';
+const $ = id => document.getElementById(id);
+const S = window.AppuSharing;
+const T = {
+  off: 'Sharing is not open yet. / Sharing अभी शुरू नहीं हुई है।',
+  gone: 'This paper is not available. The link may be wrong, the student may have taken it back, or the date may have passed. Make sure you are signed in to Appuscholar with the email address the student used. / यह paper उपलब्ध नहीं है। Link ग़लत हो सकता है, विद्यार्थी ने इसे वापस ले लिया हो सकता है, या तारीख़ निकल चुकी हो सकती है। देखिए कि आप उसी email से Appuscholar में sign in हैं जो विद्यार्थी ने लिखा था।',
+  signin: 'Sign in to Appuscholar first, then open this link again. / पहले Appuscholar में sign in कीजिए, फिर यह link दोबारा खोलिए।',
+  unverified: 'Verify your email address first (check your inbox), then open this link again. / पहले अपना email verify कीजिए (inbox देखिए), फिर यह link दोबारा खोलिए।',
+  invite: 'You need an Appuscholar account with an invite code to read shared papers. Ask your teacher for one, finish sign-up, then open this link again. / साझा papers पढ़ने के लिए invite code वाला Appuscholar account चाहिए। अपने शिक्षक से माँगिए, sign-up पूरा कीजिए, फिर यह link दोबारा खोलिए।',
+  blocked: 'Your Appuscholar access is suspended or has ended, so this paper cannot open. / आपका Appuscholar access रुका हुआ है या समाप्त हो गया है, इसलिए यह paper नहीं खुल सकता।',
+  net: 'No connection. Try again. / Connection नहीं है। फिर कोशिश कीजिए।',
+  bad: 'Write a comment of 1 to 4000 characters. / 1 से 4000 अक्षर की टिप्पणी लिखिए।',
+  fail: 'The comment was not saved. Try again. / टिप्पणी सेव नहीं हुई। फिर कोशिश कीजिए।'
+};
+function setState(text, link) {
+  const s = $('state'); s.hidden = false; s.textContent = text;
+  if (link) { s.appendChild(document.createTextNode(' ')); const a = document.createElement('a'); a.href = link; a.textContent = 'Sign in / Sign in करें'; s.appendChild(a); }
+}
+function fmt(ms) { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+const id = (location.hash || '').replace(/^#/, '');
+/* A second link opened in the same tab changes only the hash: start again so one paper is never shown with another's comment box. */
+addEventListener('hashchange', () => location.reload());
+if (!S || S.SHARING_ENABLED !== true) {
+  setState(T.off);
+} else if (!/^[A-Za-z0-9]{10,40}$/.test(id)) {
+  setState(T.gone);
+} else if (!window.APPUSCHOLAR_FIREBASE_CONFIG) {
+  setState(T.net);
+} else {
+  try {
+    await appuBackend.init(window.APPUSCHOLAR_FIREBASE_CONFIG);
+    const st = await new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 8000); appuBackend.onSessionChange(s => { if (done) return; done = true; clearTimeout(t); res(s); }); });
+    if (!st) { setState(T.net); }
+    else if (st.state === 'signedOut') { setState(T.signin, './auth.html'); }
+    else if (st.state === 'unverified') { setState(T.unverified, './auth.html'); }
+    else if (st.state === 'needsInvite') { setState(T.invite, './auth.html'); }
+    else if (st.state === 'blocked' || st.state === 'deletionPending') { setState(T.blocked); }
+    else if (st.state !== 'ready') { setState(T.signin, './auth.html'); }
+    else { await show(); }
+  } catch (e) { setState(T.net); }
+}
+async function show() {
+  let sh;
+  try { sh = await appuBackend.getShare(id); }
+  catch (e) { setState(e && e.code === 'NETWORK' ? T.net : T.gone); return; }
+  $('state').hidden = true; $('view').hidden = false;
+  document.title = sh.title + ' · Appuscholar';
+  $('title').textContent = sh.title;
+  $('meta').textContent = (sh.mine ? 'Your own copy / आपकी अपनी प्रति' : 'Shared with / साझा किया गया: ' + sh.supervisorEmail) + ' · until / तक ' + fmt(sh.expiresAtMs);
+  $('paper').textContent = sh.text;
+  async function load() {
+    const box = $('comments'); box.textContent = '';
+    try {
+      const cs = await appuBackend.listShareComments(id);
+      if (!cs.length) { const p = document.createElement('p'); p.className = 'meta'; p.textContent = 'No comments yet. / अभी कोई टिप्पणी नहीं।'; box.appendChild(p); }
+      cs.forEach(c => { const d = document.createElement('div'); d.className = 'com' + (c.mine ? ' mine' : ''); d.appendChild(document.createTextNode(c.text)); const sm = document.createElement('small'); sm.textContent = (c.mine ? 'You / आप · ' : '') + fmt(c.atMs); d.appendChild(sm); box.appendChild(d); });
+    } catch (e) { const p = document.createElement('p'); p.className = 'meta bad'; p.textContent = T.net; box.appendChild(p); }
+  }
+  await load();
+  $('post').onclick = async () => {
+    const v = S.buildComment({ text: $('reply').value }, 'x');
+    const m = $('msg');
+    if (!v.ok) { m.className = 'msg bad'; m.textContent = T.bad; return; }
+    $('post').disabled = true;
+    try { await appuBackend.addShareComment(id, $('reply').value); $('reply').value = ''; m.className = 'msg ok'; m.textContent = 'Comment posted. / टिप्पणी भेज दी गई।'; await load(); }
+    catch (e) { m.className = 'msg bad'; m.textContent = T.fail; }
+    $('post').disabled = false;
+  };
+}
+</script>
+</body></html>
